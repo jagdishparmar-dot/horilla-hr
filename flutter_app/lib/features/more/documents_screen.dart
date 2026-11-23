@@ -5,6 +5,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:open_filex/open_filex.dart';
 
 import '../../core/theme.dart';
+import 'document_upload_screen.dart';
 import 'documents_models.dart';
 import 'documents_repository.dart';
 import 'more_widgets.dart';
@@ -20,8 +21,21 @@ class DocumentsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(documentsProvider);
 
+    final hasDocuments = async.asData?.value.isNotEmpty ?? false;
+
     return MorePage(
       title: 'Documents',
+      // With documents on screen the action floats, like the other More
+      // lists. The empty state carries its own button instead.
+      floatingActionButton: hasDocuments
+          ? FloatingActionButton.extended(
+              onPressed: () => startDocumentUpload(context, ref),
+              backgroundColor: AppColors.navBlue,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.upload_file_rounded),
+              label: const Text('Upload document'),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(documentsProvider);
@@ -34,19 +48,39 @@ class DocumentsScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(documentsProvider),
           builder: (entries) {
             if (entries.isEmpty) {
-              return const CenteredScroll(
+              return CenteredScroll(
                 child: EmptyPanel(
                   icon: HugeIcons.strokeRoundedFolder01,
                   title: 'No documents yet',
-                  message: 'When HR asks you for a document, or adds one to your record, it will appear here.',
+                  message:
+                      "You haven't uploaded any documents. Add one now, or "
+                      'wait for HR to request one.',
                   color: _tint,
+                  action: FilledButton.icon(
+                    key: const Key('documents-empty-upload'),
+                    onPressed: () => startDocumentUpload(context, ref),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.navBlue,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(200, 52),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(Icons.upload_file_rounded, size: 20),
+                    label: const Text(
+                      'Upload document',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
                 ),
               );
             }
             final waiting = entries.where((e) => e.document.canUpload).length;
             return ListView.builder(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+              // Leaves room for the floating Upload button.
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
               itemCount: entries.length + 1,
               itemBuilder: (context, index) {
                 if (index == 0) {

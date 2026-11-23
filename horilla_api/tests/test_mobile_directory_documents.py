@@ -254,3 +254,111 @@ class DocumentUploadTests(TestCase):
 
         Document.objects.filter(pk=self.document.pk).update(status="approved")
         self.assertEqual(self._put().status_code, 400)
+
+    def test_employee_can_add_their_own_document_from_the_app(self):
+        """The mobile "Upload document" flow: POST title, file and own id."""
+        response = self.client.post(
+            "/api/v1/employee/documents/",
+            {
+                "title": "Passport",
+                "employee_id": self.owner.pk,
+                "document": SimpleUploadedFile("passport.pdf", b"%PDF-1.4 ok"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        created = Document.objects.get(pk=response.data["id"])
+        self.assertEqual(created.employee_id_id, self.owner.pk)
+        self.assertTrue(created.document)
+        # No request behind it, so nothing waits on HR.
+        self.assertEqual(created.status, "approved")
+
+    def test_a_document_added_from_the_app_shows_up_in_the_list(self):
+        """A multipart POST omits every checkbox field. The serializer reads an
+        omitted boolean in a form as False, which saved the document inactive
+        and hid it from the very list the app loads next."""
+        response = self.client.post(
+            "/api/v1/employee/documents/",
+            {
+                "title": "Passport",
+                "employee_id": self.owner.pk,
+                "document": SimpleUploadedFile("passport.pdf", b"%PDF-1.4 ok"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertTrue(response.data["is_active"])
+        self.assertFalse(response.data["is_digital_asset"])
+
+        listed = self.client.get("/api/v1/employee/documents/", {"page_size": 100})
+        self.assertEqual(listed.status_code, 200, listed.content)
+        ids = {row["id"] for row in listed.data["results"]}
+        self.assertIn(response.data["id"], ids)
+
+    def _post_with_privileged_fields(self, client, **extra):
+        return client.post(
+            "/api/v1/employee/documents/",
+            {
+                "title": "Passport",
+                "employee_id": self.owner.pk,
+                "document": SimpleUploadedFile("passport.pdf", b"%PDF-1.4 ok"),
+                **extra,
+            },
+            format="multipart",
+        )
+
+    def test_an_employee_cannot_set_review_or_asset_fields_when_adding(self):
+        """Review state belongs to HR, and is_digital_asset makes an Asset row."""
+        from django.apps import apps
+
+        request = DocumentRequest.objects.create(title="Visa", format="any")
+        assets_before = None
+        if apps.is_installed("asset"):
+            from asset.models import Asset
+
+            assets_before = Asset.objects.count()
+
+        response = self._post_with_privileged_fields(
+            self.client,
+            status="rejected",
+            reject_reason="made up",
+            is_digital_asset="true",
+            document_request_id=request.pk,
+            is_active="false",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        created = Document.objects.get(pk=response.data["id"])
+        self.assertFalse(created.is_digital_asset)
+        self.assertFalse(created.reject_reason)
+        self.assertIsNone(created.document_request_id_id)
+        self.assertEqual(created.status, "approved")
+        self.assertTrue(created.is_active)
+        if assets_before is not None:
+            self.assertEqual(Asset.objects.count(), assets_before)
+
+    def test_hr_with_add_permission_keeps_the_full_field_set(self):
+        hr_user = make_user("doc_hr")
+        make_employee(company=self.company, email="hr@doc.test", user=hr_user)
+        hr_user.user_permissions.add(Permission.objects.get(codename="add_document"))
+        hr = APIClient()
+        hr.force_authenticate(user=type(hr_user).objects.get(pk=hr_user.pk))
+
+        response = self._post_with_privileged_fields(hr, reject_reason="Blurry")
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(
+            Document.objects.get(pk=response.data["id"]).reject_reason, "Blurry"
+        )
+
+    def test_employee_cannot_add_a_document_for_someone_else(self):
+        other = make_employee(company=self.company, email="other@doc.test")
+        response = self.client.post(
+            "/api/v1/employee/documents/",
+            {
+                "title": "Not mine",
+                "employee_id": other.pk,
+                "document": SimpleUploadedFile("x.pdf", b"%PDF-1.4 ok"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(Document.objects.filter(title="Not mine").exists())

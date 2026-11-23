@@ -68,6 +68,10 @@
 		</array>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>Location is used for office geofenced check-in and check-out.</string>
+		<key>NSCameraUsageDescription</key>
+		<string>The camera is used only when you choose Take a photo to attach a document.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Photos are read only when you pick one to attach as a document.</string>
 		<key>NSFaceIDUsageDescription</key>
 		<string>ClockMe uses Face ID to unlock the app when app lock is turned on.</string>
 		<key>NSAppTransportSecurity</key>

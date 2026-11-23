@@ -194,5 +194,159 @@ String? validateUpload({
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Uploading a new document (one the employee starts, not one HR requested).
+// ---------------------------------------------------------------------------
+
+/// Extensions the server refuses for document uploads (the same list as
+/// `BLOCKED_EXTENSIONS` in `employee/cbv/document_request.py`), because they
+/// can run script when served back.
+const kBlockedDocumentExtensions = {
+  'html',
+  'htm',
+  'js',
+  'svg',
+  'xml',
+  'php',
+  'py',
+  'sh',
+  'exe',
+};
+
+/// Largest request body the proxy accepts (`client_max_body_size 50M` in
+/// `docker/nginx.conf`). Anything bigger fails with a 413 after a long upload.
+const kMaxDocumentBytes = 50 * 1024 * 1024;
+
+/// Mirrors `Document.clean()`: a title is at least three characters.
+const kMinDocumentTitleLength = 3;
+
+/// `Document.title` is a `CharField(max_length=250)`.
+const kMaxDocumentTitleLength = 250;
+
+/// Where a picked file came from.
+enum DocumentSource { file, gallery, camera }
+
+/// A file the user chose, before it is uploaded.
+class PickedDocument {
+  const PickedDocument({
+    required this.name,
+    required this.path,
+    required this.sizeBytes,
+    this.source = DocumentSource.file,
+  });
+
+  final String name;
+  final String path;
+  final int sizeBytes;
+  final DocumentSource source;
+
+  String get extension => fileExtension(name);
+  bool get isImage => isImageName(name);
+}
+
+/// What the server needs to create the document.
+class NewDocumentDraft {
+  const NewDocumentDraft({
+    required this.title,
+    required this.fileName,
+    required this.filePath,
+  });
+
+  final String title;
+  final String fileName;
+  final String filePath;
+}
+
+/// Where an upload is: drives the status panel and the button label.
+enum UploadPhase { idle, preparing, uploading, processing, done, failed }
+
+String fileExtension(String fileName) {
+  final dot = fileName.lastIndexOf('.');
+  if (dot < 0 || dot == fileName.length - 1) return '';
+  return fileName.substring(dot + 1).toLowerCase();
+}
+
+const _imageExtensions = {'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'gif'};
+
+bool isImageName(String fileName) =>
+    _imageExtensions.contains(fileExtension(fileName));
+
+/// "PDF", "JPG", or "File" when there is no extension.
+String fileTypeLabel(String fileName) {
+  final ext = fileExtension(fileName);
+  return ext.isEmpty ? 'File' : ext.toUpperCase();
+}
+
+/// "PDF · 1.4 MB".
+String fileSummary(String fileName, int sizeBytes) =>
+    '${fileTypeLabel(fileName)} · ${formatFileSize(sizeBytes)}';
+
+/// A starting title: the file name without its extension, or a dated label
+/// for photos (their names are machine generated).
+String defaultDocumentTitle(
+  String fileName, {
+  bool isPhoto = false,
+  DateTime? now,
+}) {
+  if (isPhoto) {
+    return 'Photo ${DateFormat('d MMM yyyy').format(now ?? DateTime.now())}';
+  }
+  final dot = fileName.lastIndexOf('.');
+  var base = dot > 0 ? fileName.substring(0, dot) : fileName;
+  base = base.replaceAll(RegExp(r'[_]+'), ' ').trim();
+  if (base.length > kMaxDocumentTitleLength) {
+    base = base.substring(0, kMaxDocumentTitleLength);
+  }
+  return base;
+}
+
+/// Pre-check for a file the employee wants to add. Returns a plain-language
+/// problem, or null when the file is fine to send.
+String? validateNewDocument({
+  required String fileName,
+  required int sizeBytes,
+}) {
+  if (sizeBytes <= 0) return 'That file is empty. Please choose another one.';
+  if (kBlockedDocumentExtensions.contains(fileExtension(fileName))) {
+    return "${fileTypeLabel(fileName)} files can't be uploaded. "
+        'Please choose a different file.';
+  }
+  if (sizeBytes > kMaxDocumentBytes) {
+    return 'That file is ${formatFileSize(sizeBytes)}. '
+        'The limit is ${kMaxDocumentBytes ~/ (1024 * 1024)} MB.';
+  }
+  return null;
+}
+
+String? validateDocumentTitle(String title) {
+  final text = title.trim();
+  if (text.length < kMinDocumentTitleLength) {
+    return 'Give it a name of at least $kMinDocumentTitleLength characters.';
+  }
+  if (text.length > kMaxDocumentTitleLength) {
+    return 'Keep the name under $kMaxDocumentTitleLength characters.';
+  }
+  return null;
+}
+
+/// The progress line for the status panel, e.g. "Uploading… 42%".
+String uploadStatusText(UploadPhase phase, {double? fraction}) {
+  switch (phase) {
+    case UploadPhase.idle:
+      return '';
+    case UploadPhase.preparing:
+      return 'Preparing your file…';
+    case UploadPhase.uploading:
+      final pct = ((fraction ?? 0) * 100).clamp(0, 100).round();
+      return 'Uploading… $pct%';
+    case UploadPhase.processing:
+      return 'Processing… almost done';
+    case UploadPhase.done:
+      return 'Uploaded';
+    case UploadPhase.failed:
+      return 'Upload failed';
+  }
+}
+
 String shortDate(DateTime? value) =>
     value == null ? '' : DateFormat('d MMM yyyy').format(value);

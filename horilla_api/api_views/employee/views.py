@@ -989,7 +989,29 @@ class DocumentAPIView(APIView):
         DocumentRequest, "horilla_documents.add_document"
     )
     def post(self, request):
-        serializer = DocumentSerializer(data=request.data)
+        # A multipart body is a QueryDict, and DRF reads a boolean that a form
+        # leaves out as False (an unticked checkbox). A file upload from the
+        # mobile app omits is_active, so the document was saved inactive and
+        # the active-only manager then hid it from every list. Hand the
+        # serializer a plain dict so an omitted boolean keeps its model default.
+        data = {key: request.data[key] for key in request.data}
+        if not request.user.has_perm("horilla_documents.add_document"):
+            # An employee (or their manager) may add a file to a record; the
+            # review state and the asset switch are HR's. Left open, a caller
+            # could mark their own file rejected or approved, attach it to
+            # someone else's request, or set is_digital_asset, which makes
+            # Document.save() create an Asset. Same allow-list as the owner's
+            # PUT above.
+            allowed = (
+                "title",
+                "document",
+                "employee_id",
+                "issue_date",
+                "expiry_date",
+                "notify_before",
+            )
+            data = {key: data[key] for key in allowed if key in data}
+        serializer = DocumentSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
             try:

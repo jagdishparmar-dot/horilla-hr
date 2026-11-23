@@ -27,6 +27,53 @@ final documentsProvider = FutureProvider.autoDispose<List<DocumentEntry>>((
   return ref.watch(documentsRepositoryProvider).fetch(id);
 });
 
+/// An upload that failed, with enough detail to word the retry prompt.
+class DocumentUploadException extends ApiException {
+  DocumentUploadException(
+    super.message, {
+    super.statusCode,
+    this.offline = false,
+  });
+
+  /// Whether the request never reached the server.
+  final bool offline;
+}
+
+/// The user stopped the upload; not an error to show.
+class UploadCancelled implements Exception {
+  const UploadCancelled();
+}
+
+/// Uploads a new document for the signed-in employee. Overridable in tests.
+typedef DocumentCreator = Future<DocumentItem> Function(
+  NewDocumentDraft draft, {
+  void Function(int sent, int total)? onProgress,
+  CancelToken? cancelToken,
+});
+
+final documentCreatorProvider = Provider<DocumentCreator>((ref) {
+  return (draft, {onProgress, cancelToken}) async {
+    final home = await ref.read(mobileHomeProvider.future);
+    final id = home.employeeId;
+    if (id == null) {
+      throw DocumentUploadException(
+        'Your account is not linked to an employee record.',
+      );
+    }
+    final created = await ref
+        .read(documentsRepositoryProvider)
+        .create(
+          employeeId: id,
+          draft: draft,
+          onProgress: onProgress,
+          cancelToken: cancelToken,
+        );
+    // The list picks the new document up as soon as this returns.
+    ref.invalidate(documentsProvider);
+    return created;
+  };
+});
+
 class DocumentsRepository {
   DocumentsRepository(this._dio);
 
@@ -116,6 +163,77 @@ class DocumentsRepository {
       );
     } on DioException catch (e) {
       throwApi(e);
+    }
+  }
+
+  /// `POST /employee/documents/` for a document the employee starts.
+  ///
+  /// Only the title, the file and the caller's own id are sent: the server
+  /// decides the status, and the app never asks for one. [onProgress] reports
+  /// bytes sent so far; [cancelToken] stops a running upload.
+  Future<DocumentItem> create({
+    required int employeeId,
+    required NewDocumentDraft draft,
+    void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    if (draft.filePath.isEmpty) {
+      throw DocumentUploadException(
+        "Couldn't read that file. Please pick it again.",
+      );
+    }
+    try {
+      final response = await _dio.post(
+        '/employee/documents/',
+        data: FormData.fromMap({
+          'title': draft.title,
+          'employee_id': employeeId,
+          'document': await MultipartFile.fromFile(
+            draft.filePath,
+            filename: draft.fileName,
+          ),
+        }),
+        options: Options(contentType: Headers.multipartFormDataContentType),
+        onSendProgress: onProgress,
+        cancelToken: cancelToken,
+      );
+      final data = response.data;
+      if (data is! Map) {
+        throw DocumentUploadException(
+          'The server accepted the file but sent an unexpected reply.',
+        );
+      }
+      return DocumentItem.fromJson(Map<String, dynamic>.from(data));
+    } on DioException catch (e) {
+      if (CancelToken.isCancel(e)) throw const UploadCancelled();
+      final offline =
+          e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          (e.type == DioExceptionType.unknown && e.response == null);
+      if (offline) {
+        throw DocumentUploadException(
+          "You're offline or the connection is too weak. "
+          'Your file is still selected, so you can retry when it is back.',
+          offline: true,
+        );
+      }
+      if (e.response?.statusCode == 413) {
+        throw DocumentUploadException(
+          'That file is too large for the server.',
+          statusCode: 413,
+        );
+      }
+      throw DocumentUploadException(
+        messageFromDio(e),
+        statusCode: e.response?.statusCode,
+      );
+    } on FileSystemException {
+      throw DocumentUploadException(
+        "Couldn't read that file. It may have been moved or deleted. "
+        'Please pick it again.',
+      );
     }
   }
 
