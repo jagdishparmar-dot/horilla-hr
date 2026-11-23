@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClockMe — Client presentation</title>
+<meta name="description" content="ClockMe HR workspace: attendance, leave, payroll, hiring, and performance in one place.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+  :root {
+    --navy-950: #080d19;
+    --navy-900: #0d1424;
+    --navy-800: #141d33;
+    --navy-700: #1e2a47;
+    --navy-600: #2b3a5e;
+    --coral: #e54f38;
+    --coral-btn: #cf3f29;
+    --coral-text: #b83521;
+    --coral-soft: #fdebe7;
+    --mint: #3ddba9;
+    --mint-soft: #e3f8f0;
+    --amber: #f4b740;
+    --amber-soft: #fdf4df;
+    --paper: #f7f3ec;
+    --paper-deep: #eee7da;
+    --white: #ffffff;
+    --ink: #0f172a;
+    --ink-2: #38425a;
+    --muted: #5b6477;
+    --line: #e4ddce;
+    --line-dark: rgba(255, 255, 255, 0.12);
+    --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --slide-w: 1600px;
+    --slide-h: 900px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05080f; color: var(--ink); }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  p, h1, h2, h3, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+
+  .viewport {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow: hidden;
+    background: #05080f;
+  }
+  .stage {
+    width: var(--slide-w);
+    height: var(--slide-h);
+    position: relative;
+    transform-origin: top center;
+    flex: none;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 44px 64px 56px;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .slide.is-active { display: flex; }
+
+  .slide--dark {
+    color: #e8ecf5;
+    background:
+      radial-gradient(52rem 28rem at 92% -10%, rgba(229, 79, 56, 0.28), transparent 58%),
+      radial-gradient(36rem 24rem at -8% 110%, rgba(61, 219, 169, 0.12), transparent 60%),
+      var(--navy-950);
+  }
+  .slide--dark::before,
+  .slide--navy::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse at 60% 30%, #000 18%, transparent 72%);
+  }
+  .slide--navy {
+    color: #e8ecf5;
+    background:
+      radial-gradient(40rem 22rem at 100% 0%, rgba(229, 79, 56, 0.18), transparent 55%),
+      var(--navy-900);
+  }
+  .slide--white { background: var(--white); }
+  .slide--deep { background: var(--paper-deep); }
+  .slide > * { position: relative; z-index: 1; }
+
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    min-height: 36px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    color: inherit;
+  }
+  .brand svg { display: block; }
+  .index {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+  }
+  .slide--dark .index,
+  .slide--navy .index { color: #8ea0c3; }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--coral-text);
+  }
+  .eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .slide--dark .eyebrow,
+  .slide--navy .eyebrow { color: #ff9a88; }
+
+  h1, h2 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+  h1 { font-size: 76px; max-width: 14ch; }
+  h2 { font-size: 44px; max-width: 22ch; margin-top: 12px; }
+  .lead {
+    margin-top: 18px;
+    max-width: 38rem;
+    font-size: 22px;
+    line-height: 1.45;
+    color: var(--ink-2);
+  }
+  .slide--dark .lead,
+  .slide--navy .lead { color: #c5d0e6; }
+  .sub {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.45;
+    max-width: 46rem;
+  }
+
+  .grow { flex: 1; min-height: 0; }
+
+  /* Cover */
+  .cover {
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    gap: 48px;
+    align-items: center;
+    flex: 1;
+  }
+  .pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .pill {
+    border: 1px solid var(--line-dark);
+    background: rgba(255, 255, 255, 0.04);
+    color: #e8ecf5;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 15px;
+  }
+  .cover-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    margin-top: 8px;
+    font-size: 15px;
+    color: #8ea0c3;
+  }
+
+  /* Problem grid */
+  .cards-6 {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    flex: 1;
+  }
+  .pain {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pain b {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: var(--coral-text);
+    font-weight: 500;
+  }
+  .pain h3 {
+    font-family: var(--font-display);
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .pain p { color: var(--muted); font-size: 16px; line-height: 1.45; }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 32px;
+  }
+  .stat {
+    border: 1px solid var(--line-dark);
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 18px;
+    padding: 22px 24px;
+  }
+  .stat strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 64px;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: #fff;
+  }
+  .stat span { display: block; margin-top: 8px; color: #c5d0e6; font-size: 18px; }
+  .flow {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .flow li {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line-dark);
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .flow em {
+    display: block;
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: #ff9a88;
+    margin-bottom: 8px;
+  }
+  .flow strong { display: block; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .flow span { color: #a9b4cc; font-size: 15px; line-height: 1.4; }
+
+  /* Modules */
+  .mods {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    flex: 1;
+  }
+  .mod {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 12px;
+    align-items: start;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+  .ico {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: var(--coral-soft);
+    color: var(--coral-text);
+  }
+  .ico svg { width: 22px; height: 22px; }
+  .mod h3 { font-size: 18px; font-family: var(--font-display); letter-spacing: -0.02em; }
+  .mod p { margin-top: 3px; color: var(--muted); font-size: 14.5px; line-height: 1.35; }
+  .also {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  .also span {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+  }
+  .also b { font-weight: 600; }
+
+  /* Split layouts */
+  .split {
+    margin-top: 22px;
+    display: grid;
+    gap: 20px;
+    align-items: stretch;
+    flex: none;
+  }
+  .split--2 { grid-template-columns: 1fr 1fr; }
+  .split--side { grid-template-columns: 420px 1fr; }
+  .split--3 { grid-template-columns: 1fr 1fr 1fr; }
+  .split--ess { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .points { display: flex; flex-direction: column; gap: 12px; }
+  .point {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .slide--deep .point { background: var(--white); }
+  .point h3 { font-family: var(--font-display); font-size: 20px; letter-spacing: -0.02em; }
+  .point p { margin-top: 4px; color: var(--muted); font-size: 15.5px; line-height: 1.4; }
+
+  /* Product frames */
+  .window {
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 24px 50px -32px rgba(8, 13, 25, 0.45);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    flex: 1;
+  }
+  .window__bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .dots { display: flex; gap: 5px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #d9d1c3; display: block; }
+  .dots i:first-child { background: #e7b4aa; }
+  .url {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .sample {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--coral-text);
+    background: var(--coral-soft);
+    border-radius: 999px;
+    padding: 3px 8px;
+  }
+  .window__body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .window__body h3 { font-family: var(--font-display); font-size: 18px; letter-spacing: -0.02em; }
+  .kicker { font-size: 13px; color: var(--muted); }
+
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .metric {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .metric strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 26px;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .metric span { font-size: 12.5px; color: var(--muted); }
+  .metric--ok strong { color: #0f8f68; }
+  .metric--warn strong { color: #a16207; }
+
+  .bars { display: flex; align-items: end; gap: 8px; height: 88px; }
+  .bars span {
+    flex: 1;
+    background: var(--navy-800);
+    border-radius: 6px 6px 3px 3px;
+    display: block;
+  }
+  .bars span:nth-child(3) { background: var(--coral); }
+  .bar-labels { display: flex; gap: 8px; margin-top: 6px; }
+  .bar-labels span {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .rows { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--paper);
+  }
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--navy-800);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .row b { display: block; font-size: 14px; font-weight: 600; }
+  .row small { color: var(--muted); font-size: 12px; }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 4px 8px;
+    background: var(--amber-soft);
+    color: #8a5a09;
+  }
+  .badge--ok { background: var(--mint-soft); color: #0c7a58; }
+  .badge--hot { background: var(--coral-soft); color: var(--coral-text); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0 8px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--paper-deep); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    font-size: 12.5px;
+    background: var(--paper);
+    border-radius: 999px;
+    padding: 5px 10px;
+    color: var(--ink-2);
+  }
+  .chip i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--mint);
+    margin-right: 6px;
+  }
+  .chip--wait i { background: var(--amber); }
+
+  .goals { display: flex; flex-direction: column; gap: 12px; }
+  .goal b { font-size: 14.5px; }
+  .track { margin-top: 6px; height: 8px; background: var(--paper-deep); border-radius: 99px; overflow: hidden; }
+  .track span { display: block; height: 100%; background: var(--navy-800); border-radius: 99px; }
+  .track.hot span { background: var(--coral); }
+  .goal small { color: var(--muted); font-size: 12px; }
+
+  .pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pipe div {
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .pipe strong { display: block; font-family: var(--font-display); font-size: 22px; letter-spacing: -0.03em; }
+  .pipe span { font-size: 12px; color: var(--muted); }
+
+  .stack { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .stack .window { flex: 1; }
+
+  /* Platform */
+  .plat {
+    margin-top: 26px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1;
+  }
+  .plat article {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 14px;
+    align-items: center;
+    border: 1px solid var(--line-dark);
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+  .plat h3 { font-size: 18px; font-family: var(--font-display); letter-spacing: -0.02em; }
+  .plat p { margin-top: 2px; color: #a9b4cc; font-size: 14.5px; line-height: 1.35; }
+  .plat .ico { background: rgba(229, 79, 56, 0.16); color: #ffb1a4; }
+
+  /* Close */
+  .close-grid {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 22px;
+    flex: 1;
+    min-height: 0;
+  }
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .step {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line-dark);
+    border-radius: 16px;
+    padding: 16px 16px 14px;
+  }
+  .step em {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: #ff9a88;
+  }
+  .step h3 { margin-top: 6px; font-family: var(--font-display); font-size: 20px; letter-spacing: -0.02em; }
+  .step p { margin-top: 4px; color: #a9b4cc; font-size: 14.5px; line-height: 1.4; }
+  .prices { display: flex; flex-direction: column; gap: 12px; }
+  .price {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 18px;
+    padding: 18px 20px 16px;
+  }
+  .price--quiet {
+    background: transparent;
+    color: #e8ecf5;
+    border: 1px solid var(--line-dark);
+  }
+  .price .who {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--coral-text);
+  }
+  .price--quiet .who { color: #ff9a88; }
+  .price strong {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--font-display);
+    font-size: 34px;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .price strong small { font-size: 16px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+  .price--quiet strong small { color: #a9b4cc; }
+  .price ul { margin-top: 10px; display: grid; gap: 4px; }
+  .price li { font-size: 14.5px; color: var(--ink-2); }
+  .price--quiet li { color: #c5d0e6; }
+  .price li::before { content: "· "; color: var(--coral); }
+  .fine {
+    margin-top: 12px;
+    font-size: 14px;
+    color: #8ea0c3;
+  }
+
+  .chrome {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 999px;
+    background: rgba(8, 13, 25, 0.82);
+    color: #d5deef;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
+  }
+  .chrome .hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: #8ea0c3;
+  }
+  .navbtn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: transparent;
+    color: #fff;
+    display: grid;
+    place-items: center;
+  }
+  .navbtn:hover { background: rgba(255, 255, 255, 0.08); }
+  .dotrow { display: flex; gap: 6px; }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    border: 0;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .dot.is-active { background: var(--coral); width: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { scroll-behavior: auto !important; transition: none !important; }
+  }
+
+  @media print {
+    html, body { background: #fff; height: auto; }
+    .viewport { display: block; height: auto; overflow: visible; background: #fff; }
+    .stage { transform: none !important; width: var(--slide-w); height: auto; }
+    .slide {
+      display: flex !important;
+      position: relative;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      break-after: page;
+      page-break-after: always;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .chrome { display: none !important; }
+  }
+  @page { size: 1600px 900px; margin: 0; }
+
+  html:not(.js) .viewport { display: block; height: auto; overflow: visible; }
+  html:not(.js) .stage { transform: none !important; height: auto; }
+  html:not(.js) .slide { display: flex; position: relative; width: var(--slide-w); height: var(--slide-h); }
+</style>
+</head>
+<body>
+<div class="viewport">
+  <div class="stage" id="stage">
+
+    <section class="slide slide--dark is-active" aria-label="Cover">
+      <div class="top">
+        <div class="brand">
+          <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#141d33"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">01 / 10</div>
+      </div>
+      <div class="cover grow">
+        <div>
+          <div class="eyebrow">HR workspace</div>
+          <h1>Give your HR team its Mondays back.</h1>
+          <p class="lead">Attendance, leave, payroll, hiring, and performance in one workspace, so nobody reconciles five spreadsheets to find out who worked last week.</p>
+          <div class="pills">
+            <span class="pill">Attendance flows straight into payroll</span>
+            <span class="pill">Set up for you by our team</span>
+            <span class="pill">Hosted. No servers to run</span>
+          </div>
+        </div>
+        <div class="window" style="flex:none">
+          <div class="window__bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="url">acme.clockme.dev</span>
+            <span class="sample">Sample data</span>
+          </div>
+          <div class="window__body">
+            <div>
+              <div class="kicker">Good morning</div>
+              <h3>Today at a glance</h3>
+            </div>
+            <div class="metrics">
+              <div class="metric metric--ok"><strong>214</strong><span>Present, on time</span></div>
+              <div class="metric"><strong>12</strong><span>On leave, approved</span></div>
+              <div class="metric metric--warn"><strong>9</strong><span>Late, to review</span></div>
+            </div>
+            <div>
+              <div class="kicker">Check-ins this week</div>
+              <div class="bars" aria-hidden="true">
+                <span style="height:62%"></span>
+                <span style="height:80%"></span>
+                <span style="height:94%"></span>
+                <span style="height:74%"></span>
+                <span style="height:70%"></span>
+                <span style="height:22%"></span>
+                <span style="height:12%"></span>
+              </div>
+              <div class="bar-labels" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            </div>
+            <div class="rows">
+              <div class="row"><span class="avatar">AK</span><div><b>Aarav K.</b><small>Leave request · 2 days</small></div><span class="badge">Pending</span></div>
+              <div class="row"><span class="avatar">MR</span><div><b>Meera R.</b><small>Attendance fix · Tuesday</small></div><span class="badge">Pending</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cover-foot">
+        <span>Client presentation</span>
+        <span>clockme.dev</span>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="The problem">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#141d33"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">02 / 10</div>
+      </div>
+      <div class="eyebrow">The Monday problem</div>
+      <h2>HR runs on spreadsheets until it cannot.</h2>
+      <p class="sub">Most teams do not have a people problem. They have a tool problem: several systems, and none of them share a record.</p>
+      <div class="cards-6">
+        <article class="pain"><b>01</b><h3>Attendance lives in five spreadsheets</h3><p>Biometric logs, Excel exports, and email approvals get reconciled by hand just to see who showed up.</p></article>
+        <article class="pain"><b>02</b><h3>Payroll day is a monthly panic</h3><p>Overtime, missed deductions, and wrong leave balances. Finance dreads it, and people lose trust.</p></article>
+        <article class="pain"><b>03</b><h3>Leave clogs every inbox</h3><p>Employee emails manager. Manager emails HR. HR checks a sheet. All for one request.</p></article>
+        <article class="pain"><b>04</b><h3>Reviews drag on for months</h3><p>Goals in one tool, self-reviews in another, feedback in chat. The cycle ends after the work is forgotten.</p></article>
+        <article class="pain"><b>05</b><h3>New hires wait weeks to start</h3><p>Contract in a drive, laptop in a ticket, access in IT, pay in Excel. Every delay costs money.</p></article>
+        <article class="pain"><b>06</b><h3>Compliance is a quarterly dread</h3><p>Tax, statutory deductions, and audit trails. One missed deadline costs more than a year of software.</p></article>
+      </div>
+    </section>
+
+    <section class="slide slide--navy" aria-label="One workspace">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#1e2a47"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">03 / 10</div>
+      </div>
+      <div class="eyebrow">One workspace</div>
+      <h2>One employee record. Every module reads it.</h2>
+      <p class="lead">A change made once is true in attendance, leave, payroll, and reviews. Switch on what you need today. The rest is already there.</p>
+      <div class="stats">
+        <div class="stat"><strong>9</strong><span>HR modules in one workspace</span></div>
+        <div class="stat"><strong>1</strong><span>Employee record behind every module</span></div>
+        <div class="stat"><strong>0</strong><span>Servers for your team to run</span></div>
+      </div>
+      <ul class="flow">
+        <li><em>01</em><strong>Check in</strong><span>Biometric, web, or phone. The punch lands on the employee.</span></li>
+        <li><em>02</em><strong>Leave approved</strong><span>The manager acts once. The balance updates immediately.</span></li>
+        <li><em>03</em><strong>Payroll reads both</strong><span>Overtime and leave are already on the pay line.</span></li>
+        <li><em>04</em><strong>Payslip released</strong><span>The employee downloads it. HR is not the messenger.</span></li>
+      </ul>
+    </section>
+
+    <section class="slide" aria-label="Modules">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#141d33"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">04 / 10</div>
+      </div>
+      <div class="eyebrow">The product</div>
+      <h2>Nine modules. One plan.</h2>
+      <div class="mods">
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2" stroke-linecap="round"/></svg></span><div><h3>Attendance</h3><p>Biometric, geo-fenced, and mobile check-in. Every punch flows into payroll.</p></div></article>
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 6V4M16 6V4"/></svg></span><div><h3>Payroll</h3><p>Overtime, deductions, and statutory amounts calculated from live attendance.</p></div></article>
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span><div><h3>Leave</h3><p>People apply, managers approve, and the balance updates in the same step.</p></div></article>
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.7-4.5 5.5-4.5S14.4 16 15 19"/><path d="M17 8h4M19 6v4"/></svg></span><div><h3>Recruitment</h3><p>Job post, pipeline, interviews, and offer. An accepted candidate starts onboarding.</p></div></article>
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="2"/></svg></span><div><h3>Onboarding</h3><p>Checklists, documents, and tasks across HR, IT, and the manager. Live on day one.</p></div></article>
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><div><h3>Performance</h3><p>Goals, review cycles, and manager feedback in one view, on a schedule.</p></div></article>
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h16v11H4z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg></span><div><h3>Assets</h3><p>Laptops and equipment: who holds them, and the hand-back when someone leaves.</p></div></article>
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.2"/><path d="M3.5 19c.5-3 2.6-4.5 5.5-4.5s5 1.5 5.5 4.5M14 14.5c1.6 0 3.2.7 3.8 2.5"/></svg></span><div><h3>Employees</h3><p>Profile, documents, bank details, reporting line, and a history of changes.</p></div></article>
+        <article class="mod"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 16a7 7 0 0 1 14 0"/><circle cx="12" cy="9" r="2"/><path d="M4 18h16v2H4z"/></svg></span><div><h3>Helpdesk</h3><p>Employees raise a request. HR owns it. Both can see the status.</p></div></article>
+      </div>
+      <div class="also"><b>Also in the workspace</b><span>Projects and timesheets</span><span>Documents</span><span>Reports</span><span>Spreadsheet import</span><span>Offboarding</span></div>
+    </section>
+
+    <section class="slide slide--white" aria-label="Attendance and leave">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#141d33"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">05 / 10</div>
+      </div>
+      <div class="eyebrow">Attendance and leave</div>
+      <h2>Punches and approvals land on the same person.</h2>
+      <div class="split split--2 grow">
+        <div class="window">
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">acme.clockme.dev/attendance</span><span class="sample">Sample</span></div>
+          <div class="window__body">
+            <div><div class="kicker">This week</div><h3>Attendance without the spreadsheet</h3></div>
+            <div class="metrics">
+              <div class="metric metric--ok"><strong>214</strong><span>On time</span></div>
+              <div class="metric metric--warn"><strong>9</strong><span>Late</span></div>
+              <div class="metric"><strong>4</strong><span>Early out</span></div>
+            </div>
+            <div class="bars" aria-hidden="true">
+              <span style="height:70%"></span><span style="height:84%"></span><span style="height:96%"></span><span style="height:78%"></span><span style="height:72%"></span><span style="height:20%"></span><span style="height:10%"></span>
+            </div>
+            <div class="bar-labels" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            <div class="rows">
+              <div class="row"><span class="avatar">MR</span><div><b>Meera R.</b><small>Attendance fix · Tuesday</small></div><span class="badge">Pending</span></div>
+              <div class="row"><span class="avatar">DM</span><div><b>Dev M.</b><small>Checked in · 09:06 · Office</small></div><span class="badge badge--ok">On time</span></div>
+            </div>
+            <div class="chips"><span class="chip"><i></i>Biometric</span><span class="chip"><i></i>Web</span><span class="chip"><i></i>Phone, geo-fence when you turn it on</span></div>
+          </div>
+        </div>
+        <div class="window">
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">acme.clockme.dev/leave</span><span class="sample">Sample</span></div>
+          <div class="window__body">
+            <div><div class="kicker">Waiting for a manager</div><h3>One approval. The balance moves.</h3></div>
+            <div class="metrics">
+              <div class="metric"><strong>14</strong><span>Casual left</span></div>
+              <div class="metric"><strong>6</strong><span>Sick left</span></div>
+              <div class="metric"><strong>2</strong><span>Comp-off</span></div>
+            </div>
+            <div class="rows">
+              <div class="row"><span class="avatar">AK</span><div><b>Aarav K.</b><small>Casual · 2 days · from Monday</small></div><span class="badge">Pending</span></div>
+              <div class="row"><span class="avatar">SI</span><div><b>Sana I.</b><small>Sick · today</small></div><span class="badge badge--ok">Approved</span></div>
+              <div class="row"><span class="avatar">DM</span><div><b>Dev M.</b><small>Earned · Friday</small></div><span class="badge">Pending</span></div>
+            </div>
+            <div class="chips"><span class="chip"><i></i>Holiday calendar</span><span class="chip"><i></i>Accrual rules</span><span class="chip"><i></i>Policy can auto-approve the routine ones</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide slide--deep" aria-label="Payroll">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#141d33"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">06 / 10</div>
+      </div>
+      <div class="eyebrow">Payroll</div>
+      <h2>A pay run you review, instead of rebuilding.</h2>
+      <div class="split split--side grow">
+        <div class="points">
+          <article class="point"><h3>Attendance is already in the line</h3><p>Overtime and unpaid leave come from the punches and the approved requests. Finance is not retyping a sheet.</p></article>
+          <article class="point"><h3>Rules you set once</h3><p>Allowances, deductions, reimbursements, tax brackets, and statutory components stay on the payroll setup.</p></article>
+          <article class="point"><h3>Then you release payslips</h3><p>Approve the run. People download their own payslip. Each figure leads back to the record it came from.</p></article>
+        </div>
+        <div class="window">
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">acme.clockme.dev/payroll</span><span class="sample">Sample</span></div>
+          <div class="window__body">
+            <div style="display:flex;justify-content:space-between;align-items:end">
+              <div><div class="kicker">November</div><h3>Ready to approve</h3></div>
+              <span class="badge">Review</span>
+            </div>
+            <table>
+              <thead><tr><th>Employee</th><th class="num">Overtime</th><th class="num">Deductions</th><th class="num">Net</th></tr></thead>
+              <tbody>
+                <tr><td>Aarav Kapoor</td><td class="num">4.5 h</td><td class="num">1,820</td><td class="num">52,400</td></tr>
+                <tr><td>Meera Rao</td><td class="num">0 h</td><td class="num">1,640</td><td class="num">47,150</td></tr>
+                <tr><td>Sana Iqbal</td><td class="num">8 h</td><td class="num">2,110</td><td class="num">61,780</td></tr>
+                <tr><td>Dev Malhotra</td><td class="num">2 h</td><td class="num">1,500</td><td class="num">44,920</td></tr>
+              </tbody>
+            </table>
+            <div class="chips">
+              <span class="chip"><i></i>Attendance sync done</span>
+              <span class="chip"><i></i>Leave applied</span>
+              <span class="chip chip--wait"><i></i>Payslips still draft</span>
+            </div>
+            <p class="kicker">Illustration with sample data. Amounts are not a quote.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide slide--white" aria-label="People, hiring, reviews">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#141d33"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">07 / 10</div>
+      </div>
+      <div class="eyebrow">People</div>
+      <h2>Hire, join, and review from the same record.</h2>
+      <div class="split split--3 grow">
+        <div class="window">
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">/employees</span><span class="sample">Sample</span></div>
+          <div class="window__body">
+            <div><div class="kicker">Directory</div><h3>One record for the person</h3></div>
+            <div class="rows">
+              <div class="row"><span class="avatar">MR</span><div><b>Meera Rao</b><small>Design · reports to Priya</small></div></div>
+              <div class="row"><span class="avatar">AK</span><div><b>Aarav Kapoor</b><small>Engineering · Bengaluru</small></div></div>
+              <div class="row"><span class="avatar">SI</span><div><b>Sana Iqbal</b><small>Finance · probation ends 12 Dec</small></div></div>
+            </div>
+            <div class="chips"><span class="chip"><i></i>Documents</span><span class="chip"><i></i>Org chart</span><span class="chip"><i></i>Change history</span></div>
+          </div>
+        </div>
+        <div class="window">
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">/recruitment</span><span class="sample">Sample</span></div>
+          <div class="window__body">
+            <div><div class="kicker">Open roles · 6</div><h3>From the job post to the offer</h3></div>
+            <div class="pipe">
+              <div><strong>24</strong><span>Applied</span></div>
+              <div><strong>8</strong><span>Interview</span></div>
+              <div><strong>3</strong><span>Offer</span></div>
+              <div><strong>1</strong><span>Joined</span></div>
+            </div>
+            <div class="rows">
+              <div class="row"><span class="avatar">PS</span><div><b>Priya S.</b><small>Product design · Thu 11:00</small></div><span class="badge">Interview</span></div>
+            </div>
+            <p class="kicker">Accept the offer and onboarding tasks start. Exit runs through offboarding in the same workspace.</p>
+          </div>
+        </div>
+        <div class="window">
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">/performance</span><span class="sample">Sample</span></div>
+          <div class="window__body">
+            <div><div class="kicker">Q4 · closes in 3 weeks</div><h3>Goals people can actually update</h3></div>
+            <div class="goals">
+              <div class="goal"><b>Launch the new onboarding flow</b><div class="track hot"><span style="width:78%"></span></div><small>78% · in progress</small></div>
+              <div class="goal"><b>Cut time to hire</b><div class="track"><span style="width:52%"></span></div><small>52% · in progress</small></div>
+              <div class="goal"><b>Roll out peer feedback</b><div class="track"><span style="width:100%"></span></div><small>Complete</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" aria-label="Self-service">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#141d33"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">08 / 10</div>
+      </div>
+      <div class="eyebrow">Self-service</div>
+      <h2>Employees answer their own questions.</h2>
+      <div class="split split--ess grow">
+        <div class="window">
+          <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">acme.clockme.dev/me</span><span class="sample">Sample</span></div>
+          <div class="window__body">
+            <div style="display:flex;justify-content:space-between;align-items:end">
+              <div><div class="kicker">Meera Rao · Design</div><h3>My space</h3></div>
+              <span class="badge badge--ok">Checked in 09:02</span>
+            </div>
+            <div class="metrics">
+              <div class="metric"><strong>14</strong><span>Casual leave left</span></div>
+              <div class="metric"><strong>6</strong><span>Sick leave left</span></div>
+              <div class="metric"><strong>2</strong><span>Comp-off</span></div>
+            </div>
+            <div class="rows">
+              <div class="row"><span class="avatar">₹</span><div><b>Payslip · October</b><small>Ready to download</small></div><span class="badge badge--ok">Download</span></div>
+              <div class="row"><span class="avatar">OL</span><div><b>Offer letter</b><small>On the employee record</small></div><span class="badge badge--ok">Download</span></div>
+              <div class="row"><span class="avatar">LH</span><div><b>Laptop handover</b><small>Waiting for a signature</small></div><span class="badge">Sign</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="window">
+            <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">/helpdesk</span><span class="sample">Sample</span></div>
+            <div class="window__body">
+              <div><div class="kicker">4 open · 1 resolved today</div><h3>Every request has an owner</h3></div>
+              <div class="rows">
+                <div class="row"><span class="avatar">SI</span><div><b>Tax declaration</b><small>Sana I. · Payroll</small></div><span class="badge badge--hot">High</span></div>
+                <div class="row"><span class="avatar">DM</span><div><b>Update bank details</b><small>Dev M. · Employees</small></div><span class="badge">Medium</span></div>
+                <div class="row"><span class="avatar">AK</span><div><b>Seating request</b><small>Aarav K. · Assets</small></div><span class="badge badge--ok">Resolved</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="window">
+            <div class="window__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">/assets</span><span class="sample">Sample</span></div>
+            <div class="window__body">
+              <h3>Who holds what</h3>
+              <div class="rows">
+                <div class="row"><span class="avatar">LT</span><div><b>Laptop · MB-2041</b><small>Meera R. · assigned March</small></div><span class="badge badge--ok">Held</span></div>
+                <div class="row"><span class="avatar">PH</span><div><b>Phone · return due</b><small>Dev M. · offboarding</small></div><span class="badge">Due</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide slide--navy" aria-label="Platform">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#1e2a47"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">09 / 10</div>
+      </div>
+      <div class="eyebrow">How it runs</div>
+      <h2>Hosted for you. Signed in. Ready to grow.</h2>
+      <div class="plat">
+        <article><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><div><h3>Your own address</h3><p>yourcompany.clockme.dev. We host it, upgrade it, and look after backups.</p></div></article>
+        <article><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><div><h3>Sign-in you can trust</h3><p>Repeated failures lock the account. Two-factor sign-in is available.</p></div></article>
+        <article><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="9" r="2"/><path d="M3 19c.6-3 2.4-4.5 5-4.5M14 19c.3-2 1.6-3.4 3.5-3.8"/></svg></span><div><h3>Directory sign-in</h3><p>LDAP and Active Directory, so people use the account they already have.</p></div></article>
+        <article><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><h3>More than one company</h3><p>Several companies or branches, each with its own policies, in one workspace.</p></div></article>
+        <article><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></span><div><h3>Alerts that fire themselves</h3><p>Email and in-app notices when records change. Contract, probation, and document dates surface early.</p></div></article>
+        <article><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 12h8M12 8v8"/><circle cx="12" cy="12" r="8"/></svg></span><div><h3>The tools you already use</h3><p>Google Meet, WhatsApp, Google Drive backup, and LinkedIn, where you turn them on.</p></div></article>
+        <article><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg></span><div><h3>Reports across modules</h3><p>Export them, or schedule them to the people who need the file.</p></div></article>
+        <article><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M11 18h2"/></svg></span><div><h3>On the phone</h3><p>Check in, request leave, and approve. Android and iOS store listings are on the way.</p></div></article>
+      </div>
+    </section>
+
+    <section class="slide slide--dark" aria-label="Getting started">
+      <div class="top">
+        <div class="brand">
+          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#141d33"/><circle cx="18" cy="18" r="9.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M18 18 V9.6" stroke="#e54f38" stroke-width="1.8" stroke-linecap="round"/><path d="M18 18 L24.2 21.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="18" cy="18" r="1.5" fill="#fff"/></svg>
+          ClockMe
+        </div>
+        <div class="index">10 / 10</div>
+      </div>
+      <div class="eyebrow">Getting started</div>
+      <h2>From the request to the first payslip.</h2>
+      <div class="close-grid">
+        <div class="steps">
+          <article class="step"><em>01</em><h3>Request the workspace</h3><p>Company name, work email, and the address you want. A person reviews it.</p></article>
+          <article class="step"><em>02</em><h3>We set it up</h3><p>Your admin gets the first sign-in. Nothing is live before that.</p></article>
+          <article class="step"><em>03</em><h3>People and policies</h3><p>Import from a spreadsheet. Set leave, overtime, pay cycle, and approvals once.</p></article>
+          <article class="step"><em>04</em><h3>Run the first payroll</h3><p>Review, approve, and download payslips. Most teams are live before the cycle closes.</p></article>
+        </div>
+        <div class="prices">
+          <article class="price">
+            <div class="who">Growth</div>
+            <strong>₹100 <small>per active employee / month</small></strong>
+            <ul>
+              <li>Up to 100 employees, 14-day trial</li>
+              <li>All nine HR modules</li>
+              <li>Biometric and GPS attendance</li>
+              <li>Email notifications</li>
+              <li>One-time setup ₹9,999</li>
+            </ul>
+          </article>
+          <article class="price price--quiet">
+            <div class="who">Enterprise</div>
+            <strong>Quoted <small>for your headcount</small></strong>
+            <ul>
+              <li>Directory sign-in and multi-company</li>
+              <li>Payroll rules that match how you pay</li>
+              <li>Talk to the team for the number</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+      <p class="fine">Amounts are exclusive of GST. Billed monthly, per active employee. Sending a request does not create a workspace on its own.</p>
+    </section>
+
+  </div>
+</div>
+
+<nav class="chrome" aria-label="Slide controls">
+  <span class="hint">Arrows · F fullscreen</span>
+  <button class="navbtn" id="prev" type="button" aria-label="Previous slide">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 3 L5 8 L10 13"/></svg>
+  </button>
+  <div class="dotrow" id="dots"></div>
+  <button class="navbtn" id="next" type="button" aria-label="Next slide">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3 L11 8 L6 13"/></svg>
+  </button>
+</nav>
+
+<script>
+(function () {
+  document.documentElement.classList.add("js");
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var dots = document.getElementById("dots");
+  var stage = document.getElementById("stage");
+  var index = 0;
+
+  slides.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "dot";
+    b.setAttribute("aria-label", "Slide " + (i + 1));
+    b.addEventListener("click", function () { show(i); });
+    dots.appendChild(b);
+  });
+
+  function fit() {
+      var s = Math.min(window.innerWidth / 1600, (window.innerHeight - 78) / 900);
+    stage.style.transform = "scale(" + s + ")";
+  }
+
+  function show(n) {
+    index = (n + slides.length) % slides.length;
+    slides.forEach(function (slide, i) {
+      var on = i === index;
+      slide.classList.toggle("is-active", on);
+      slide.hidden = !on;
+    });
+    Array.prototype.forEach.call(dots.children, function (dot, i) {
+      dot.classList.toggle("is-active", i === index);
+      dot.setAttribute("aria-current", i === index ? "true" : "false");
+    });
+    if (history.replaceState) history.replaceState(null, "", "#" + (index + 1));
+  }
+
+  document.getElementById("next").addEventListener("click", function () { show(index + 1); });
+  document.getElementById("prev").addEventListener("click", function () { show(index - 1); });
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if (k === "ArrowRight" || k === "ArrowDown" || k === "PageDown" || k === " ") {
+      e.preventDefault();
+      show(index + 1);
+    } else if (k === "ArrowLeft" || k === "ArrowUp" || k === "PageUp") {
+      e.preventDefault();
+      show(index - 1);
+    } else if (k === "Home") {
+      show(0);
+    } else if (k === "End") {
+      show(slides.length - 1);
+    } else if (k === "f" || k === "F") {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+
+  window.addEventListener("resize", fit);
+  fit();
+  var start = parseInt((location.hash || "").slice(1), 10);
+  show(start >= 1 && start <= slides.length ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
