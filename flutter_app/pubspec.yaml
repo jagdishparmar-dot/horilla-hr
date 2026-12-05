@@ -1,7 +1,7 @@
 name: horilla_employee
 description: ClockMe employee attendance app — check-in / check-out.
 publish_to: "none"
-version: 1.0.3+6
+version: 1.0.4+7
 
 environment:
   sdk: ^3.13.1
@@ -23,6 +23,7 @@ dependencies:
   file_selector: ^1.1.0
   local_auth: ^3.0.2
   image_picker: ^1.2.4
+  package_info_plus: ^9.0.1
 
 dev_dependencies:
   flutter_test:

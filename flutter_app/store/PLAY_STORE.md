@@ -1,7 +1,7 @@
 # ClockMe Play Store checklist
 
 Application ID: `com.codefest.clockme`  
-Version: `pubspec.yaml` → `1.0.3+6` (name `1.0.3`, versionCode `6`)
+Version: `pubspec.yaml` → `1.0.4+7` (name `1.0.4`, versionCode `7`)
 
 ## Build the upload bundle
 

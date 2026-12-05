@@ -15,28 +15,54 @@ import 'announcements_screen.dart';
 import 'home_typography.dart';
 import 'models.dart';
 
-const Color homeLine = Color(0x1A000000);
-
-/// One accent for the whole screen: primary blue and a soft tint of it.
+/// Home colors aligned with Requests screen card/UI tokens.
+const Color homeWhite = Color(0xFFFFFFFF);
+const Color homeBlack = Color(0xFF1C1C1E);
+const Color homeGrey = Color(0xFF8E8E93);
+const Color homeSecondary = Color(0xFF636366);
 const Color homePrimary = AppColors.navBlue;
-const Color homePrimarySoft = Color(0xFFEAF0FF);
-const Color homeAmber = Color(0xFF854D0E);
-const Color homeAmberSoft = Color(0xFFFEF9C3);
-const Color homeGreenSoft = Color(0xFFDCFCE7);
-const Color homeGreenDeep = Color(0xFF166534);
+const Color homeGreen = Color(0xFF34C759);
+const Color homeGreenDeep = Color(0xFF248A3D);
+const Color homeAmber = Color(0xFFC97000);
+const Color homeYellow = Color(0xFFFF9500);
+const Color homeRed = Color(0xFFFF3B30);
+const Color homePurple = Color(0xFF8B5CF6);
 
-BoxDecoration homeSurface({double radius = 16}) {
+const Color homeLine = Color(0x0A000000);
+const Color homeCanvas = Color(0xFFF2F2F7);
+const Color homeSurfaceFill = homeWhite;
+const Color homeMutedFill = Color(0xFFF2F2F7);
+
+/// Soft accent fills (same alpha treatment as Requests chips/icon wells).
+const Color homePrimarySoft = Color(0x262F6BFF);
+const Color homeGreenSoft = Color(0x2634C759);
+const Color homeAmberSoft = Color(0x26FF9500);
+const Color homePurpleSoft = Color(0x268B5CF6);
+const Color homeRedSoft = Color(0x26FF3B30);
+
+/// Soft lift matching Requests `_iosCard` shadow.
+List<BoxShadow> homeCardShadow({double lift = 1}) {
+  final t = lift.clamp(0.8, 1.4);
+  return [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.04 * t),
+      blurRadius: 8 * t,
+      offset: Offset(0, 2 * t),
+    ),
+  ];
+}
+
+/// Card surface matching Requests: white + hairline + soft shadow.
+BoxDecoration homeSurface({
+  double radius = 13,
+  Color color = homeSurfaceFill,
+  double lift = 1,
+}) {
   return BoxDecoration(
-    color: Colors.white,
+    color: color,
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(color: homeLine),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.05),
-        blurRadius: 16,
-        offset: const Offset(0, 4),
-      ),
-    ],
+    boxShadow: homeCardShadow(lift: lift),
   );
 }
 
@@ -136,7 +162,7 @@ class HomeSectionTitle extends StatelessWidget {
             style: HomeType.headline(
               fontWeight: FontWeight.w700,
               fontSize: 16,
-              color: AppColors.textPrimary,
+              color: homeBlack,
               letterSpacing: -0.2,
             ),
           ),
@@ -201,7 +227,7 @@ class HomeAnnouncementSection extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD1D5DB),
+                    color: homeMutedFill,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -238,7 +264,7 @@ class HomeAnnouncementSection extends StatelessWidget {
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const HugeIcon(
                           icon: HugeIcons.strokeRoundedCancel01,
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           size: 22,
                         ),
                       ),
@@ -256,7 +282,7 @@ class HomeAnnouncementSection extends StatelessWidget {
                           style: HomeType.headline(
                             fontWeight: FontWeight.w800,
                             fontSize: 20,
-                            color: AppColors.textPrimary,
+                            color: homeBlack,
                           ),
                         ),
                         if (created != null) ...[
@@ -264,7 +290,7 @@ class HomeAnnouncementSection extends StatelessWidget {
                           Text(
                             created,
                             style: const TextStyle(
-                              color: AppColors.textSecondary,
+                              color: homeGrey,
                               fontWeight: FontWeight.w600,
                               fontSize: 12,
                             ),
@@ -275,7 +301,7 @@ class HomeAnnouncementSection extends StatelessWidget {
                           Text(
                             'Expires $expires',
                             style: const TextStyle(
-                              color: AppColors.textSecondary,
+                              color: homeGrey,
                               fontWeight: FontWeight.w600,
                               fontSize: 12,
                             ),
@@ -286,8 +312,8 @@ class HomeAnnouncementSection extends StatelessWidget {
                           body.isEmpty ? 'No additional details.' : body,
                           style: TextStyle(
                             color: body.isEmpty
-                                ? AppColors.textSecondary
-                                : AppColors.textPrimary,
+                                ? homeGrey
+                                : homeBlack,
                             fontSize: 15,
                             height: 1.45,
                             fontWeight: FontWeight.w500,
@@ -345,12 +371,8 @@ class HomeAnnouncementSection extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
+                      color: homePrimary,
                       borderRadius: BorderRadius.circular(12),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [homePrimary, Color(0xFF0052E1)],
-                      ),
                     ),
                     child: const Center(
                       child: HugeIcon(
@@ -408,7 +430,7 @@ class HomeAnnouncementSection extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                             height: 1.35,
@@ -420,7 +442,7 @@ class HomeAnnouncementSection extends StatelessWidget {
                   const SizedBox(width: 4),
                   const HugeIcon(
                     icon: HugeIcons.strokeRoundedArrowRight01,
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                     size: 20,
                   ),
                 ],
@@ -491,7 +513,7 @@ class _HomeWorkScheduleSectionState
                   style: HomeType.headline(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
               ),
@@ -522,7 +544,7 @@ class _HomeWorkScheduleSectionState
                   'No schedule assigned',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                   ),
                 ),
               ),
@@ -570,8 +592,8 @@ class _HomeWorkScheduleSectionState
               },
               style: OutlinedButton.styleFrom(
                 foregroundColor: homePrimary,
-                backgroundColor: const Color(0xFFF0F5FF),
-                side: BorderSide(color: homePrimary.withValues(alpha: 0.3)),
+                backgroundColor: homePrimarySoft,
+                side: BorderSide(color: homePrimary.withValues(alpha: 0.35)),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -624,7 +646,7 @@ class _WeekDayCell extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
           decoration: BoxDecoration(
-            color: selected ? homePrimary : const Color(0xFFF8F9FA),
+            color: selected ? homePrimary : homeMutedFill,
             borderRadius: BorderRadius.circular(12),
             border: selected ? null : Border.all(color: homeLine),
           ),
@@ -637,8 +659,8 @@ class _WeekDayCell extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
                   color: selected
-                      ? Colors.white.withValues(alpha: 0.9)
-                      : const Color(0xFF9CA3AF),
+                      ? homeWhite.withValues(alpha: 0.9)
+                      : homeGrey,
                 ),
               ),
               const SizedBox(height: 2),
@@ -647,7 +669,7 @@ class _WeekDayCell extends StatelessWidget {
                 style: HomeType.headline(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : const Color(0xFF4B5563),
+                  color: selected ? homeWhite : homeBlack,
                 ),
               ),
               const SizedBox(height: 4),
@@ -657,9 +679,9 @@ class _WeekDayCell extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: selected
-                      ? Colors.white
+                      ? homeWhite
                       : (day.hasSchedule
-                            ? homePrimary.withValues(alpha: 0.4)
+                            ? homePrimary.withValues(alpha: 0.55)
                             : Colors.transparent),
                 ),
               ),
@@ -685,9 +707,9 @@ class _SelectedShiftCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F5FF),
+        color: homePrimarySoft,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: homePrimary.withValues(alpha: 0.2)),
+        border: Border.all(color: homePrimary.withValues(alpha: 0.25)),
       ),
       child: Column(
         children: [
@@ -697,9 +719,7 @@ class _SelectedShiftCard extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: day.hasSchedule
-                      ? AppColors.green
-                      : AppColors.textSecondary,
+                  color: day.hasSchedule ? homeGreen : homeGrey,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -810,14 +830,14 @@ class HomeRecentRequestsSection extends ConsumerWidget {
               children: [
                 HugeIcon(
                   icon: HugeIcons.strokeRoundedFile02,
-                  color: const Color(0xFFCBD5E1),
+                  color: homeMutedFill,
                   size: 34,
                 ),
                 const SizedBox(height: 8),
                 const Text(
                   'No recent requests',
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -916,7 +936,7 @@ class _HomeRequestCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -926,7 +946,7 @@ class _HomeRequestCard extends StatelessWidget {
                 ),
                 const HugeIcon(
                   icon: HugeIcons.strokeRoundedArrowRight01,
-                  color: Color(0xFFB0B7C3),
+                  color: homeGrey,
                   size: 20,
                 ),
               ],
@@ -1059,8 +1079,8 @@ class _HomePeopleMessageSectionState extends State<HomePeopleMessageSection> {
                                       ? FontWeight.w800
                                       : FontWeight.w600,
                                   color: selected
-                                      ? AppColors.textPrimary
-                                      : AppColors.textSecondary,
+                                      ? homeBlack
+                                      : homeGrey,
                                 ),
                               ),
                             ],
@@ -1107,7 +1127,7 @@ class _HomePeopleMessageSectionState extends State<HomePeopleMessageSection> {
                         Text(
                           colleague.roleLabel,
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -1126,12 +1146,12 @@ class _HomePeopleMessageSectionState extends State<HomePeopleMessageSection> {
                       decoration: InputDecoration(
                         hintText: widget.placeholder,
                         hintStyle: HomeType.body(
-                          color: const Color(0xFF9CA3AF),
+                          color: homeGrey,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF3F4F6),
+                        fillColor: homeMutedFill,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,

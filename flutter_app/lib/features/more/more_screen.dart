@@ -338,6 +338,7 @@ class MoreScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      const _AppVersionFooter(),
                     ],
                   ),
                 ),
@@ -345,6 +346,24 @@ class MoreScreen extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AppVersionFooter extends ConsumerWidget {
+  const _AppVersionFooter();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = ref.watch(appVersionLabelProvider).asData?.value;
+    if (label == null || label.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 20, 8, 4),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: HomeType.body(fontSize: 12, color: moreMuted),
       ),
     );
   }

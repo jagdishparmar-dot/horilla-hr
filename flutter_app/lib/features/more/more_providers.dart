@@ -1,5 +1,6 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../attendance/attendance_mapper.dart';
 import '../attendance/attendance_repository.dart';
@@ -7,6 +8,12 @@ import '../home/home_provider.dart';
 import '../notifications/notifications_provider.dart';
 import 'more_models.dart';
 import 'more_repository.dart';
+
+/// App version name + build number from the installed package (e.g. 1.0.3+6).
+final appVersionLabelProvider = FutureProvider<String>((ref) async {
+  final info = await PackageInfo.fromPlatform();
+  return 'Version ${info.version} (${info.buildNumber})';
+});
 
 /// Profile + work + bank details for the signed-in employee.
 final profileBundleProvider = FutureProvider.autoDispose<ProfileBundle>((

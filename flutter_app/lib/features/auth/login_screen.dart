@@ -21,15 +21,59 @@ class LoginScreen extends ConsumerStatefulWidget {
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
+class _LoginScreenState extends ConsumerState<LoginScreen>
+    with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _username = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
   bool _submitting = false;
 
+  late final AnimationController _enter;
+  late final Animation<double> _brandFade;
+  late final Animation<Offset> _brandSlide;
+  late final Animation<double> _cardFade;
+  late final Animation<Offset> _cardSlide;
+
+  @override
+  void initState() {
+    super.initState();
+    _enter = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 780),
+    );
+    _brandFade = CurvedAnimation(
+      parent: _enter,
+      curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
+    );
+    _brandSlide = Tween<Offset>(
+      begin: const Offset(0, 0.06),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _enter,
+        curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
+      ),
+    );
+    _cardFade = CurvedAnimation(
+      parent: _enter,
+      curve: const Interval(0.22, 1.0, curve: Curves.easeOutCubic),
+    );
+    _cardSlide = Tween<Offset>(
+      begin: const Offset(0, 0.05),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _enter,
+        curve: const Interval(0.22, 1.0, curve: Curves.easeOutCubic),
+      ),
+    );
+    _enter.forward();
+  }
+
   @override
   void dispose() {
+    _enter.dispose();
     _username.dispose();
     _password.dispose();
     super.dispose();
@@ -82,71 +126,106 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
-          systemNavigationBarColor: LoginUi.canvas,
+          systemNavigationBarColor: LoginUi.washBottom,
           systemNavigationBarIconBrightness: Brightness.dark,
         ),
         child: Scaffold(
           backgroundColor: LoginUi.canvas,
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(24, 8, 24, 24 + bottomInset),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - 8,
-                    ),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 12),
-                        const _BrandMark(),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Sign in to ClockMe',
-                          textAlign: TextAlign.center,
-                          style: HomeType.headline(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.4,
-                            color: LoginUi.onSurface,
+          body: DecoratedBox(
+            decoration: const BoxDecoration(gradient: LoginUi.wash),
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(24, 8, 24, 28 + bottomInset),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight - 8,
+                      ),
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 28),
+                          FadeTransition(
+                            opacity: _brandFade,
+                            child: SlideTransition(
+                              position: _brandSlide,
+                              child: const _BrandBlock(),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Check in. Check out. Stay on time.',
-                          textAlign: TextAlign.center,
-                          style: HomeType.body(
-                            fontSize: 12,
-                            height: 1.45,
-                            color: LoginUi.onVariant,
+                          if (serverHost.isNotEmpty) ...[
+                            const SizedBox(height: 20),
+                            FadeTransition(
+                              opacity: _brandFade,
+                              child: _ServerPill(
+                                host: serverHost,
+                                onTap: _openServerUrl,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 28),
+                          FadeTransition(
+                            opacity: _cardFade,
+                            child: SlideTransition(
+                              position: _cardSlide,
+                              child: _LoginCard(
+                                formKey: _formKey,
+                                username: _username,
+                                password: _password,
+                                obscure: _obscure,
+                                submitting: _submitting,
+                                error: error,
+                                onToggleObscure: () =>
+                                    setState(() => _obscure = !_obscure),
+                                onSubmit: _submit,
+                                onForgotPassword: _openForgotPassword,
+                              ),
+                            ),
                           ),
-                        ),
-                        if (serverHost.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          _ServerPill(host: serverHost, onTap: _openServerUrl),
                         ],
-                        const SizedBox(height: 24),
-                        _LoginCard(
-                          formKey: _formKey,
-                          username: _username,
-                          password: _password,
-                          obscure: _obscure,
-                          submitting: _submitting,
-                          error: error,
-                          onToggleObscure: () =>
-                              setState(() => _obscure = !_obscure),
-                          onSubmit: _submit,
-                          onForgotPassword: _openForgotPassword,
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _BrandBlock extends StatelessWidget {
+  const _BrandBlock();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const _BrandMark(),
+        const SizedBox(height: 28),
+        Text(
+          'Sign in to ClockMe',
+          textAlign: TextAlign.center,
+          style: HomeType.headline(
+            fontSize: 26,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.45,
+            height: 1.15,
+            color: LoginUi.onSurface,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Check in. Check out. Stay on time.',
+          textAlign: TextAlign.center,
+          style: HomeType.body(
+            fontSize: 13,
+            height: 1.45,
+            color: LoginUi.onVariant,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -157,21 +236,24 @@ class _BrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 64,
-      height: 64,
-      alignment: Alignment.center,
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: LoginUi.field,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navBlue.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: AppColors.navBlue.withValues(alpha: 0.14),
+            blurRadius: 28,
+            offset: const Offset(0, 12),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.8),
+            blurRadius: 0,
+            spreadRadius: 1,
           ),
         ],
       ),
-      child: const ClockMeLogo(size: 48, elevated: false),
+      child: const ClockMeLogo(size: 92, elevated: false),
     );
   }
 }
@@ -185,7 +267,7 @@ class _ServerPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: LoginUi.field,
+      color: Colors.white.withValues(alpha: 0.78),
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
         onTap: onTap,
@@ -255,13 +337,25 @@ class _LoginCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: LoginUi.card,
-      elevation: 0,
-      shadowColor: const Color(0x14000000),
-      borderRadius: BorderRadius.circular(16),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: LoginUi.card,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF24334A).withValues(alpha: 0.06),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+          BoxShadow(
+            color: AppColors.navBlue.withValues(alpha: 0.05),
+            blurRadius: 40,
+            offset: const Offset(0, 16),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
         child: AutofillGroup(
           child: Form(
             key: formKey,
@@ -354,13 +448,12 @@ class _LoginCard extends StatelessWidget {
                       alpha: 0.55,
                     ),
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    minimumSize: const Size.fromHeight(48),
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    minimumSize: const Size.fromHeight(50),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     elevation: 0,
-                    shadowColor: AppColors.navBlue.withValues(alpha: 0.3),
                   ),
                   child: submitting
                       ? const SizedBox(
@@ -377,8 +470,8 @@ class _LoginCard extends StatelessWidget {
                             Text(
                               'Sign In',
                               style: HomeType.body(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
                                 color: Colors.white,
                               ),
                             ),

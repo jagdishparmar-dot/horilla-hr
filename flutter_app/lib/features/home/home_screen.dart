@@ -9,7 +9,6 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/config.dart';
-import '../../core/theme.dart';
 import '../auth/auth_provider.dart';
 import '../more/profile_screen.dart';
 import '../shell/main_shell.dart';
@@ -45,13 +44,13 @@ class HomeScreen extends ConsumerWidget {
           statusBarBrightness: Brightness.light,
         ),
         child: Scaffold(
-          backgroundColor: AppColors.scaffold,
+          backgroundColor: homeCanvas,
           body: homeAsync.when(
             skipLoadingOnReload: true,
             loading: () => const SafeArea(
               bottom: false,
               child: Center(
-                child: CircularProgressIndicator(color: AppColors.navBlue),
+                child: CircularProgressIndicator(color: homePrimary),
               ),
             ),
             error: (e, _) => _PinnedRefresh(
@@ -104,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
                         title: 'Birthdays Today',
                         colleagues: home.birthdays,
                         placeholder: 'Write a birthday wish...',
-                        avatarColor: AppColors.navBlue,
+                        avatarColor: homePrimary,
                         icon: HugeIcons.strokeRoundedGift,
                       ),
                     ),
@@ -117,7 +116,7 @@ class HomeScreen extends ConsumerWidget {
                         title: 'New Hires',
                         colleagues: home.newHires,
                         placeholder: 'Write a welcome message...',
-                        avatarColor: AppColors.navBlue,
+                        avatarColor: homePurple,
                         icon: HugeIcons.strokeRoundedUserAdd01,
                       ),
                     ),
@@ -153,18 +152,8 @@ class _PinnedRefresh extends StatelessWidget {
       children: [
         DecoratedBox(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF4F7FF), Colors.white],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x1A1E3A8A),
-                blurRadius: 16,
-                offset: Offset(0, 6),
-              ),
-            ],
+            color: homeSurfaceFill,
+            border: Border(bottom: BorderSide(color: homeLine)),
           ),
           child: Padding(
             padding: EdgeInsets.fromLTRB(16, top + 10, 16, 14),
@@ -174,8 +163,8 @@ class _PinnedRefresh extends StatelessWidget {
         Expanded(
           child: ClipRect(
             child: RefreshIndicator(
-              color: AppColors.navBlue,
-              backgroundColor: Colors.white,
+              color: homePrimary,
+              backgroundColor: homeWhite,
               displacement: 28,
               onRefresh: onRefresh,
               child: LayoutBuilder(
@@ -254,15 +243,7 @@ class _Header extends StatelessWidget {
                   DecoratedBox(
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomLeft,
-                        end: Alignment.topRight,
-                        colors: [
-                          homePrimary,
-                          Color(0xFF638AFF),
-                          Color(0xFFA3F69C),
-                        ],
-                      ),
+                      color: homePrimary,
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(2),
@@ -316,7 +297,7 @@ class _Header extends StatelessWidget {
                   Text(
                     '$_greeting, ',
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: homeGrey,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -327,7 +308,7 @@ class _Header extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: HomeType.headline(
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.3,
@@ -348,7 +329,7 @@ class _Header extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFF4B5563),
+                        color: homeGrey,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -361,9 +342,6 @@ class _Header extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: homePrimarySoft,
                       borderRadius: BorderRadius.circular(99),
-                      border: Border.all(
-                        color: homePrimary.withValues(alpha: 0.2),
-                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -396,7 +374,7 @@ class _Header extends StatelessWidget {
                 children: [
                   const HugeIcon(
                     icon: HugeIcons.strokeRoundedCalendar03,
-                    color: Color(0xFF9CA3AF),
+                    color: homeGrey,
                     size: 13,
                   ),
                   const SizedBox(width: 4),
@@ -406,7 +384,7 @@ class _Header extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.textSecondary,
+                        color: homeGrey,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -433,25 +411,23 @@ class _NotifyButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final label = count > 9 ? '9+' : '$count';
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(13),
+      elevation: 0,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(13),
         onTap: () => ref.read(shellIndexProvider.notifier).state = 3,
         child: Ink(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: homeLine),
-          ),
+          decoration: homeSurface(radius: 13, lift: 0.9),
           child: Stack(
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
               const HugeIcon(
                 icon: HugeIcons.strokeRoundedNotification03,
-                color: Color(0xFF24334A),
+                color: homeBlack,
                 size: 21,
               ),
               if (count > 0)
@@ -465,14 +441,14 @@ class _NotifyButton extends ConsumerWidget {
                       minHeight: 16,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.red,
+                      color: homeRed,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       label,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: homeWhite,
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                       ),
@@ -533,8 +509,8 @@ class _QuickActions extends ConsumerWidget {
           child: _QuickAction(
             label: 'Profile',
             icon: HugeIcons.strokeRoundedUser,
-            wellColor: const Color(0xFFD5E3FF),
-            iconColor: const Color(0xFF0052E1),
+            wellColor: homePurpleSoft,
+            iconColor: homePurple,
             onTap: () => go(4),
           ),
         ),
@@ -563,17 +539,15 @@ class _QuickAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(13),
+      elevation: 0,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(13),
         child: Ink(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: homeLine),
-          ),
+          decoration: homeSurface(radius: 13, lift: 0.9),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -585,7 +559,7 @@ class _QuickAction extends StatelessWidget {
                     height: 40,
                     decoration: BoxDecoration(
                       color: wellColor,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: Center(
                       child: HugeIcon(icon: icon, color: iconColor, size: 20),
@@ -602,15 +576,14 @@ class _QuickAction extends StatelessWidget {
                           minHeight: 18,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.red,
+                          color: homeRed,
                           borderRadius: BorderRadius.circular(99),
-                          border: Border.all(color: Colors.white, width: 1.5),
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           badge!,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: homeWhite,
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                           ),
@@ -627,7 +600,7 @@ class _QuickAction extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  color: homeBlack,
                 ),
               ),
             ],
@@ -799,7 +772,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: homeSurface(radius: 22),
+      decoration: homeSurface(radius: 13, lift: 1),
       child: Column(
         children: [
           Row(
@@ -817,15 +790,8 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: onSite
-                            ? const Color(0xFFE8F5E9)
-                            : const Color(0xFFF3F4F6),
+                        color: onSite ? homeGreenSoft : homeMutedFill,
                         borderRadius: BorderRadius.circular(99),
-                        border: Border.all(
-                          color: onSite
-                              ? const Color(0x1A2E7D32)
-                              : const Color(0x0A000000),
-                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -834,9 +800,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                             width: 7,
                             height: 7,
                             decoration: BoxDecoration(
-                              color: onSite
-                                  ? const Color(0xFF2E7D32)
-                                  : AppColors.textSecondary,
+                              color: onSite ? homeGreen : homeSecondary,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -844,9 +808,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                           Text(
                             onSite ? 'Clocked in' : 'Clocked out',
                             style: HomeType.body(
-                              color: onSite
-                                  ? const Color(0xFF2E7D32)
-                                  : AppColors.textSecondary,
+                              color: onSite ? homeGreenDeep : homeSecondary,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                             ),
@@ -861,9 +823,8 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8F9FA),
+                          color: homeMutedFill,
                           borderRadius: BorderRadius.circular(99),
-                          border: Border.all(color: const Color(0x0A000000)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -871,9 +832,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                             HugeIcon(
                               icon: HugeIcons.strokeRoundedLocation01,
                               size: 12,
-                              color: onSite
-                                  ? const Color(0xFF2E7D32)
-                                  : AppColors.textSecondary,
+                              color: onSite ? homeGreen : homeGrey,
                             ),
                             const SizedBox(width: 4),
                             ConstrainedBox(
@@ -883,7 +842,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: HomeType.body(
-                                  color: const Color(0xFF4B5563),
+                                  color: homeGrey,
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -904,9 +863,6 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                 decoration: BoxDecoration(
                   color: homePrimarySoft,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(
-                    color: homePrimary.withValues(alpha: 0.15),
-                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -939,17 +895,8 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
           Container(
             padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  const Color(0xFFF8F9FA),
-                  homePrimary.withValues(alpha: 0.06),
-                  const Color(0xFFEAF0FF).withValues(alpha: 0.85),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: homePrimary.withValues(alpha: 0.15)),
+              color: homePrimarySoft,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
@@ -960,7 +907,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                       Text(
                         'Worked Today',
                         style: HomeType.body(
-                          color: const Color(0xFF6B7280),
+                          color: homeSecondary,
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.6,
@@ -975,7 +922,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                           style: HomeType.headline(
                             fontSize: 36,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary,
+                            color: homeBlack,
                             letterSpacing: -0.5,
                             height: 1.1,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -992,7 +939,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: HomeType.body(
-                                  color: const Color(0xFF4B5563),
+                                  color: homeGrey,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -1015,7 +962,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 6,
-                            backgroundColor: Colors.white,
+                            backgroundColor: homeWhite,
                             valueColor: const AlwaysStoppedAnimation(
                               homePrimary,
                             ),
@@ -1037,7 +984,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                     Text(
                       onSite ? 'Tap to clock out' : 'Tap to clock in',
                       style: HomeType.body(
-                        color: const Color(0xFF6B7280),
+                        color: homeGrey,
                         fontSize: 9,
                         fontWeight: FontWeight.w500,
                       ),
@@ -1074,7 +1021,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                         icon: HugeIcons.strokeRoundedTimer02,
                         label: 'Left',
                         value: _compactDuration(remaining),
-                        color: const Color(0xFF0052E1),
+                        color: homePrimary,
                       )
                     : _MetricCell(
                         icon: HugeIcons.strokeRoundedLogout01,
@@ -1105,7 +1052,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                 Text(
                   "Today's punches",
                   style: HomeType.headline(
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1157,7 +1104,7 @@ class _PunchLine extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFF8F9FA),
+          color: homeMutedFill,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
@@ -1167,13 +1114,13 @@ class _PunchLine extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: const BoxDecoration(
-                      color: AppColors.green,
+                      color: homeGreen,
                       shape: BoxShape.circle,
                     ),
                   )
                 : const HugeIcon(
                     icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                     size: 14,
                   ),
             const SizedBox(width: 8),
@@ -1183,16 +1130,14 @@ class _PunchLine extends StatelessWidget {
                 style: HomeType.headline(
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
-                  color: AppColors.textPrimary,
+                  color: homeBlack,
                 ),
               ),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: punch.open
-                    ? const Color(0xFFE8F5E9)
-                    : const Color(0xFFE5E7EB),
+                color: punch.open ? homeGreenSoft : homeMutedFill,
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Text(
@@ -1200,7 +1145,7 @@ class _PunchLine extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: punch.open ? AppColors.green : const Color(0xFF4B5563),
+                  color: punch.open ? homeGreen : homeGrey,
                 ),
               ),
             ),
@@ -1307,7 +1252,7 @@ class _CheckButtonState extends State<_CheckButton>
 
   @override
   Widget build(BuildContext context) {
-    final target = widget.isClockedIn ? AppColors.red : homePrimary;
+    final target = widget.isClockedIn ? homeRed : homePrimary;
 
     return TweenAnimationBuilder<Color?>(
       tween: ColorTween(end: target),
@@ -1355,26 +1300,11 @@ class _CheckButtonState extends State<_CheckButton>
                         height: 100,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color.lerp(color, Colors.white, 0.18)!,
-                              color,
-                            ],
-                          ),
+                          color: color,
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.55),
+                            color: homeSurfaceFill,
                             width: 3,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: color.withValues(alpha: 0.18 + 0.20 * b),
-                              blurRadius: 16 + 14 * b,
-                              spreadRadius: 2 * b,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
                         ),
                         child: child,
                       ),
@@ -1520,11 +1450,10 @@ class _MetricCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x05000000)),
+        color: const Color(0x0A000000),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         children: [
@@ -1554,7 +1483,7 @@ class _MetricCell extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: HomeType.headline(
-              color: AppColors.textPrimary,
+              color: homeBlack,
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),

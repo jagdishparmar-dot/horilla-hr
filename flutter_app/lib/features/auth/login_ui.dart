@@ -4,15 +4,25 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../core/theme.dart';
 import '../home/home_typography.dart';
 
-/// Stitch “ClockMe - Sign In” tokens for the login and forgot-password screens.
+/// Soft-light tokens for login and related auth screens.
 abstract final class LoginUi {
-  static const canvas = Color(0xFFF9F9FF);
+  static const canvas = Color(0xFFF7F9FF);
+  static const washTop = Color(0xFFE8F0FF);
+  static const washMid = Color(0xFFF3F6FF);
+  static const washBottom = Color(0xFFF9FBFF);
   static const onSurface = Color(0xFF24334A);
   static const onVariant = Color(0xFF506079);
   static const outline = Color(0xFF6C7B96);
   static const field = Color(0xFFF0F3FF);
   static const card = Color(0xFFFFFFFF);
   static const live = Color(0xFF1C6D25);
+
+  static const wash = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [washTop, washMid, washBottom],
+    stops: [0.0, 0.42, 1.0],
+  );
 }
 
 class LoginFieldLabel extends StatelessWidget {
@@ -39,13 +49,13 @@ InputDecoration loginFieldDecoration({
   required List<List<dynamic>> prefix,
   Widget? suffix,
 }) {
-  final radius = BorderRadius.circular(12);
+  final radius = BorderRadius.circular(14);
   return InputDecoration(
     hintText: hint,
     hintStyle: HomeType.body(fontSize: 14, color: LoginUi.outline),
     filled: true,
     fillColor: LoginUi.field,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 15),
     prefixIcon: Padding(
       padding: const EdgeInsets.all(12),
       child: HugeIcon(icon: prefix, color: LoginUi.outline, size: 20),
@@ -61,7 +71,7 @@ InputDecoration loginFieldDecoration({
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: radius,
-      borderSide: BorderSide(color: AppColors.navBlue.withValues(alpha: 0.28)),
+      borderSide: BorderSide(color: AppColors.navBlue.withValues(alpha: 0.35)),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: radius,
