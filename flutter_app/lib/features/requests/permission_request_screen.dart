@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
+import '../home/home_extra_sections.dart';
 import '../../core/api/dio_client.dart';
-import '../../core/theme.dart';
 import '../home/home_provider.dart';
 import 'models.dart';
 import 'request_form_widgets.dart';
@@ -159,9 +159,9 @@ class _PermissionRequestScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffold,
+      backgroundColor: homeCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.scaffold,
+        backgroundColor: homeCanvas,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
@@ -171,7 +171,7 @@ class _PermissionRequestScreenState
         title: const Text(
           'Permission',
           style: TextStyle(
-            color: AppColors.navBlue,
+            color: homePrimary,
             fontWeight: FontWeight.w800,
             fontSize: 18,
           ),
@@ -188,7 +188,7 @@ class _PermissionRequestScreenState
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -218,13 +218,13 @@ class _PermissionRequestScreenState
                                 fontWeight: FontWeight.w600,
                                 color: _date == null
                                     ? const Color(0xFF9CA3AF)
-                                    : AppColors.textPrimary,
+                                    : homeBlack,
                               ),
                             ),
                           ),
                           HugeIcon(
                             icon: HugeIcons.strokeRoundedCalendar03,
-                            color: AppColors.navBlue,
+                            color: homePrimary,
                             size: 18,
                           ),
                         ],
@@ -257,7 +257,7 @@ class _PermissionRequestScreenState
                   const Text(
                     'Loading leave balances…',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: homeGrey,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -266,7 +266,7 @@ class _PermissionRequestScreenState
                   const Text(
                     'No Permission leave type is assigned. Ask HR to add one before filing this request.',
                     style: TextStyle(
-                      color: AppColors.red,
+                      color: homeRed,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
@@ -275,7 +275,7 @@ class _PermissionRequestScreenState
                   Text(
                     _balanceLabel!,
                     style: const TextStyle(
-                      color: AppColors.green,
+                      color: homeGreenDeep,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
@@ -285,7 +285,7 @@ class _PermissionRequestScreenState
                     Text(
                       _dayUseLabel,
                       style: const TextStyle(
-                        color: AppColors.textSecondary,
+                        color: homeGrey,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
                       ),
@@ -298,7 +298,7 @@ class _PermissionRequestScreenState
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -337,7 +337,7 @@ class _PermissionRequestScreenState
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                           ),
                         ),
                       ),

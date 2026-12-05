@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import '../more/more_widgets.dart';
 import 'directory_models.dart';
 import 'directory_repository.dart';
@@ -171,7 +171,7 @@ class _Body extends StatelessWidget {
               icon: HugeIcons.strokeRoundedBriefcase01,
               label: 'Job position',
               value: e.jobPosition,
-              color: AppColors.navBlue,
+              color: homePrimary,
             ),
             InfoRow(
               icon: HugeIcons.strokeRoundedUserCircle,
@@ -222,7 +222,7 @@ class _Body extends StatelessWidget {
               const Text(
                 'No work details have been added yet.',
                 style: TextStyle(
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -238,7 +238,7 @@ class _Body extends StatelessWidget {
                   icon: HugeIcons.strokeRoundedMail01,
                   label: 'Email',
                   value: email,
-                  color: AppColors.navBlue,
+                  color: homePrimary,
                   last: phone == null,
                   onCopy: () => _copy(context, 'Email', email),
                 ),
@@ -276,11 +276,11 @@ class _ActionButton extends StatelessWidget {
       onPressed: onTap,
       style: FilledButton.styleFrom(
         backgroundColor: Colors.white,
-        foregroundColor: AppColors.navBlue,
+        foregroundColor: homePrimary,
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      icon: HugeIcon(icon: icon, color: AppColors.navBlue, size: 18),
+      icon: HugeIcon(icon: icon, color: homePrimary, size: 18),
       label: Text(
         label,
         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
@@ -328,7 +328,7 @@ class _CopyRow extends StatelessWidget {
             icon: const Icon(
               Icons.copy_rounded,
               size: 18,
-              color: AppColors.textSecondary,
+              color: homeGrey,
             ),
           ),
         ),

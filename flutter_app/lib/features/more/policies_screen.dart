@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import 'more_models.dart';
 import 'more_providers.dart';
 import 'more_widgets.dart';
@@ -157,7 +157,7 @@ class _PolicyTile extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14.5,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       if (preview.isNotEmpty) ...[
@@ -167,7 +167,7 @@ class _PolicyTile extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                             fontWeight: FontWeight.w500,
                             fontSize: 12.5,
                             height: 1.35,
@@ -179,7 +179,7 @@ class _PolicyTile extends StatelessWidget {
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                 ),
               ],
             ),
@@ -218,7 +218,7 @@ class PolicyDetailScreen extends StatelessWidget {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 18,
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                       ),
                     ),
                   ),
@@ -230,7 +230,7 @@ class PolicyDetailScreen extends StatelessWidget {
                     ? 'This policy has no description.'
                     : item.body,
                 style: const TextStyle(
-                  color: AppColors.textPrimary,
+                  color: homeBlack,
                   fontWeight: FontWeight.w500,
                   fontSize: 14,
                   height: 1.55,

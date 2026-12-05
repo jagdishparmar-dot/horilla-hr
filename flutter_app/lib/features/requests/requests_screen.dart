@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/config.dart';
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import '../home/home_provider.dart';
 import '../home/home_typography.dart';
 import '../home/models.dart';
@@ -16,46 +16,21 @@ import 'new_request_sheet.dart';
 import 'request_details_sheet.dart';
 import 'requests_provider.dart';
 
-const _iosBg = Color(0xFFF2F2F7);
-const _iosText = Color(0xFF1C1C1E);
-const _iosMuted = Color(0xFF8E8E93);
-const _iosSecondary = Color(0xFF636366);
-const _iosBlue = AppColors.navBlue;
-const _iosGreen = Color(0xFF34C759);
-const _iosGreenText = Color(0xFF248A3D);
-const _iosAmberText = Color(0xFFC97000);
-const _iosRed = Color(0xFFFF3B30);
-const _iosHairline = Color(0x0A000000);
-
-BoxDecoration _iosCard({double radius = 13}) {
-  return BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: _iosHairline),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.04),
-        blurRadius: 8,
-        offset: const Offset(0, 2),
-      ),
-    ],
-  );
-}
+/// Material 3 card matching Home / Attendance.
 
 (Color, Color) _statusTone(RequestStatus status) => switch (status) {
   RequestStatus.pending ||
-  RequestStatus.cancelRequested => (_iosAmberText, const Color(0x26FF9500)),
-  RequestStatus.approved => (_iosGreenText, const Color(0x2634C759)),
-  RequestStatus.rejected => (_iosRed, const Color(0x26FF3B30)),
-  RequestStatus.cancelled => (_iosSecondary, const Color(0x1F767680)),
+  RequestStatus.cancelRequested => (homeAmber, homeAmberSoft),
+  RequestStatus.approved => (homeGreenDeep, homeGreenSoft),
+  RequestStatus.rejected => (homeRed, homeRedSoft),
+  RequestStatus.cancelled => (homeGrey, homeMutedFill),
 };
 
 Color _statusAccent(RequestStatus status) => switch (status) {
-  RequestStatus.pending ||
-  RequestStatus.cancelRequested => const Color(0xFFFF9500),
-  RequestStatus.approved => _iosGreen,
-  RequestStatus.rejected => _iosRed,
-  RequestStatus.cancelled => _iosSecondary,
+  RequestStatus.pending || RequestStatus.cancelRequested => homeYellow,
+  RequestStatus.approved => homeGreen,
+  RequestStatus.rejected => homeRed,
+  RequestStatus.cancelled => homeGrey,
 };
 
 bool _isOpen(RequestStatus s) =>
@@ -81,43 +56,49 @@ class RequestsScreen extends ConsumerWidget {
     final items = requestsAsync.asData?.value;
 
     return Theme(
-      data: HomeType.of(context),
+      data: HomeType.of(context).copyWith(
+        colorScheme: homeScheme,
+        scaffoldBackgroundColor: homeCanvas,
+      ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
+        value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          systemNavigationBarColor: homeCanvas,
         ),
         child: Scaffold(
-          backgroundColor: _iosBg,
-          floatingActionButton: Material(
-            color: _iosBlue,
-            elevation: 4,
-            shadowColor: _iosBlue.withValues(alpha: 0.38),
-            borderRadius: BorderRadius.circular(99),
-            child: InkWell(
+          backgroundColor: homeCanvas,
+          floatingActionButton: Semantics(
+            button: true,
+            label: 'New request',
+            child: Material(
+              color: homePrimary,
+              elevation: 3,
+              shadowColor: homePrimary.withValues(alpha: 0.35),
               borderRadius: BorderRadius.circular(99),
-              onTap: () => _openNew(context, ref),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 18, 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const HugeIcon(
-                      icon: HugeIcons.strokeRoundedFileAdd,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'New request',
-                      style: HomeType.headline(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(99),
+                onTap: () => _openNew(context, ref),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 18, 12),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const HugeIcon(
+                        icon: HugeIcons.strokeRoundedFileAdd,
+                        color: homeOnPrimary,
+                        size: 18,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Text(
+                        'New request',
+                        style: HomeType.headline(
+                          color: homeOnPrimary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -127,7 +108,7 @@ class RequestsScreen extends ConsumerWidget {
             child: homeAsync.when(
               skipLoadingOnReload: true,
               loading: () => const Center(
-                child: CircularProgressIndicator(color: _iosBlue),
+                child: CircularProgressIndicator(color: homePrimary),
               ),
               error: (e, _) => Center(
                 child: Padding(
@@ -190,13 +171,15 @@ class RequestsScreen extends ConsumerWidget {
                         child: _SectionTitle(
                           title: 'Leave balance',
                           icon: HugeIcons.strokeRoundedSun03,
-                          color: _iosGreen,
+                          color: homeGreen,
                         ),
                       ),
                     ),
                     SliverToBoxAdapter(
                       child: SizedBox(
-                        height: _balanceCardHeight,
+                        // Extra height so M3 card shadows are not clipped
+                        // into a hard bottom line.
+                        height: _balanceCardHeight + 12,
                         child: balancesAsync.when(
                           skipLoadingOnReload: true,
                           loading: () => const Center(
@@ -220,10 +203,14 @@ class RequestsScreen extends ConsumerWidget {
                                   label: 'No leave balances assigned yet',
                                 )
                               : ListView.separated(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    12,
                                   ),
                                   scrollDirection: Axis.horizontal,
+                                  clipBehavior: Clip.none,
                                   itemCount: balances.length,
                                   separatorBuilder: (_, _) =>
                                       const SizedBox(width: 8),
@@ -370,7 +357,7 @@ class RequestsScreen extends ConsumerWidget {
                   style: HomeType.body(
                     fontWeight: FontWeight.w600,
                     fontSize: 11,
-                    color: _iosMuted,
+                    color: homeGrey,
                     letterSpacing: 0.6,
                   ),
                 ),
@@ -389,7 +376,7 @@ class RequestsScreen extends ConsumerWidget {
                     style: HomeType.body(
                       fontWeight: FontWeight.w500,
                       fontSize: 11,
-                      color: _iosMuted,
+                      color: homeGrey,
                     ),
                   ),
                 ),
@@ -430,7 +417,7 @@ class _SectionTitle extends StatelessWidget {
           style: HomeType.body(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: _iosText,
+            color: homeBlack,
           ),
         ),
         if (icon != null && color != null) ...[
@@ -485,7 +472,7 @@ class _RequestsHeader extends StatelessWidget {
                 style: HomeType.headline(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
-                  color: _iosText,
+                  color: homeBlack,
                   letterSpacing: -0.4,
                   height: 1.1,
                 ),
@@ -496,7 +483,7 @@ class _RequestsHeader extends StatelessWidget {
                 style: HomeType.body(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: _iosMuted,
+                  color: homeGrey,
                 ),
               ),
             ],
@@ -521,7 +508,7 @@ class _RequestsHeader extends StatelessWidget {
                 ],
               ),
               child: CircleAvatar(
-                backgroundColor: const Color(0xFFEAF0FF),
+                backgroundColor: homePrimarySoft,
                 backgroundImage: avatar != null
                     ? CachedNetworkImageProvider(avatar)
                     : null,
@@ -531,7 +518,7 @@ class _RequestsHeader extends StatelessWidget {
                             ? home.firstName[0].toUpperCase()
                             : '?',
                         style: HomeType.headline(
-                          color: _iosBlue,
+                          color: homePrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       )
@@ -545,7 +532,7 @@ class _RequestsHeader extends StatelessWidget {
                 width: 14,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: _iosGreen,
+                  color: homeGreen,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
@@ -629,20 +616,21 @@ class _StatusTile extends StatelessWidget {
     final accent = _statusAccent(status);
     final tint = _statusTone(status).$2;
     return Material(
-      color: Colors.transparent,
+      color: homeSurfaceFill,
+      elevation: active ? 2 : 1,
+      shadowColor: homeShadow.withValues(alpha: 0.18),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: active ? accent : Colors.transparent,
+          width: active ? 1.5 : 0,
+        ),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(13),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-          decoration: _iosCard().copyWith(
-            border: Border.all(
-              color: active ? accent : _iosHairline,
-              width: active ? 1.5 : 1,
-            ),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -656,7 +644,7 @@ class _StatusTile extends StatelessWidget {
                       style: HomeType.body(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: _iosMuted,
+                        color: homeGrey,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -666,7 +654,7 @@ class _StatusTile extends StatelessWidget {
                     height: 32,
                     decoration: BoxDecoration(
                       color: tint,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
                       child: HugeIcon(icon: icon, color: accent, size: 18),
@@ -681,7 +669,7 @@ class _StatusTile extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   fontSize: 20,
                   height: 1,
-                  color: _iosText,
+                  color: homeBlack,
                 ),
               ),
             ],
@@ -702,7 +690,7 @@ class _InlineEmpty extends StatelessWidget {
     return Center(
       child: Text(
         label,
-        style: HomeType.body(color: _iosMuted, fontWeight: FontWeight.w500),
+        style: HomeType.body(color: homeGrey, fontWeight: FontWeight.w500),
       ),
     );
   }
@@ -723,8 +711,11 @@ class _BalanceCard extends StatelessWidget {
     return SizedBox(
       width: 148,
       height: _balanceCardHeight,
-      child: DecoratedBox(
-        decoration: _iosCard(),
+      child: Material(
+        color: homeSurfaceFill,
+        elevation: 1,
+        shadowColor: homeShadow.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(16),
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.1,
           child: Padding(
@@ -737,7 +728,7 @@ class _BalanceCard extends StatelessWidget {
                   height: 32,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
                     child: HugeIcon(
@@ -756,7 +747,7 @@ class _BalanceCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                     height: 1.2,
-                    color: _iosText,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -766,7 +757,7 @@ class _BalanceCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     fontSize: 28,
                     height: 1,
-                    color: _iosText,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -778,7 +769,7 @@ class _BalanceCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                     fontSize: 11,
                     height: 1.2,
-                    color: _iosMuted,
+                    color: homeGrey,
                   ),
                 ),
                 const Spacer(),
@@ -787,7 +778,7 @@ class _BalanceCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: fraction,
                     minHeight: 4,
-                    backgroundColor: const Color(0x0F000000),
+                    backgroundColor: homeMutedFill,
                     valueColor: AlwaysStoppedAnimation(accent),
                   ),
                 ),
@@ -800,7 +791,7 @@ class _BalanceCard extends StatelessWidget {
                     fontSize: 10,
                     height: 1.2,
                     fontWeight: FontWeight.w500,
-                    color: _iosMuted,
+                    color: homeGrey,
                   ),
                 ),
               ],
@@ -829,7 +820,7 @@ class _FilterBarDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    return Container(color: _iosBg, alignment: Alignment.center, child: child);
+    return Container(color: homeCanvas, alignment: Alignment.center, child: child);
   }
 
   @override
@@ -880,7 +871,7 @@ class _FilterBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: active ? _iosBlue : const Color(0x1F767680),
+                color: active ? homePrimary : homeMutedFill,
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Row(
@@ -891,7 +882,7 @@ class _FilterBar extends StatelessWidget {
                     style: HomeType.body(
                       fontWeight: FontWeight.w500,
                       fontSize: 12,
-                      color: active ? Colors.white : _iosSecondary,
+                      color: active ? homeOnPrimary : homeGrey,
                     ),
                   ),
                   const SizedBox(width: 5),
@@ -901,8 +892,8 @@ class _FilterBar extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
                       color: active
-                          ? Colors.white.withValues(alpha: 0.9)
-                          : _iosMuted,
+                          ? homeOnPrimary.withValues(alpha: 0.9)
+                          : homeGrey,
                     ),
                   ),
                 ],
@@ -932,13 +923,13 @@ class _EmptyRequests extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: _iosBlue.withValues(alpha: 0.12),
+                color: homePrimary.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Center(
                 child: HugeIcon(
                   icon: HugeIcons.strokeRoundedFile02,
-                  color: _iosBlue,
+                  color: homePrimary,
                   size: 28,
                 ),
               ),
@@ -949,7 +940,7 @@ class _EmptyRequests extends StatelessWidget {
               style: HomeType.headline(
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
-                color: _iosText,
+                color: homeBlack,
               ),
             ),
             const SizedBox(height: 6),
@@ -957,7 +948,7 @@ class _EmptyRequests extends StatelessWidget {
               'Leave, permission, remote work, attendance fixes and shift changes you file will show up here.',
               textAlign: TextAlign.center,
               style: HomeType.body(
-                color: _iosMuted,
+                color: homeGrey,
                 fontWeight: FontWeight.w500,
                 fontSize: 13,
                 height: 1.4,
@@ -967,8 +958,8 @@ class _EmptyRequests extends StatelessWidget {
             FilledButton(
               onPressed: onAdd,
               style: FilledButton.styleFrom(
-                backgroundColor: _iosBlue,
-                foregroundColor: Colors.white,
+                backgroundColor: homePrimary,
+                foregroundColor: homeOnPrimary,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 12,
@@ -982,7 +973,7 @@ class _EmptyRequests extends StatelessWidget {
                 style: HomeType.headline(
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
-                  color: Colors.white,
+                  color: homeOnPrimary,
                 ),
               ),
             ),
@@ -1008,7 +999,7 @@ class _NoMatches extends StatelessWidget {
           children: [
             HugeIcon(
               icon: HugeIcons.strokeRoundedSearch01,
-              color: _iosMuted,
+              color: homeGrey,
               size: 36,
             ),
             const SizedBox(height: 12),
@@ -1018,7 +1009,7 @@ class _NoMatches extends StatelessWidget {
               style: HomeType.headline(
                 fontWeight: FontWeight.w600,
                 fontSize: 16,
-                color: _iosText,
+                color: homeBlack,
               ),
             ),
             const SizedBox(height: 8),
@@ -1028,7 +1019,7 @@ class _NoMatches extends StatelessWidget {
                 'Clear filters',
                 style: HomeType.body(
                   fontWeight: FontWeight.w600,
-                  color: _iosBlue,
+                  color: homePrimary,
                 ),
               ),
             ),
@@ -1066,81 +1057,81 @@ class _RequestCard extends StatelessWidget {
     final (fg, tint) = _statusTone(status);
 
     return Material(
-      color: Colors.transparent,
+      color: homeSurfaceFill,
+      elevation: 1,
+      shadowColor: homeShadow.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(13),
-        child: Ink(
-          decoration: _iosCard(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: item.accent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Center(
-                    child: HugeIcon(
-                      icon: item.icon,
-                      color: item.accent,
-                      size: 20,
-                    ),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: item.accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: HugeIcon(
+                    icon: item.icon,
+                    color: item.accent,
+                    size: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: HomeType.headline(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: _iosText,
-                        ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: HomeType.headline(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: homeBlack,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${item.categoryLabel} · ${item.durationLabel} · $_dateLabel',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: HomeType.body(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: _iosMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tint,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    status.label,
-                    style: HomeType.body(
-                      color: fg,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 10,
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${item.categoryLabel} · ${item.durationLabel} · $_dateLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: HomeType.body(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: homeGrey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: tint,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  status.label,
+                  style: HomeType.body(
+                    color: fg,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 10,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

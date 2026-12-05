@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import '../home/home_extra_sections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
 import '../../core/api/api_exception.dart';
-import '../../core/theme.dart';
 import '../more/more_widgets.dart';
 import 'colleague_screen.dart';
 import 'directory_models.dart';
@@ -265,7 +265,7 @@ class _DirectoryScreenState extends ConsumerState<DirectoryScreen> {
               child: Text(
                 _total == 1 ? '1 colleague' : '$_total colleagues',
                 style: const TextStyle(
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                   fontWeight: FontWeight.w700,
                   fontSize: 12.5,
                 ),
@@ -318,13 +318,13 @@ class _DepartmentChip extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         showCheckmark: false,
-        selectedColor: AppColors.navBlue,
+        selectedColor: homePrimary,
         backgroundColor: Colors.white,
         side: BorderSide(
-          color: selected ? AppColors.navBlue : Colors.grey.shade300,
+          color: selected ? homePrimary : Colors.grey.shade300,
         ),
         labelStyle: TextStyle(
-          color: selected ? Colors.white : AppColors.textPrimary,
+          color: selected ? Colors.white : homeBlack,
           fontWeight: FontWeight.w700,
           fontSize: 12.5,
         ),
@@ -369,7 +369,7 @@ class _ColleagueTile extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14.5,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       if (role.isNotEmpty) ...[
@@ -379,7 +379,7 @@ class _ColleagueTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                             fontWeight: FontWeight.w500,
                             fontSize: 12.5,
                           ),
@@ -390,11 +390,11 @@ class _ColleagueTile extends StatelessWidget {
                 ),
                 if (entry.badgeId != null) ...[
                   const SizedBox(width: 8),
-                  Pill(text: entry.badgeId!, color: AppColors.navBlue),
+                  Pill(text: entry.badgeId!, color: homePrimary),
                 ],
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                 ),
               ],
             ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
 import '../home/models.dart';
+import '../home/home_extra_sections.dart';
 
 enum AttendanceStatus {
   present,
@@ -156,23 +156,23 @@ class AttendanceDay {
   Color get accentColor {
     switch (status) {
       case AttendanceStatus.present:
-        return AppColors.green;
+        return homeGreenDeep;
       case AttendanceStatus.late:
-        return AppColors.late;
+        return homeAmber;
       case AttendanceStatus.overtime:
-        return AppColors.purple;
+        return homePurple;
       case AttendanceStatus.shortHours:
         return const Color(0xFFD97706);
       case AttendanceStatus.missingOut:
       case AttendanceStatus.absent:
-        return AppColors.red;
+        return homeRed;
       case AttendanceStatus.leave:
         return const Color(0xFF2563EB);
       case AttendanceStatus.holiday:
         return const Color(0xFF0F766E);
       case AttendanceStatus.weekend:
       case AttendanceStatus.none:
-        return AppColors.textSecondary;
+        return homeGrey;
     }
   }
 

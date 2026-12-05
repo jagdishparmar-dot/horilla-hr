@@ -4,14 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/session_revocation.dart';
 import '../config.dart';
+import '../performance_budgets.dart';
 import '../server_url_provider.dart';
 import '../storage/token_storage.dart';
 import 'api_exception.dart';
 
 export '../storage/token_storage.dart' show TokenStorage, tokenStorageProvider;
 
-const _connectTimeout = Duration(seconds: 20);
-const _receiveTimeout = Duration(seconds: 30);
+final _connectTimeout = PerformanceBudgets.apiConnectTimeout;
+final _receiveTimeout = PerformanceBudgets.apiReceiveTimeout;
 
 /// Bumped after a refresh saves a new access token so cached Bearer headers
 /// are rebuilt.
@@ -264,7 +265,12 @@ String? _plainServerMessage(Object? data) {
 
 String messageFromDio(DioException e) {
   final server = _plainServerMessage(e.response?.data);
-  if (server != null) return server;
+  if (server != null) {
+    if (_looksSensitive(server)) {
+      return 'Something went wrong. Please try again.';
+    }
+    return server;
+  }
 
   final code = e.response?.statusCode;
   final offline =
@@ -299,10 +305,27 @@ String userFacingError(Object error) {
       text.contains('runserver')) {
     return 'Cannot reach the server. Check your connection and try again.';
   }
-  if (text.isEmpty || text.contains('StackTrace')) {
+  if (text.isEmpty ||
+      text.contains('StackTrace') ||
+      text.contains('#0 ') ||
+      _looksSensitive(text)) {
     return 'Something went wrong. Please try again.';
   }
   return text;
+}
+
+/// Tokens, Authorization headers, or JWT-shaped blobs must never reach the UI.
+bool _looksSensitive(String text) {
+  final lower = text.toLowerCase();
+  if (lower.contains('bearer ') ||
+      lower.contains('authorization:') ||
+      lower.contains('refresh_token') ||
+      lower.contains('access_token')) {
+    return true;
+  }
+  // Compact JWT: header.payload.signature (base64url).
+  return RegExp(r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+')
+      .hasMatch(text);
 }
 
 Never throwApi(DioException e) {

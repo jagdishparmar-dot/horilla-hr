@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../core/theme.dart';
 import 'home_provider.dart';
+import 'home_extra_sections.dart';
 
 /// Distance from the site returned by `GET /mobile/home/` `geofence`.
 class FenceStatusLine extends ConsumerWidget {
@@ -17,27 +17,27 @@ class FenceStatusLine extends ConsumerWidget {
     return fence.when(
       loading: () => _caption(
         'Checking your location…',
-        AppColors.textSecondary,
+        homeGrey,
       ),
       error: (error, _) {
         final text = error.toString();
         return _caption(
           text.startsWith('Exception: ') ? text.substring(11) : text,
-          AppColors.red,
+          homeRed,
         );
       },
       data: (fix) {
         if (fix == null) return const SizedBox.shrink();
         return _caption(
           fix.label,
-          fix.inside ? AppColors.green : AppColors.red,
+          fix.inside ? homeGreenDeep : homeRed,
         );
       },
     );
   }
 
   Widget _caption(String text, Color color) {
-    final inside = color == AppColors.green;
+    final inside = color == homeGreenDeep;
     return Align(
       alignment: align == TextAlign.center
           ? Alignment.center

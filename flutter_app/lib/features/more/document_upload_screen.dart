@@ -1,19 +1,19 @@
 import 'dart:io';
 
+import '../home/home_extra_sections.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../core/theme.dart';
 import 'document_picker.dart';
 import 'documents_models.dart';
 import 'documents_repository.dart';
 import 'more_widgets.dart';
 
 const _tint = Color(0xFF0EA5E9);
-const _action = AppColors.navBlue;
+const _action = homePrimary;
 
 /// Smallest comfortable touch target.
 const _minTap = 48.0;
@@ -177,7 +177,7 @@ class _SourceSheet extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: homeBlack,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -188,7 +188,7 @@ class _SourceSheet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary,
+                color: homeGrey,
               ),
             ),
             const SizedBox(height: 14),
@@ -204,7 +204,7 @@ class _SourceSheet extends StatelessWidget {
               child: TextButton(
                 style: TextButton.styleFrom(
                   minimumSize: const Size.fromHeight(_minTap),
-                  foregroundColor: AppColors.textPrimary,
+                  foregroundColor: homeBlack,
                 ),
                 onPressed: () => Navigator.of(context).pop(),
                 child: const Text(
@@ -276,7 +276,7 @@ class _SourceTile extends StatelessWidget {
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
-                            color: AppColors.textPrimary,
+                            color: homeBlack,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -286,7 +286,7 @@ class _SourceTile extends StatelessWidget {
                             fontWeight: FontWeight.w500,
                             fontSize: 12.5,
                             height: 1.35,
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                           ),
                         ),
                       ],
@@ -537,7 +537,7 @@ class _Label extends StatelessWidget {
         style: const TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 13,
-          color: AppColors.textPrimary,
+          color: homeBlack,
         ),
       ),
     );
@@ -587,7 +587,7 @@ class _ChooseTile extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14.5,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       SizedBox(height: 2),
@@ -596,7 +596,7 @@ class _ChooseTile extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w500,
                           fontSize: 12.5,
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                         ),
                       ),
                     ],
@@ -653,7 +653,7 @@ class _FileCard extends StatelessWidget {
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 14.5,
-                            color: AppColors.textPrimary,
+                            color: homeBlack,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -662,7 +662,7 @@ class _FileCard extends StatelessWidget {
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 12.5,
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                           ),
                         ),
                       ],
@@ -694,7 +694,7 @@ class _FileCard extends StatelessWidget {
                   onPressed: busy ? null : onRemove,
                   style: TextButton.styleFrom(
                     minimumSize: const Size.fromHeight(_minTap),
-                    foregroundColor: AppColors.redDeep,
+                    foregroundColor: homeRed,
                   ),
                   icon: const Icon(Icons.close_rounded, size: 20),
                   label: const Text(
@@ -753,13 +753,13 @@ class _Notice extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.red.withValues(alpha: 0.08),
+          color: homeRed.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
           text,
           style: const TextStyle(
-            color: AppColors.redDeep,
+            color: homeRed,
             fontWeight: FontWeight.w600,
             fontSize: 12.5,
             height: 1.35,
@@ -793,16 +793,16 @@ class _StatusPanel extends StatelessWidget {
     final Widget leading;
     switch (phase) {
       case UploadPhase.done:
-        color = AppColors.green;
+        color = homeGreenDeep;
         leading = const Icon(
           Icons.check_circle_rounded,
-          color: AppColors.green,
+          color: homeGreenDeep,
         );
       case UploadPhase.failed:
-        color = AppColors.redDeep;
+        color = homeRed;
         leading = Icon(
           offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-          color: AppColors.redDeep,
+          color: homeRed,
         );
       default:
         color = _action;
@@ -872,7 +872,7 @@ class _StatusPanel extends StatelessWidget {
                 Text(
                   error!,
                   style: const TextStyle(
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                     fontWeight: FontWeight.w500,
                     fontSize: 13,
                     height: 1.4,
@@ -933,7 +933,7 @@ class _Footer extends StatelessWidget {
                     ? null
                     : onCancel,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
+                  foregroundColor: homeBlack,
                   side: const BorderSide(color: Color(0xFFD1D5DB)),
                   minimumSize: const Size.fromHeight(52),
                   shape: RoundedRectangleBorder(

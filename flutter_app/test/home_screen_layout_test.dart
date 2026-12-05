@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,6 +139,42 @@ void main() {
     await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('connectionError shows offline copy and retry', (tester) async {
+    await _pumpHome(
+      tester,
+      override: mobileHomeProvider.overrideWith((ref) async {
+        throw DioException(
+          requestOptions: RequestOptions(path: '/mobile/home'),
+          type: DioExceptionType.connectionError,
+        );
+      }),
+    );
+
+    expect(
+      find.text('Cannot reach the server. Check your connection and try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  testWidgets('receiveTimeout shows the same offline copy', (tester) async {
+    await _pumpHome(
+      tester,
+      override: mobileHomeProvider.overrideWith((ref) async {
+        throw DioException(
+          requestOptions: RequestOptions(path: '/mobile/home'),
+          type: DioExceptionType.receiveTimeout,
+        );
+      }),
+    );
+
+    expect(
+      find.text('Cannot reach the server. Check your connection and try again.'),
+      findsOneWidget,
+    );
     expect(find.text('Retry'), findsOneWidget);
   });
 

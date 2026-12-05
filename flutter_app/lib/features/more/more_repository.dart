@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/api/dio_client.dart';
+import '../../core/api/paginated_fetch.dart';
 import 'more_models.dart';
 
 final moreRepositoryProvider = Provider<MoreRepository>((ref) {
@@ -16,16 +17,6 @@ class MoreRepository {
   MoreRepository(this._dio);
 
   final Dio _dio;
-
-  /// Handles both paginated (`{results: [...]}`) and bare-list responses.
-  static List<Map<String, dynamic>> _rows(dynamic data) {
-    final raw = data is Map ? data['results'] : data;
-    if (raw is! List) return const [];
-    return raw
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
-  }
 
   // -- Profile --------------------------------------------------------------
 
@@ -96,11 +87,7 @@ class MoreRepository {
 
   Future<List<PayslipItem>> fetchPayslips() async {
     try {
-      final response = await _dio.get(
-        '/payroll/payslip/',
-        queryParameters: {'page_size': 100},
-      );
-      final items = _rows(response.data)
+      final items = (await fetchAllPages(_dio, '/payroll/payslip/'))
           .map(PayslipItem.fromJson)
           .where((p) => p.isIssued)
           .toList();
@@ -115,12 +102,10 @@ class MoreRepository {
   /// includes their reports, so [employeeId] is applied again here.
   Future<List<ExpenseClaim>> fetchClaims(int employeeId) async {
     try {
-      final response = await _dio.get(
-        '/payroll/reimbusement/',
-        queryParameters: {'page_size': 100},
-      );
       return claimsForEmployee(
-        _rows(response.data).map(ExpenseClaim.fromJson).toList(),
+        (await fetchAllPages(_dio, '/payroll/reimbusement/'))
+            .map(ExpenseClaim.fromJson)
+            .toList(),
         employeeId,
       );
     } on DioException catch (e) {
@@ -233,12 +218,14 @@ class MoreRepository {
   /// company, so [employeeId] is sent and applied again on the result.
   Future<List<ContractItem>> fetchContracts(int employeeId) async {
     try {
-      final response = await _dio.get(
-        '/payroll/contract/',
-        queryParameters: {'page_size': 100, 'employee_id': employeeId},
-      );
       return contractsForEmployee(
-        _rows(response.data).map(ContractItem.fromJson).toList(),
+        (await fetchAllPages(
+              _dio,
+              '/payroll/contract/',
+              queryParameters: {'employee_id': employeeId},
+            ))
+            .map(ContractItem.fromJson)
+            .toList(),
         employeeId,
       );
     } on DioException catch (e) {
@@ -277,11 +264,10 @@ class MoreRepository {
 
   Future<List<PolicyItem>> fetchPolicies() async {
     try {
-      final response = await _dio.get(
+      return (await fetchAllPages(
+        _dio,
         '/employee/policies/',
-        queryParameters: {'page_size': 100},
-      );
-      return _rows(response.data).map(PolicyItem.fromJson).toList();
+      )).map(PolicyItem.fromJson).toList();
     } on DioException catch (e) {
       throwApi(e);
     }
@@ -291,11 +277,10 @@ class MoreRepository {
 
   Future<List<TicketItem>> fetchTickets() async {
     try {
-      final response = await _dio.get(
+      final items = (await fetchAllPages(
+        _dio,
         '/helpdesk/ticket/',
-        queryParameters: {'page_size': 100},
-      );
-      final items = _rows(response.data).map(TicketItem.fromJson).toList();
+      )).map(TicketItem.fromJson).toList();
       items.sort((a, b) {
         if (a.status.isOpen != b.status.isOpen) return a.status.isOpen ? -1 : 1;
         return b.id.compareTo(a.id);
@@ -308,11 +293,10 @@ class MoreRepository {
 
   Future<List<TicketTypeItem>> fetchTicketTypes() async {
     try {
-      final response = await _dio.get(
+      return (await fetchAllPages(
+        _dio,
         '/helpdesk/ticket-type/',
-        queryParameters: {'page_size': 100},
-      );
-      return _rows(response.data).map(TicketTypeItem.fromJson).toList();
+      )).map(TicketTypeItem.fromJson).toList();
     } on DioException catch (e) {
       throwApi(e);
     }
@@ -320,13 +304,12 @@ class MoreRepository {
 
   Future<List<TicketDepartment>> fetchTicketDepartments() async {
     try {
-      final response = await _dio.get(
-        '/helpdesk/department-manager/',
-        queryParameters: {'page_size': 100},
-      );
       final seen = <int>{};
       final departments = <TicketDepartment>[];
-      for (final row in _rows(response.data)) {
+      for (final row in await fetchAllPages(
+        _dio,
+        '/helpdesk/department-manager/',
+      )) {
         final dept = row['department'];
         if (dept is! Map) continue;
         final id = dept['id'] is int ? dept['id'] as int : null;
@@ -379,11 +362,10 @@ class MoreRepository {
 
   Future<List<TicketComment>> fetchComments(int ticketId) async {
     try {
-      final response = await _dio.get(
+      final items = (await fetchAllPages(
+        _dio,
         '/helpdesk/ticket/$ticketId/comment/',
-        queryParameters: {'page_size': 100},
-      );
-      final items = _rows(response.data).map(TicketComment.fromJson).toList();
+      )).map(TicketComment.fromJson).toList();
       items.sort((a, b) {
         final left = a.date ?? DateTime.fromMillisecondsSinceEpoch(0);
         final right = b.date ?? DateTime.fromMillisecondsSinceEpoch(0);
@@ -408,11 +390,10 @@ class MoreRepository {
 
   Future<List<FaqItem>> fetchFaqs() async {
     try {
-      final response = await _dio.get(
+      return (await fetchAllPages(
+        _dio,
         '/helpdesk/faq/',
-        queryParameters: {'page_size': 100},
-      );
-      return _rows(response.data).map(FaqItem.fromJson).toList();
+      )).map(FaqItem.fromJson).toList();
     } on DioException catch (e) {
       throwApi(e);
     }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
+import '../../core/api/paginated_fetch.dart';
 import 'models.dart';
 
 final requestsRepositoryProvider = Provider<RequestsRepository>((ref) {
@@ -17,25 +18,25 @@ class RequestsRepository {
   final Dio _dio;
   static final _dateFmt = DateFormat('yyyy-MM-dd');
 
-  Future<List<LeaveBalance>> fetchBalances({int pageSize = 50}) async {
+  Future<List<LeaveBalance>> fetchBalances({int pageSize = 100}) async {
     try {
-      final response = await _dio.get(
+      return (await fetchAllPages(
+        _dio,
         '/leave/available-leave/',
-        queryParameters: {'page_size': pageSize},
-      );
-      return _parseBalances(response.data);
+        pageSize: pageSize,
+      )).map(mapLeaveBalance).toList();
     } on DioException catch (e) {
       throwApi(e);
     }
   }
 
-  Future<List<LeaveRequestItem>> fetchRequests({int pageSize = 50}) async {
+  Future<List<LeaveRequestItem>> fetchRequests({int pageSize = 100}) async {
     try {
-      final response = await _dio.get(
+      return (await fetchAllPages(
+        _dio,
         '/leave/user-request/',
-        queryParameters: {'page_size': pageSize},
-      );
-      return _parseRequests(response.data);
+        pageSize: pageSize,
+      )).map(mapLeaveRequest).toList();
     } on DioException catch (e) {
       throwApi(e);
     }
@@ -238,10 +239,7 @@ class RequestsRepository {
     String path,
     int? employeeId,
   ) async {
-    final response = await _dio.get(path, queryParameters: {'page_size': 100});
-    return _results(response.data)
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
+    return (await fetchAllPages(_dio, path))
         .where((row) => _ownedBy(row, employeeId))
         .toList();
   }
@@ -254,22 +252,6 @@ class RequestsRepository {
     } catch (_) {
       return const [];
     }
-  }
-
-  List<LeaveBalance> _parseBalances(dynamic data) {
-    final rows = _results(data);
-    return rows
-        .whereType<Map>()
-        .map((e) => mapLeaveBalance(Map<String, dynamic>.from(e)))
-        .toList();
-  }
-
-  List<LeaveRequestItem> _parseRequests(dynamic data) {
-    final rows = _results(data);
-    return rows
-        .whereType<Map>()
-        .map((e) => mapLeaveRequest(Map<String, dynamic>.from(e)))
-        .toList();
   }
 
   List<dynamic> _results(dynamic data) {

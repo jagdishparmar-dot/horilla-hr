@@ -4,34 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
+import '../home/home_extra_sections.dart';
 import '../../core/api/dio_client.dart';
-import '../../core/theme.dart';
 import '../home/home_typography.dart';
 import 'models.dart';
 import 'notifications_provider.dart';
 
-const _iosBg = Color(0xFFF2F2F7);
-const _iosText = Color(0xFF1C1C1E);
-const _iosMuted = Color(0xFF8E8E93);
-const _iosSecondary = Color(0xFF636366);
-const _iosBlue = AppColors.navBlue;
-const _iosRed = Color(0xFFFF3B30);
-const _iosHairline = Color(0x0A000000);
-const _iosFill = Color(0x1F767680);
+const _iosBg = homeCanvas;
+const _iosText = homeBlack;
+const _iosMuted = homeGrey;
+const _iosSecondary = homeGrey;
+const _iosBlue = homePrimary;
+const _iosRed = homeRed;
+const _iosFill = homeMutedFill;
 
 BoxDecoration _iosCard({double radius = 16}) {
-  return BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: _iosHairline),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.04),
-        blurRadius: 8,
-        offset: const Offset(0, 2),
-      ),
-    ],
-  );
+  return homeSurface(radius: radius);
 }
 
 String _relativeTime(DateTime timestamp) {
@@ -145,12 +133,14 @@ class NotificationsScreen extends ConsumerWidget {
     final unread = notificationCount(items, NotificationFilter.unread);
 
     return Theme(
-      data: HomeType.of(context),
+      data: HomeType.of(context).copyWith(
+        colorScheme: homeScheme,
+        scaffoldBackgroundColor: homeCanvas,
+      ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
+        value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          systemNavigationBarColor: homeCanvas,
         ),
         child: Scaffold(
           backgroundColor: _iosBg,

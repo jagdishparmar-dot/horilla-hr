@@ -4,7 +4,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import 'more_models.dart';
 import 'more_providers.dart';
 import 'more_widgets.dart';
@@ -68,7 +68,7 @@ class PayslipsScreen extends ConsumerWidget {
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 15,
-                            color: AppColors.textPrimary,
+                            color: homeBlack,
                           ),
                         ),
                       ),
@@ -251,7 +251,7 @@ class _PayslipTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = item.isPaid ? _green : AppColors.navBlue;
+    final color = item.isPaid ? _green : homePrimary;
     return Material(
       color: Colors.transparent,
       child: Ink(
@@ -279,7 +279,7 @@ class _PayslipTile extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14.5,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -296,13 +296,13 @@ class _PayslipTile extends StatelessWidget {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                       ),
                     ),
                     const Text(
                       'Net pay',
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: homeGrey,
                         fontWeight: FontWeight.w600,
                         fontSize: 11,
                       ),
@@ -382,14 +382,14 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 18,
-                            color: AppColors.textPrimary,
+                            color: homeBlack,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${fmt.format(item.startDate)} – ${fmt.format(item.endDate)}',
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                             fontWeight: FontWeight.w600,
                             fontSize: 12.5,
                           ),
@@ -399,7 +399,7 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
                   ),
                   Pill(
                     text: item.statusLabel,
-                    color: item.isPaid ? _green : AppColors.navBlue,
+                    color: item.isPaid ? _green : homePrimary,
                   ),
                 ],
               ),
@@ -417,7 +417,7 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
                     const Text(
                       'Net pay',
                       style: TextStyle(
-                        color: AppColors.textSecondary,
+                        color: homeGrey,
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
                       ),
@@ -450,7 +450,7 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
                     _DayStat(
                       label: 'Working days',
                       value: item.workingDays,
-                      color: AppColors.navBlue,
+                      color: homePrimary,
                     ),
                     _DayStat(
                       label: 'Paid days',
@@ -470,7 +470,7 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
                     'Loss of pay for unpaid days: ${formatMoney(item.lossOfPay!)} '
                     '(already reflected in basic pay).',
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: homeGrey,
                       fontWeight: FontWeight.w500,
                       fontSize: 12.5,
                       height: 1.4,
@@ -505,7 +505,7 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
                 const Text(
                   'No deductions this period.',
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                     fontWeight: FontWeight.w500,
                     fontSize: 13,
                   ),
@@ -576,7 +576,7 @@ class _DayStat extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: AppColors.textSecondary,
+              color: homeGrey,
               fontWeight: FontWeight.w600,
               fontSize: 11.5,
             ),
@@ -593,7 +593,7 @@ class _AmountLine extends StatelessWidget {
     required this.amount,
     this.bold = false,
     this.negative = false,
-    this.color = AppColors.textPrimary,
+    this.color = homeBlack,
   });
 
   final String label;
@@ -614,7 +614,7 @@ class _AmountLine extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: bold ? AppColors.textPrimary : AppColors.textSecondary,
+                color: bold ? homeBlack : homeGrey,
                 fontWeight: weight,
                 fontSize: 13.5,
               ),

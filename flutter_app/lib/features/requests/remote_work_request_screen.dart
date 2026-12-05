@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
+import '../home/home_extra_sections.dart';
 import '../../core/api/dio_client.dart';
-import '../../core/theme.dart';
 import '../home/home_provider.dart';
 import 'models.dart';
 import 'request_form_widgets.dart';
@@ -142,9 +142,9 @@ class _RemoteWorkRequestScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffold,
+      backgroundColor: homeCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.scaffold,
+        backgroundColor: homeCanvas,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
@@ -154,7 +154,7 @@ class _RemoteWorkRequestScreenState
         title: const Text(
           'Remote Work',
           style: TextStyle(
-            color: AppColors.navBlue,
+            color: homePrimary,
             fontWeight: FontWeight.w800,
             fontSize: 18,
           ),
@@ -190,7 +190,7 @@ class _RemoteWorkRequestScreenState
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -206,7 +206,7 @@ class _RemoteWorkRequestScreenState
                             ? 'Pick the work type HR uses for remote work.'
                             : 'Files a work-type request for ${_workType!.name}.',
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -237,7 +237,7 @@ class _RemoteWorkRequestScreenState
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -284,7 +284,7 @@ class _RemoteWorkRequestScreenState
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
+                                  color: homeGrey,
                                 ),
                               ),
                             ),
@@ -337,7 +337,7 @@ class _LookupDropdown extends StatelessWidget {
           hint: Text(hint),
           icon: const Icon(
             Icons.keyboard_arrow_down_rounded,
-            color: AppColors.textSecondary,
+            color: homeGrey,
           ),
           items: [
             for (final item in items)
@@ -347,7 +347,7 @@ class _LookupDropdown extends StatelessWidget {
                   item.name,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
               ),
@@ -380,7 +380,7 @@ class _DateField extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 13,
-            color: AppColors.textPrimary,
+            color: homeBlack,
           ),
         ),
         const SizedBox(height: 8),
@@ -407,13 +407,13 @@ class _DateField extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: value == null
                             ? const Color(0xFF9CA3AF)
-                            : AppColors.textPrimary,
+                            : homeBlack,
                       ),
                     ),
                   ),
                   HugeIcon(
                     icon: HugeIcons.strokeRoundedCalendar03,
-                    color: AppColors.navBlue,
+                    color: homePrimary,
                     size: 18,
                   ),
                 ],

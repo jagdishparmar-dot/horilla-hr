@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/api/dio_client.dart';
+import '../../core/api/paginated_fetch.dart';
 import '../home/models.dart';
 import 'models.dart';
 
@@ -156,15 +157,34 @@ class AttendanceRepository {
     required DateTime to,
   }) async {
     try {
-      final response = await _dio.get(
-        '/attendance/my-attendance/',
-        queryParameters: {
-          'from_date': _dateFmt.format(from),
-          'to_date': _dateFmt.format(to),
-          'page_size': 100,
-        },
-      );
-      return _parseRange(response.data);
+      final query = {
+        'from_date': _dateFmt.format(from),
+        'to_date': _dateFmt.format(to),
+      };
+      final records = <AttendanceRecord>[];
+      var context = <String, AttendanceDayContext>{};
+      var page = 1;
+      while (page <= kDefaultMaxPages) {
+        final response = await _dio.get<dynamic>(
+          '/attendance/my-attendance/',
+          queryParameters: {
+            ...query,
+            'page': page,
+            'page_size': kDefaultPageSize,
+          },
+        );
+        final parsed = _parseRange(response.data);
+        if (page == 1) context = parsed.context;
+        records.addAll(parsed.records);
+
+        final data = response.data;
+        if (data is List) break;
+        final next = data is Map ? data['next']?.toString() : null;
+        final hasNext = next != null && next.isNotEmpty;
+        if (!hasNext || parsed.records.isEmpty) break;
+        page += 1;
+      }
+      return AttendanceRangePayload(records: records, context: context);
     } on DioException catch (e) {
       throwApi(e);
     }

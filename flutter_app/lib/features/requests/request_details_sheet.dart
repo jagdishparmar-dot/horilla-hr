@@ -4,12 +4,12 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
-import '../../core/theme.dart';
 import '../home/home_provider.dart';
 import 'models.dart';
 import 'allocation_edit_screen.dart';
 import 'requests_provider.dart';
 import 'requests_repository.dart';
+import '../home/home_extra_sections.dart';
 
 Future<void> showRequestDetailsSheet(
   BuildContext context, {
@@ -111,7 +111,7 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(
               item.cancelActionLabel,
-              style: const TextStyle(color: AppColors.red),
+              style: const TextStyle(color: homeRed),
             ),
           ),
         ],
@@ -337,8 +337,8 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                         color: item.reason?.isNotEmpty == true
-                            ? AppColors.textPrimary
-                            : AppColors.textSecondary,
+                            ? homeBlack
+                            : homeGrey,
                         height: 1.4,
                       ),
                     ),
@@ -379,7 +379,7 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
                     _SectionLabel(
                       icon: HugeIcons.strokeRoundedAlert02,
                       text: 'Rejection reason',
-                      color: AppColors.red,
+                      color: homeRed,
                     ),
                     const SizedBox(height: 8),
                     Container(
@@ -394,7 +394,7 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                           height: 1.4,
                         ),
                       ),
@@ -407,7 +407,7 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
                       child: FilledButton(
                         onPressed: _edit,
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.navBlue,
+                          backgroundColor: homePrimary,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -427,8 +427,8 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
                       child: OutlinedButton(
                         onPressed: _cancelling ? null : _cancel,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.red,
-                          side: const BorderSide(color: AppColors.red),
+                          foregroundColor: homeRed,
+                          side: const BorderSide(color: homeRed),
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -455,7 +455,7 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel({
     required this.icon,
     required this.text,
-    this.color = AppColors.textSecondary,
+    this.color = homeGrey,
   });
 
   final List<List<dynamic>> icon;
@@ -523,7 +523,7 @@ class _InfoTile extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              color: AppColors.textPrimary,
+              color: homeBlack,
               fontSize: 14,
               fontWeight: FontWeight.w800,
             ),

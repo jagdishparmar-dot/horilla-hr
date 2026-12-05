@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 
 class PlaceholderScreen extends StatelessWidget {
   const PlaceholderScreen({
@@ -19,7 +19,7 @@ class PlaceholderScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.purple),
+            Icon(icon, size: 48, color: homePurple),
             const SizedBox(height: 12),
             Text(
               title,
@@ -31,7 +31,7 @@ class PlaceholderScreen extends StatelessWidget {
             Text(
               'Coming soon',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                   ),
             ),
           ],

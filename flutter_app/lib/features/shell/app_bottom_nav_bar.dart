@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({
@@ -151,35 +151,46 @@ class _NavTab extends StatelessWidget {
     if (badgeCount > 0) {
       icon = Badge(
         label: Text('$badgeCount'),
-        backgroundColor: AppColors.red,
+        backgroundColor: homeRed,
         child: icon,
       );
     }
 
-    return InkWell(
-      onTap: onTap,
-      splashColor: AppBottomNavBar._active.withValues(alpha: 0.08),
-      highlightColor: AppBottomNavBar._active.withValues(alpha: 0.04),
-      child: SizedBox(
-        height: AppBottomNavBar._barHeight,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const SizedBox(height: 6),
-            icon,
-            const SizedBox(height: 4),
-            Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.1,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
+    final semanticLabel = badgeCount > 0
+        ? '${item.label}, $badgeCount unread'
+        : item.label;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticLabel,
+      child: InkWell(
+        onTap: onTap,
+        splashColor: AppBottomNavBar._active.withValues(alpha: 0.08),
+        highlightColor: AppBottomNavBar._active.withValues(alpha: 0.04),
+        child: SizedBox(
+          height: AppBottomNavBar._barHeight,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const SizedBox(height: 6),
+              ExcludeSemantics(child: icon),
+              const SizedBox(height: 4),
+              ExcludeSemantics(
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    height: 1.1,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

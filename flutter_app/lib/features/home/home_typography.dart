@@ -45,9 +45,19 @@ abstract final class HomeType {
 
   static ThemeData of(BuildContext context) {
     final base = Theme.of(context);
-    return base.copyWith(
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: base.colorScheme,
+      scaffoldBackgroundColor: base.scaffoldBackgroundColor,
+      fontFamily: bodyFamily,
       textTheme: base.textTheme.apply(fontFamily: bodyFamily),
       primaryTextTheme: base.primaryTextTheme.apply(fontFamily: bodyFamily),
+      appBarTheme: base.appBarTheme,
+      cardTheme: CardThemeData(
+        elevation: 0,
+        color: base.colorScheme.surfaceContainerLowest,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
     );
   }
 }

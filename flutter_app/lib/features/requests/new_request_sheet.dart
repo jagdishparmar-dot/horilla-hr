@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../core/theme.dart';
 import 'attendance_correction_screen.dart';
 import 'leave_request_screen.dart';
 import 'permission_request_screen.dart';
 import 'remote_work_request_screen.dart';
 import 'shift_request_screen.dart';
+import '../home/home_extra_sections.dart';
 
 enum NewRequestType {
   leave,
@@ -112,7 +112,7 @@ class _NewRequestSheet extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: homeBlack,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -125,7 +125,7 @@ class _NewRequestSheet extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                 ),
               ),
             ),
@@ -210,7 +210,7 @@ class _OptionTile extends StatelessWidget {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -218,7 +218,7 @@ class _OptionTile extends StatelessWidget {
                       option.subtitle,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: homeGrey,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -227,7 +227,7 @@ class _OptionTile extends StatelessWidget {
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.textSecondary,
+                color: homeGrey,
               ),
             ],
           ),

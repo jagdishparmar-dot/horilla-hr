@@ -440,49 +440,54 @@ class _LoginCard extends StatelessWidget {
                   LoginErrorBanner(message: userFacingError(error!)),
                 ],
                 const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: submitting ? null : onSubmit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.navBlue,
-                    disabledBackgroundColor: AppColors.navBlue.withValues(
-                      alpha: 0.55,
+                Semantics(
+                  button: true,
+                  enabled: !submitting,
+                  label: submitting ? 'Signing in, please wait' : 'Sign in',
+                  child: FilledButton(
+                    onPressed: submitting ? null : onSubmit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.navBlue,
+                      disabledBackgroundColor: AppColors.navBlue.withValues(
+                        alpha: 0.55,
+                      ),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      minimumSize: const Size.fromHeight(50),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      elevation: 0,
                     ),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    minimumSize: const Size.fromHeight(50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: submitting
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'Sign In',
-                              style: HomeType.body(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const HugeIcon(
-                              icon: HugeIcons.strokeRoundedArrowRight01,
-                              size: 18,
+                    child: submitting
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
                               color: Colors.white,
                             ),
-                          ],
-                        ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Sign In',
+                                style: HomeType.body(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const HugeIcon(
+                                icon: HugeIcons.strokeRoundedArrowRight01,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
               ],
             ),

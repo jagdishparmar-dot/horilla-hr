@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/dio_client.dart';
+import '../../core/api/paginated_fetch.dart';
 import 'models.dart';
 
 final notificationsRepositoryProvider = Provider<NotificationsRepository>((
@@ -15,13 +16,16 @@ class NotificationsRepository {
 
   final Dio _dio;
 
-  Future<List<AppNotification>> fetchAll({int pageSize = 50}) async {
+  Future<List<AppNotification>> fetchAll({int pageSize = 100}) async {
     try {
-      final response = await _dio.get(
-        '/notifications/notifications/list/all',
-        queryParameters: {'page_size': pageSize},
-      );
-      return _parseList(response.data);
+      return (await fetchAllPages(
+            _dio,
+            '/notifications/notifications/list/all',
+            pageSize: pageSize,
+          ))
+          .map(AppNotification.fromJson)
+          .where((n) => !n.deleted)
+          .toList();
     } on DioException catch (e) {
       throwApi(e);
     }
@@ -58,27 +62,5 @@ class NotificationsRepository {
     } on DioException catch (e) {
       throwApi(e);
     }
-  }
-
-  List<AppNotification> _parseList(dynamic data) {
-    List<dynamic> rows;
-    if (data is Map<String, dynamic>) {
-      final results = data['results'];
-      if (results is List) {
-        rows = results;
-      } else {
-        rows = const [];
-      }
-    } else if (data is List) {
-      rows = data;
-    } else {
-      rows = const [];
-    }
-
-    return rows
-        .whereType<Map>()
-        .map((e) => AppNotification.fromJson(Map<String, dynamic>.from(e)))
-        .where((n) => !n.deleted)
-        .toList();
   }
 }

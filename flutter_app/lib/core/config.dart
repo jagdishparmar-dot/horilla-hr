@@ -46,7 +46,7 @@ class ServerUrl {
 
   static const apiSuffix = '/api/v1';
 
-  /// Returns a canonical `http(s)://host[:port]/api/v1` URL.
+  /// Returns a canonical `https://host[:port]/api/v1` URL.
   ///
   /// Throws [FormatException] with a short, user-facing [FormatException.message].
   static String normalize(String raw) {
@@ -63,8 +63,8 @@ class ServerUrl {
     if (uri == null || uri.host.isEmpty) {
       throw const FormatException('That does not look like a valid address.');
     }
-    if (uri.scheme != 'http' && uri.scheme != 'https') {
-      throw const FormatException('Use http:// or https://');
+    if (uri.scheme != 'https') {
+      throw const FormatException('Use https:// (secure connections only).');
     }
     if (uri.userInfo.isNotEmpty) {
       throw const FormatException('Do not include a username in the address.');

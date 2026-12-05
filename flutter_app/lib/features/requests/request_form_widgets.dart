@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 
 Future<DateTime?> showRequestCalendarPicker(
   BuildContext context, {
@@ -71,7 +71,7 @@ class RequestTimeField extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 13,
-            color: AppColors.textPrimary,
+            color: homeBlack,
           ),
         ),
         const SizedBox(height: 8),
@@ -96,13 +96,13 @@ class RequestTimeField extends StatelessWidget {
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                       ),
                     ),
                   ),
                   HugeIcon(
                     icon: HugeIcons.strokeRoundedClock01,
-                    color: AppColors.navBlue,
+                    color: homePrimary,
                     size: 18,
                   ),
                 ],
@@ -147,7 +147,7 @@ class RequestFormFooter extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: onCancel,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textPrimary,
+                  foregroundColor: homeBlack,
                   side: const BorderSide(color: Color(0xFFD1D5DB)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -165,9 +165,9 @@ class RequestFormFooter extends StatelessWidget {
               child: FilledButton(
                 onPressed: canSubmit ? onSubmit : null,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.navBlue,
+                  backgroundColor: homePrimary,
                   disabledBackgroundColor:
-                      AppColors.navBlue.withValues(alpha: 0.35),
+                      homePrimary.withValues(alpha: 0.35),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -264,7 +264,7 @@ class _CalendarPickerDialogState extends State<_CalendarPickerDialog> {
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
-                        color: AppColors.textSecondary,
+                        color: homeGrey,
                       ),
                     ),
                   ),
@@ -296,7 +296,7 @@ class _CalendarPickerDialogState extends State<_CalendarPickerDialog> {
                   child: const Text(
                     'Cancel',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: homeGrey,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -305,7 +305,7 @@ class _CalendarPickerDialogState extends State<_CalendarPickerDialog> {
                 FilledButton(
                   onPressed: () => Navigator.of(context).pop(_selected),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.navBlue,
+                    backgroundColor: homePrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -344,14 +344,14 @@ class _CalendarPickerDialogState extends State<_CalendarPickerDialog> {
         height: 36,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.navBlue : Colors.transparent,
+          color: selected ? homePrimary : Colors.transparent,
           shape: BoxShape.circle,
         ),
         child: Text(
           '$dayNum',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : AppColors.textPrimary,
+            color: selected ? Colors.white : homeBlack,
           ),
         ),
       ),
@@ -376,13 +376,13 @@ class _SuccessDialog extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: AppColors.navBlue.withValues(alpha: 0.12),
+                color: homePrimary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: Center(
                 child: HugeIcon(
                   icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-                  color: AppColors.navBlue,
+                  color: homePrimary,
                   size: 36,
                 ),
               ),
@@ -394,7 +394,7 @@ class _SuccessDialog extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 17,
-                color: AppColors.textPrimary,
+                color: homeBlack,
               ),
             ),
             const SizedBox(height: 8),
@@ -402,7 +402,7 @@ class _SuccessDialog extends StatelessWidget {
               "We'll notify you once it's reviewed.",
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.textSecondary,
+                color: homeGrey,
                 fontWeight: FontWeight.w500,
                 fontSize: 13,
               ),
@@ -413,7 +413,7 @@ class _SuccessDialog extends StatelessWidget {
               child: FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.navBlue,
+                  backgroundColor: homePrimary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -535,7 +535,7 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 18,
-              color: AppColors.textPrimary,
+              color: homeBlack,
             ),
           ),
           const SizedBox(height: 8),
@@ -544,7 +544,7 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 32,
-              color: AppColors.navBlue,
+              color: homePrimary,
               letterSpacing: 0.5,
             ),
           ),
@@ -590,7 +590,7 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 28,
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                       ),
                     ),
                     Expanded(
@@ -629,7 +629,7 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
                 child: OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: homeBlack,
                     side: const BorderSide(color: Color(0xFFD1D5DB)),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
@@ -647,7 +647,7 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
                 child: FilledButton(
                   onPressed: () => Navigator.of(context).pop(_totalMinutes),
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.navBlue,
+                    backgroundColor: homePrimary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
@@ -692,7 +692,7 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
               style: TextStyle(
                 fontSize: selected ? 22 : 16,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? AppColors.navBlue : AppColors.textSecondary,
+                color: selected ? homePrimary : homeGrey,
               ),
             ),
           );

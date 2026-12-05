@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 
 /// Mirrors `/leave/available-leave/` (`GetAvailableLeaveTypeSerializer`).
 class LeaveBalance {
@@ -68,7 +68,7 @@ class LeaveBalance {
     BalanceKind.permission => const Color(0xFFF59E0B),
     BalanceKind.remote => const Color(0xFF22B8E8),
     BalanceKind.casual => const Color(0xFF8B5CF6),
-    BalanceKind.other => AppColors.navBlue,
+    BalanceKind.other => homePrimary,
   };
 }
 
@@ -109,7 +109,7 @@ extension RequestStatusX on RequestStatus {
     RequestStatus.pending => const Color(0xFFE8A317),
     RequestStatus.approved => const Color(0xFF1F9D55),
     RequestStatus.rejected => const Color(0xFFE35D6A),
-    RequestStatus.cancelled => AppColors.textSecondary,
+    RequestStatus.cancelled => homeGrey,
     RequestStatus.cancelRequested => const Color(0xFFE8A317),
   };
 
@@ -281,7 +281,7 @@ class LeaveRequestItem {
 
   Color get accent {
     if (source == RequestSource.attendance) return const Color(0xFF8B5CF6);
-    if (source == RequestSource.shift) return AppColors.navBlue;
+    if (source == RequestSource.shift) return homePrimary;
     if (source == RequestSource.allocation) return const Color(0xFF0F766E);
     return switch (kind) {
       RequestKind.remote => const Color(0xFF22B8E8),
@@ -289,7 +289,7 @@ class LeaveRequestItem {
       RequestKind.early => const Color(0xFFF59E0B),
       RequestKind.casual => const Color(0xFF8B5CF6),
       RequestKind.permission => const Color(0xFFF59E0B),
-      RequestKind.other => AppColors.navBlue,
+      RequestKind.other => homePrimary,
     };
   }
 }

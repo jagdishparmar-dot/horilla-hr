@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme.dart';
+import 'home_extra_sections.dart';
 import '../more/more_models.dart';
 import '../more/more_widgets.dart';
 import 'announcement_models.dart';
@@ -113,7 +113,7 @@ class _AnnouncementTile extends StatelessWidget {
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 14.5,
-                                color: AppColors.textPrimary,
+                                color: homeBlack,
                               ),
                             ),
                           ),
@@ -136,7 +136,7 @@ class _AnnouncementTile extends StatelessWidget {
                         Text(
                           created,
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -148,7 +148,7 @@ class _AnnouncementTile extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w500,
                           fontSize: 12.5,
                           height: 1.35,
@@ -159,7 +159,7 @@ class _AnnouncementTile extends StatelessWidget {
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                 ),
               ],
             ),
@@ -200,7 +200,7 @@ class AnnouncementDetailScreen extends ConsumerWidget {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 18,
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                         height: 1.3,
                       ),
                     ),
@@ -209,7 +209,7 @@ class AnnouncementDetailScreen extends ConsumerWidget {
                       Text(
                         detail.author!,
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -221,7 +221,7 @@ class AnnouncementDetailScreen extends ConsumerWidget {
                         DateFormat('MMM d, yyyy · h:mm a')
                             .format(detail.createdAt!.toLocal()),
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -232,7 +232,7 @@ class AnnouncementDetailScreen extends ConsumerWidget {
                       Text(
                         'Expires ${DateFormat('MMM d, yyyy').format(detail.expireDate!)}',
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -243,7 +243,7 @@ class AnnouncementDetailScreen extends ConsumerWidget {
                       const Text(
                         'No additional details.',
                         style: TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w500,
                           fontSize: 15,
                           height: 1.45,
@@ -263,7 +263,7 @@ class AnnouncementDetailScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
-                      color: AppColors.textPrimary,
+                      color: homeBlack,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -301,7 +301,7 @@ class AnnouncementDetailScreen extends ConsumerWidget {
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13.5,
-                                        color: AppColors.textPrimary,
+                                        color: homeBlack,
                                       ),
                                     ),
                                   ),
@@ -331,7 +331,7 @@ class _BlockText extends StatelessWidget {
     return Text(
       bullet ? '• ${block.text}' : block.text,
       style: TextStyle(
-        color: AppColors.textPrimary,
+        color: homeBlack,
         fontSize: heading ? 16 : 15,
         height: 1.45,
         fontWeight: heading ? FontWeight.w800 : FontWeight.w500,

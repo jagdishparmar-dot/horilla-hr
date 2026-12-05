@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import '../notifications/notifications_provider.dart';
 import 'more_models.dart';
 import 'more_providers.dart';
@@ -40,7 +40,7 @@ class ActivityCenterScreen extends ConsumerWidget {
                   icon: HugeIcons.strokeRoundedAnalyticsUp,
                   title: 'No recent activity',
                   message: 'Your punches and updates from the last two weeks will show up here.',
-                  color: AppColors.purple,
+                  color: homePurple,
                 ),
               );
             }
@@ -66,7 +66,7 @@ class ActivityCenterScreen extends ConsumerWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                     ),
@@ -129,7 +129,7 @@ class _EventTile extends StatelessWidget {
         HugeIcons.strokeRoundedLogout01,
       ),
       ActivityKind.notification => (
-        event.accent ?? AppColors.purple,
+        event.accent ?? homePurple,
         HugeIcons.strokeRoundedNotification03,
       ),
     };
@@ -161,7 +161,7 @@ class _EventTile extends StatelessWidget {
                               : FontWeight.w700,
                           fontSize: 14,
                           height: 1.25,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                     ),
@@ -186,7 +186,7 @@ class _EventTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: homeGrey,
                       fontWeight: FontWeight.w500,
                       fontSize: 12.5,
                       height: 1.35,
@@ -199,7 +199,7 @@ class _EventTile extends StatelessWidget {
                       ? DateFormat('h:mm a').format(event.at)
                       : DateFormat('EEE, d MMM').format(event.at),
                   style: const TextStyle(
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                     fontWeight: FontWeight.w600,
                     fontSize: 11.5,
                   ),

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
+import '../home/home_extra_sections.dart';
 import '../../core/api/dio_client.dart';
-import '../../core/theme.dart';
 import '../attendance/attendance_provider.dart';
 import '../attendance/attendance_repository.dart';
 import '../home/home_provider.dart';
@@ -220,9 +220,9 @@ class _AttendanceCorrectionScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffold,
+      backgroundColor: homeCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.scaffold,
+        backgroundColor: homeCanvas,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
@@ -232,7 +232,7 @@ class _AttendanceCorrectionScreenState
         title: const Text(
           'Attendance Correction',
           style: TextStyle(
-            color: AppColors.navBlue,
+            color: homePrimary,
             fontWeight: FontWeight.w800,
             fontSize: 18,
           ),
@@ -249,7 +249,7 @@ class _AttendanceCorrectionScreenState
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -279,7 +279,7 @@ class _AttendanceCorrectionScreenState
                                 fontWeight: FontWeight.w600,
                                 color: _date == null
                                     ? const Color(0xFF9CA3AF)
-                                    : AppColors.textPrimary,
+                                    : homeBlack,
                               ),
                             ),
                           ),
@@ -292,7 +292,7 @@ class _AttendanceCorrectionScreenState
                           else
                             HugeIcon(
                               icon: HugeIcons.strokeRoundedCalendar03,
-                              color: AppColors.navBlue,
+                              color: homePrimary,
                               size: 18,
                             ),
                         ],
@@ -305,7 +305,7 @@ class _AttendanceCorrectionScreenState
                   Text(
                     'Updating existing attendance (#${_existing!.id})',
                     style: const TextStyle(
-                      color: AppColors.navBlue,
+                      color: homePrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -339,7 +339,7 @@ class _AttendanceCorrectionScreenState
                       ? 'Worked $_workedHourLabel hrs (overnight)'
                       : 'Worked $_workedHourLabel hrs',
                   style: const TextStyle(
-                    color: AppColors.green,
+                    color: homeGreenDeep,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
@@ -350,7 +350,7 @@ class _AttendanceCorrectionScreenState
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -390,7 +390,7 @@ class _AttendanceCorrectionScreenState
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                           ),
                         ),
                       ),

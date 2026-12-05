@@ -365,6 +365,54 @@ void main() {
       'Cannot reach the server. Check your connection and try again.',
     );
   });
+
+  test('userFacingError never leaks tokens, Bearer headers, or stacks', () {
+    const safe = 'Something went wrong. Please try again.';
+    const jwt =
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0In0.signature';
+
+    expect(userFacingError(Exception('Bearer $jwt')), safe);
+    expect(userFacingError(Exception('Authorization: Bearer $jwt')), safe);
+    expect(userFacingError(Exception('access_token=$jwt')), safe);
+    expect(userFacingError(Exception('refresh_token=$jwt')), safe);
+    expect(userFacingError(Exception(jwt)), safe);
+    expect(
+      userFacingError(Exception('boom\n#0      Foo.bar (package:app/x.dart:1:2)')),
+      safe,
+    );
+    expect(
+      userFacingError(Exception('Error\nStackTrace\n#1')),
+      safe,
+    );
+
+    final dioWithAuth = DioException(
+      requestOptions: RequestOptions(
+        path: '/mobile/home/',
+        headers: {'Authorization': 'Bearer $jwt'},
+      ),
+      type: DioExceptionType.badResponse,
+      response: Response(
+        requestOptions: RequestOptions(path: '/mobile/home/'),
+        statusCode: 500,
+        data: {'detail': 'Internal', 'token': jwt},
+      ),
+    );
+    final dioMsg = userFacingError(dioWithAuth);
+    expect(dioMsg.contains('Bearer'), isFalse);
+    expect(dioMsg.contains(jwt), isFalse);
+    expect(dioMsg.contains('eyJ'), isFalse);
+
+    final dioLeakedDetail = DioException(
+      requestOptions: RequestOptions(path: '/mobile/home/'),
+      type: DioExceptionType.badResponse,
+      response: Response(
+        requestOptions: RequestOptions(path: '/mobile/home/'),
+        statusCode: 500,
+        data: {'detail': 'token $jwt'},
+      ),
+    );
+    expect(userFacingError(dioLeakedDetail), safe);
+  });
 }
 
 class _ScriptAdapter implements HttpClientAdapter {

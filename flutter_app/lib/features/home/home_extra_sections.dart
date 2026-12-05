@@ -15,53 +15,73 @@ import 'announcements_screen.dart';
 import 'home_typography.dart';
 import 'models.dart';
 
-/// Home colors aligned with Requests screen card/UI tokens.
-const Color homeWhite = Color(0xFFFFFFFF);
-const Color homeBlack = Color(0xFF1C1C1E);
-const Color homeGrey = Color(0xFF8E8E93);
-const Color homeSecondary = Color(0xFF636366);
+/// Material 3 home tokens. Surfaces from seed; primary kept as ClockMe blue.
 const Color homePrimary = AppColors.navBlue;
+const Color homeOnPrimary = Color(0xFFFFFFFF);
+const Color homePrimarySoft = Color(0xFFDBE1FF);
+const Color homeOnPrimaryContainer = Color(0xFF334479);
+const Color homeCanvas = Color(0xFFFAF8FF);
+const Color homeSurfaceFill = Color(0xFFFFFFFF);
+const Color homeMutedFill = Color(0xFFE9E7EF);
+const Color homeBlack = Color(0xFF1A1B21);
+const Color homeGrey = Color(0xFF45464F);
+const Color homeSecondary = Color(0xFF45464F);
+const Color homeWhite = Color(0xFFFFFFFF);
+const Color homeLine = Color(0xFFC6C6D0);
+const Color homeRed = Color(0xFFBA1A1A);
+const Color homeRedSoft = Color(0xFFFFDAD6);
+const Color homeOnError = Color(0xFFFFFFFF);
+const Color homeShadow = Color(0xFF000000);
+
+/// Fixed semantic accents for status / quick actions.
 const Color homeGreen = Color(0xFF34C759);
 const Color homeGreenDeep = Color(0xFF248A3D);
+const Color homeGreenSoft = Color(0xFFD4F5E2);
 const Color homeAmber = Color(0xFFC97000);
 const Color homeYellow = Color(0xFFFF9500);
-const Color homeRed = Color(0xFFFF3B30);
+const Color homeAmberSoft = Color(0xFFFFE8B0);
 const Color homePurple = Color(0xFF8B5CF6);
+const Color homePurpleSoft = Color(0xFFEDE4FF);
 
-const Color homeLine = Color(0x0A000000);
-const Color homeCanvas = Color(0xFFF2F2F7);
-const Color homeSurfaceFill = homeWhite;
-const Color homeMutedFill = Color(0xFFF2F2F7);
+final ColorScheme homeScheme = ColorScheme.fromSeed(
+  seedColor: AppColors.navBlue,
+  brightness: Brightness.light,
+).copyWith(
+  primary: homePrimary,
+  onPrimary: homeOnPrimary,
+  primaryContainer: homePrimarySoft,
+  onPrimaryContainer: homeOnPrimaryContainer,
+  surface: homeCanvas,
+  surfaceContainerLowest: homeSurfaceFill,
+  surfaceContainerHigh: homeMutedFill,
+  onSurface: homeBlack,
+  onSurfaceVariant: homeGrey,
+  error: homeRed,
+  errorContainer: homeRedSoft,
+  onError: homeOnError,
+  outlineVariant: homeLine,
+);
 
-/// Soft accent fills (same alpha treatment as Requests chips/icon wells).
-const Color homePrimarySoft = Color(0x262F6BFF);
-const Color homeGreenSoft = Color(0x2634C759);
-const Color homeAmberSoft = Color(0x26FF9500);
-const Color homePurpleSoft = Color(0x268B5CF6);
-const Color homeRedSoft = Color(0x26FF3B30);
-
-/// Soft lift matching Requests `_iosCard` shadow.
 List<BoxShadow> homeCardShadow({double lift = 1}) {
-  final t = lift.clamp(0.8, 1.4);
+  final t = lift.clamp(0.8, 1.6);
   return [
     BoxShadow(
-      color: Colors.black.withValues(alpha: 0.04 * t),
-      blurRadius: 8 * t,
-      offset: Offset(0, 2 * t),
+      color: homeShadow.withValues(alpha: 0.08 * t),
+      blurRadius: 12 * t,
+      offset: Offset(0, 4 * t),
     ),
   ];
 }
 
-/// Card surface matching Requests: white + hairline + soft shadow.
+/// Material card: tonal surface + soft elevation.
 BoxDecoration homeSurface({
-  double radius = 13,
+  double radius = 16,
   Color color = homeSurfaceFill,
   double lift = 1,
 }) {
   return BoxDecoration(
     color: color,
     borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: homeLine),
     boxShadow: homeCardShadow(lift: lift),
   );
 }
@@ -883,74 +903,74 @@ class _HomeRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: homeSurface(),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-            child: Row(
-              children: [
-                HomeIconBadge(icon: item.icon, size: 40, iconSize: 18),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.title,
-                              style: HomeType.headline(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
+      color: homeSurfaceFill,
+      elevation: 1,
+      shadowColor: homeShadow.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+          child: Row(
+            children: [
+              HomeIconBadge(icon: item.icon, size: 40, iconSize: 18),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.title,
+                            style: HomeType.headline(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: item.status.pillBackground,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              item.status.label,
-                              style: TextStyle(
-                                color: item.status.color,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${item.durationLabel}  ·  $_dateLabel',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: homeGrey,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
                         ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: item.status.pillBackground,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            item.status.label,
+                            style: TextStyle(
+                              color: item.status.color,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${item.durationLabel}  ·  $_dateLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: homeGrey,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const HugeIcon(
-                  icon: HugeIcons.strokeRoundedArrowRight01,
-                  color: homeGrey,
-                  size: 20,
-                ),
-              ],
-            ),
+              ),
+              const HugeIcon(
+                icon: HugeIcons.strokeRoundedArrowRight01,
+                color: homeGrey,
+                size: 20,
+              ),
+            ],
           ),
         ),
       ),

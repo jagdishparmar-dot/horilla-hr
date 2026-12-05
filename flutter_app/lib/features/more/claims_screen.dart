@@ -4,7 +4,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import '../requests/request_form_widgets.dart';
 import 'file_claim_screen.dart';
 import 'more_models.dart';
@@ -215,7 +215,7 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Colors.white : AppColors.textPrimary;
+    final color = selected ? Colors.white : homeBlack;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
@@ -284,14 +284,14 @@ class _MonthHeader extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
               ),
               Text(
                 count == 1 ? '1 claim' : '$count claims',
                 style: const TextStyle(
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
@@ -355,7 +355,7 @@ class _MonthTotal extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              color: AppColors.textPrimary,
+              color: homeBlack,
               fontWeight: FontWeight.w800,
               fontSize: 16,
             ),
@@ -409,14 +409,14 @@ class _ClaimTile extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14.5,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       const SizedBox(height: 3),
                       Text(
                         claim.typeLabel,
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 12,
                         ),
@@ -573,7 +573,7 @@ class _ClaimDetailScreenState extends ConsumerState<ClaimDetailScreen> {
                 Text(
                   claim.description!,
                   style: const TextStyle(
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                     height: 1.45,
@@ -589,7 +589,7 @@ class _ClaimDetailScreenState extends ConsumerState<ClaimDetailScreen> {
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 14,
-                color: AppColors.textPrimary,
+                color: homeBlack,
               ),
             ),
             const SizedBox(height: 8),
@@ -621,7 +621,7 @@ class _ClaimDetailScreenState extends ConsumerState<ClaimDetailScreen> {
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13.5,
-                                  color: AppColors.textPrimary,
+                                  color: homeBlack,
                                 ),
                               ),
                             ),
@@ -673,7 +673,7 @@ class _ClaimHero extends StatelessWidget {
               Text(
                 claim.typeLabel,
                 style: const TextStyle(
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
@@ -696,7 +696,7 @@ class _ClaimHero extends StatelessWidget {
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 18,
-              color: AppColors.textPrimary,
+              color: homeBlack,
               height: 1.3,
             ),
           ),
@@ -705,7 +705,7 @@ class _ClaimHero extends StatelessWidget {
             Text(
               claim.dateLabel!,
               style: const TextStyle(
-                color: AppColors.textSecondary,
+                color: homeGrey,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),

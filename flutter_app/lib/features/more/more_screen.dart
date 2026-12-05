@@ -5,10 +5,10 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../core/config.dart';
 import '../../core/server_url_provider.dart';
-import '../../core/theme.dart';
 import '../auth/app_lock.dart';
 import '../auth/auth_provider.dart';
 import '../auth/server_url_screen.dart';
+import '../home/home_extra_sections.dart';
 import '../home/home_provider.dart';
 import '../home/home_typography.dart';
 import '../home/models.dart';
@@ -53,8 +53,8 @@ class MoreScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: homeSurfaceFill,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Sign out?',
           style: HomeType.headline(
@@ -148,12 +148,14 @@ class MoreScreen extends ConsumerWidget {
       ref.watch(serverUrlProvider).apiBaseUrl,
     );
     return Theme(
-      data: HomeType.of(context),
+      data: HomeType.of(context).copyWith(
+        colorScheme: homeScheme,
+        scaffoldBackgroundColor: moreCanvas,
+      ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
+        value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          systemNavigationBarColor: moreCanvas,
         ),
         child: Scaffold(
           backgroundColor: moreCanvas,
@@ -161,7 +163,9 @@ class MoreScreen extends ConsumerWidget {
             bottom: false,
             child: homeAsync.when(
               skipLoadingOnReload: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: moreBlue),
+              ),
               error: (e, _) => Center(
                 child: ErrorPanel(
                   message: cleanError(e),
@@ -170,6 +174,7 @@ class MoreScreen extends ConsumerWidget {
               ),
               data: (home) => ConstrainedContent(
                 child: RefreshIndicator(
+                  color: moreBlue,
                   onRefresh: () => _refresh(ref),
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -322,7 +327,7 @@ class MoreScreen extends ConsumerWidget {
                           ),
                           _MenuTile(
                             icon: HugeIcons.strokeRoundedSquareLockPassword,
-                            color: AppColors.orange,
+                            color: homeAmber,
                             title: 'Change password',
                             subtitle: 'Keep your account secure',
                             onTap: () =>
@@ -407,20 +412,15 @@ class _OnlineAvatar extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 6,
-                offset: const Offset(0, 1),
-              ),
-            ],
+        Material(
+          color: homeSurfaceFill,
+          elevation: 1,
+          shadowColor: homeShadow.withValues(alpha: 0.16),
+          shape: const CircleBorder(),
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: EmployeeAvatar(name: name, url: url, radius: radius),
           ),
-          child: EmployeeAvatar(name: name, url: url, radius: radius),
         ),
         Positioned(
           right: 1,
@@ -431,7 +431,7 @@ class _OnlineAvatar extends StatelessWidget {
             decoration: BoxDecoration(
               color: moreGreen,
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(color: homeSurfaceFill, width: 2),
             ),
           ),
         ),
@@ -449,96 +449,107 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = home.roleLine;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      decoration: cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _OnlineAvatar(
-                name: home.employeeName,
-                url: home.avatarUrl,
-                radius: 28,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      home.employeeName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: HomeType.headline(
-                        color: moreText,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 17,
-                      ),
-                    ),
-                    if (role.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+    return Material(
+      color: homeSurfaceFill,
+      elevation: 1,
+      shadowColor: homeShadow.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _OnlineAvatar(
+                  name: home.employeeName,
+                  url: home.avatarUrl,
+                  radius: 28,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        role,
+                        home.employeeName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: HomeType.body(
-                          color: moreMuted,
-                          fontWeight: FontWeight.w500,
-                          fontSize: 12,
+                        style: HomeType.headline(
+                          color: moreText,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                        ),
+                      ),
+                      if (role.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          role,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: HomeType.body(
+                            color: moreMuted,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: morePrimarySoft,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          home.displayBadgeId,
+                          style: HomeType.body(
+                            color: homeOnPrimaryContainer,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 11,
+                          ),
                         ),
                       ),
                     ],
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: moreCanvas,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        home.displayBadgeId,
-                        style: HomeType.body(
-                          color: moreSecondary,
-                          fontWeight: FontWeight.w500,
-                          fontSize: 11,
-                        ),
-                      ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: Semantics(
+                button: true,
+                label: 'View profile',
+                child: FilledButton(
+                  onPressed: onViewProfile,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: moreBlue,
+                    foregroundColor: moreOnPrimary,
+                    elevation: 1,
+                    shadowColor: homeShadow.withValues(alpha: 0.2),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(99),
                     ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: onViewProfile,
-              style: FilledButton.styleFrom(
-                backgroundColor: moreBlue,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              child: Text(
-                'View profile',
-                style: HomeType.headline(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                  color: Colors.white,
+                  ),
+                  child: Text(
+                    'View profile',
+                    style: HomeType.headline(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: moreOnPrimary,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -551,15 +562,13 @@ class _MenuGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: cardDecoration(),
+    return Material(
+      color: homeSurfaceFill,
+      elevation: 1,
+      shadowColor: homeShadow.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      // The tiles' ink has to paint above the white card, so give them their
-      // own (transparent) Material instead of the scaffold's behind it.
-      child: Material(
-        color: Colors.transparent,
-        child: Column(children: children),
-      ),
+      child: Column(children: children),
     );
   }
 }
@@ -605,7 +614,7 @@ class _AppLockTile extends StatelessWidget {
           ),
           value: enabled,
           onChanged: loaded ? onChanged : null,
-          activeThumbColor: Colors.white,
+          activeThumbColor: moreOnPrimary,
           activeTrackColor: moreGreen,
         ),
         const Divider(height: 1, indent: 62, color: moreHairline),
@@ -683,7 +692,7 @@ class _MenuTile extends StatelessWidget {
                   child: Text(
                     '$badge',
                     style: HomeType.headline(
-                      color: Colors.white,
+                      color: moreOnPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 11,
                     ),
@@ -692,7 +701,7 @@ class _MenuTile extends StatelessWidget {
               if (!destructive)
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: Color(0xFFC7C7CC),
+                  color: moreHairline,
                 ),
             ],
           ),

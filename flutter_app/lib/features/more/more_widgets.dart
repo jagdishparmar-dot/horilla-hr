@@ -7,24 +7,28 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/storage/token_storage.dart';
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import '../home/home_typography.dart';
 import 'more_models.dart';
 
 const heroGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF2F6BFF), Color(0xFF6D5CFF), Color(0xFF9B5CFF)],
+  colors: [homePrimary, Color(0xFF6D5CFF), homePurple],
 );
 
-const moreCanvas = Color(0xFFF2F2F7);
-const moreText = Color(0xFF1C1C1E);
-const moreMuted = Color(0xFF8E8E93);
-const moreSecondary = Color(0xFF636366);
-const moreBlue = AppColors.navBlue;
-const moreGreen = Color(0xFF34C759);
-const moreRed = Color(0xFFFF3B30);
-const moreHairline = Color(0x0A000000);
+/// More screen tokens alias the shared Material 3 home palette.
+const moreCanvas = homeCanvas;
+const moreText = homeBlack;
+const moreMuted = homeGrey;
+const moreSecondary = homeGrey;
+const moreBlue = homePrimary;
+const moreGreen = homeGreen;
+const moreRed = homeRed;
+const moreHairline = homeLine;
+const moreOnPrimary = homeOnPrimary;
+const morePrimarySoft = homePrimarySoft;
+const moreMutedFill = homeMutedFill;
 
 /// Widest a content column gets on tablets / landscape; phones are unaffected.
 const double kMaxContentWidth = 640;
@@ -51,12 +55,14 @@ class MorePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Theme(
-      data: HomeType.of(context),
+      data: HomeType.of(context).copyWith(
+        colorScheme: homeScheme,
+        scaffoldBackgroundColor: moreCanvas,
+      ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
+        value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          systemNavigationBarColor: moreCanvas,
         ),
         child: Scaffold(
           backgroundColor: moreCanvas,
@@ -150,7 +156,9 @@ class AsyncView<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return value.when(
       skipLoadingOnReload: true,
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(
+        child: CircularProgressIndicator(color: moreBlue),
+      ),
       error: (e, _) => CenteredScroll(
         child: ErrorPanel(message: cleanError(e), onRetry: onRetry),
       ),
@@ -201,23 +209,23 @@ class ErrorPanel extends StatelessWidget {
             height: 72,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: AppColors.red.withValues(alpha: 0.10),
+              color: moreRed.withValues(alpha: 0.10),
             ),
             child: Center(
               child: HugeIcon(
                 icon: HugeIcons.strokeRoundedWifiDisconnected01,
-                color: AppColors.red,
+                color: moreRed,
                 size: 32,
               ),
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             "Couldn't load this",
-            style: TextStyle(
+            style: HomeType.headline(
               fontWeight: FontWeight.w800,
               fontSize: 16,
-              color: AppColors.textPrimary,
+              color: moreText,
             ),
           ),
           const SizedBox(height: 6),
@@ -226,8 +234,8 @@ class ErrorPanel extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: HomeType.body(
+              color: moreSecondary,
               fontWeight: FontWeight.w500,
               fontSize: 13,
               height: 1.4,
@@ -236,6 +244,10 @@ class ErrorPanel extends StatelessWidget {
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: onRetry,
+            style: FilledButton.styleFrom(
+              backgroundColor: moreBlue,
+              foregroundColor: moreOnPrimary,
+            ),
             icon: const Icon(Icons.refresh_rounded, size: 18),
             label: const Text('Retry'),
           ),
@@ -251,7 +263,7 @@ class EmptyPanel extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
-    this.color = AppColors.navBlue,
+    this.color = moreBlue,
     this.action,
   });
 
@@ -278,7 +290,7 @@ class EmptyPanel extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: [
                   color.withValues(alpha: 0.16),
-                  const Color(0xFF9B5CFF).withValues(alpha: 0.14),
+                  homePurple.withValues(alpha: 0.14),
                 ],
               ),
             ),
@@ -290,18 +302,18 @@ class EmptyPanel extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: HomeType.headline(
               fontWeight: FontWeight.w800,
               fontSize: 17,
-              color: AppColors.textPrimary,
+              color: moreText,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
+            style: HomeType.body(
+              color: moreSecondary,
               fontWeight: FontWeight.w500,
               fontSize: 13,
               height: 1.4,
@@ -330,15 +342,20 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Container(
-      width: double.infinity,
-      padding: title == null
-          ? padding
-          : const EdgeInsets.fromLTRB(14, 6, 14, 10),
-      decoration: cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
+    final card = Material(
+      color: homeSurfaceFill,
+      elevation: 1,
+      shadowColor: homeShadow.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: title == null
+            ? padding
+            : const EdgeInsets.fromLTRB(14, 6, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        ),
       ),
     );
     if (title == null) return card;
@@ -370,19 +387,8 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-BoxDecoration cardDecoration({double radius = 13}) {
-  return BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: moreHairline),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.04),
-        blurRadius: 8,
-        offset: const Offset(0, 2),
-      ),
-    ],
-  );
+BoxDecoration cardDecoration({double radius = 16}) {
+  return homeSurface(radius: radius);
 }
 
 /// Label / value line with a tinted icon. Hidden when [value] is empty.
@@ -392,7 +398,7 @@ class InfoRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
-    this.color = AppColors.navBlue,
+    this.color = moreBlue,
     this.last = false,
   });
 
@@ -559,7 +565,7 @@ class EmployeeAvatar extends ConsumerWidget {
       width: radius * 2,
       height: radius * 2,
       decoration: const BoxDecoration(
-        color: const Color(0xFFEAF0FF),
+        color: morePrimarySoft,
         shape: BoxShape.circle,
       ),
       clipBehavior: Clip.antiAlias,

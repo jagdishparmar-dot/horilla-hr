@@ -2,8 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../home/home_extra_sections.dart';
 import '../../core/api/dio_client.dart';
-import '../../core/theme.dart';
 import '../auth/auth_provider.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
@@ -79,9 +79,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffold,
+      backgroundColor: homeCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.scaffold,
+        backgroundColor: homeCanvas,
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -90,7 +90,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         title: const Text(
           'Change Password',
           style: TextStyle(
-            color: AppColors.navBlue,
+            color: homePrimary,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -104,7 +104,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 22,
-              color: AppColors.textPrimary,
+              color: homeBlack,
             ),
           ),
           const SizedBox(height: 8),
@@ -112,7 +112,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             'Enter your current password and choose a new one.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: homeGrey,
               fontWeight: FontWeight.w500,
               fontSize: 13,
             ),
@@ -145,9 +145,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             child: FilledButton(
               onPressed: _canSave ? _submit : null,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.navBlue,
+                backgroundColor: homePrimary,
                 disabledBackgroundColor:
-                    AppColors.navBlue.withValues(alpha: 0.35),
+                    homePrimary.withValues(alpha: 0.35),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
@@ -200,7 +200,7 @@ class _PasswordField extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 13,
-            color: AppColors.textPrimary,
+            color: homeBlack,
           ),
         ),
         const SizedBox(height: 8),
@@ -215,7 +215,7 @@ class _PasswordField extends StatelessWidget {
               onPressed: onToggle,
               icon: Icon(
                 obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                color: AppColors.textSecondary,
+                color: homeGrey,
               ),
             ),
             border: OutlineInputBorder(

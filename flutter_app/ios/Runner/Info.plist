@@ -56,8 +56,6 @@
 		<key>UISupportedInterfaceOrientations</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>
-			<string>UIInterfaceOrientationLandscapeLeft</string>
-			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>UISupportedInterfaceOrientations~ipad</key>
 		<array>
@@ -76,10 +74,9 @@
 		<string>ClockMe uses Face ID to unlock the app when app lock is turned on.</string>
 		<key>NSAppTransportSecurity</key>
 		<dict>
+			<!-- HTTPS only; matches ServerUrl.normalize and Android cleartext policy. -->
 			<key>NSAllowsArbitraryLoads</key>
-			<true/>
-			<key>NSAllowsLocalNetworking</key>
-			<true/>
+			<false/>
 		</dict>
 		<key>UIStatusBarHidden</key>
 		<false/>

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../home/home_extra_sections.dart';
 import '../../core/api/dio_client.dart';
-import '../../core/theme.dart';
 import 'models.dart';
 import 'request_form_widgets.dart';
 import 'requests_provider.dart';
@@ -102,9 +102,9 @@ class _AllocationEditScreenState extends ConsumerState<AllocationEditScreen> {
     final value = selected.isEmpty ? null : selected.first.id;
 
     return Scaffold(
-      backgroundColor: AppColors.scaffold,
+      backgroundColor: homeCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.scaffold,
+        backgroundColor: homeCanvas,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
@@ -114,7 +114,7 @@ class _AllocationEditScreenState extends ConsumerState<AllocationEditScreen> {
         title: const Text(
           'Edit extra leave',
           style: TextStyle(
-            color: AppColors.navBlue,
+            color: homePrimary,
             fontWeight: FontWeight.w800,
             fontSize: 18,
           ),
@@ -131,7 +131,7 @@ class _AllocationEditScreenState extends ConsumerState<AllocationEditScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -154,7 +154,7 @@ class _AllocationEditScreenState extends ConsumerState<AllocationEditScreen> {
                               choice.name,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
+                                color: homeBlack,
                               ),
                             ),
                           ),
@@ -169,7 +169,7 @@ class _AllocationEditScreenState extends ConsumerState<AllocationEditScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -194,7 +194,7 @@ class _AllocationEditScreenState extends ConsumerState<AllocationEditScreen> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 8),

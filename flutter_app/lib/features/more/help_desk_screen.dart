@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import '../home/home_provider.dart';
 import 'more_models.dart';
 import 'more_providers.dart';
@@ -22,9 +22,9 @@ class HelpDeskScreen extends ConsumerWidget {
       child: MorePage(
         title: 'Help Desk',
         bottom: const TabBar(
-          labelColor: AppColors.navBlue,
-          unselectedLabelColor: AppColors.textSecondary,
-          indicatorColor: AppColors.navBlue,
+          labelColor: homePrimary,
+          unselectedLabelColor: homeGrey,
+          indicatorColor: homePrimary,
           dividerColor: Colors.transparent,
           labelStyle: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
           tabs: [
@@ -140,7 +140,7 @@ class _TicketsTab extends ConsumerWidget {
                         ? 'All caught up — no open tickets'
                         : '$open open ticket${open == 1 ? '' : 's'}',
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: homeGrey,
                       fontWeight: FontWeight.w700,
                       fontSize: 12.5,
                     ),
@@ -218,7 +218,7 @@ class _TicketCard extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 if (item.description.isNotEmpty) ...[
@@ -228,7 +228,7 @@ class _TicketCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
+                      color: homeGrey,
                       fontWeight: FontWeight.w500,
                       fontSize: 12.5,
                       height: 1.35,
@@ -241,7 +241,7 @@ class _TicketCard extends StatelessWidget {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Pill(text: item.typeTitle, color: AppColors.navBlue),
+                    Pill(text: item.typeTitle, color: homePrimary),
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -257,7 +257,7 @@ class _TicketCard extends StatelessWidget {
                         Text(
                           '${item.priorityLabel} priority',
                           style: const TextStyle(
-                            color: AppColors.textSecondary,
+                            color: homeGrey,
                             fontWeight: FontWeight.w600,
                             fontSize: 11.5,
                           ),
@@ -268,7 +268,7 @@ class _TicketCard extends StatelessWidget {
                       Text(
                         DateFormat('d MMM').format(created),
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 11.5,
                         ),
@@ -366,7 +366,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       if (item.description.isNotEmpty) ...[
@@ -374,7 +374,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                         Text(
                           item.description,
                           style: const TextStyle(
-                            color: AppColors.textPrimary,
+                            color: homeBlack,
                             fontWeight: FontWeight.w500,
                             fontSize: 14,
                             height: 1.5,
@@ -436,7 +436,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                       ),
                     ),
                   ),
@@ -461,7 +461,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                               Text(
                                 'No replies yet. Add a comment below to follow up.',
                                 style: TextStyle(
-                                  color: AppColors.textSecondary,
+                                  color: homeGrey,
                                   fontWeight: FontWeight.w500,
                                   fontSize: 13,
                                 ),
@@ -518,7 +518,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                     IconButton.filled(
                       onPressed: _sending ? null : _send,
                       style: IconButton.styleFrom(
-                        backgroundColor: AppColors.navBlue,
+                        backgroundColor: homePrimary,
                         foregroundColor: Colors.white,
                       ),
                       icon: _sending
@@ -562,7 +562,7 @@ class _CommentBubble extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           decoration: BoxDecoration(
             color: mine
-                ? AppColors.navBlue.withValues(alpha: 0.10)
+                ? homePrimary.withValues(alpha: 0.10)
                 : Colors.white,
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
@@ -579,7 +579,7 @@ class _CommentBubble extends ConsumerWidget {
               Text(
                 mine ? 'You' : comment.author,
                 style: TextStyle(
-                  color: mine ? AppColors.navBlue : const Color(0xFF8B5CF6),
+                  color: mine ? homePrimary : const Color(0xFF8B5CF6),
                   fontWeight: FontWeight.w800,
                   fontSize: 12,
                 ),
@@ -588,7 +588,7 @@ class _CommentBubble extends ConsumerWidget {
               Text(
                 comment.text,
                 style: const TextStyle(
-                  color: AppColors.textPrimary,
+                  color: homeBlack,
                   fontWeight: FontWeight.w500,
                   fontSize: 13.5,
                   height: 1.4,
@@ -599,7 +599,7 @@ class _CommentBubble extends ConsumerWidget {
                 Text(
                   DateFormat('d MMM · h:mm a').format(date),
                   style: const TextStyle(
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                     fontWeight: FontWeight.w600,
                     fontSize: 10.5,
                   ),
@@ -707,7 +707,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
                 const Text(
                   'Describe what you need and pick the team that should handle it.',
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                     fontWeight: FontWeight.w500,
                     fontSize: 13,
                     height: 1.4,
@@ -769,8 +769,8 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
                             labelStyle: TextStyle(
                               fontWeight: FontWeight.w700,
                               color: _priority == p
-                                  ? AppColors.textPrimary
-                                  : AppColors.textSecondary,
+                                  ? homeBlack
+                                  : homeGrey,
                             ),
                           ),
                       ],
@@ -817,7 +817,7 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> {
               child: FilledButton(
                 onPressed: _busy ? null : _submit,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.navBlue,
+                  backgroundColor: homePrimary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
@@ -860,7 +860,7 @@ class _FieldLabel extends StatelessWidget {
         style: const TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 12.5,
-          color: AppColors.textPrimary,
+          color: homeBlack,
         ),
       ),
     );
@@ -934,7 +934,7 @@ class _FaqTile extends StatelessWidget {
             style: const TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 14,
-              color: AppColors.textPrimary,
+              color: homeBlack,
             ),
           ),
           subtitle: item.category == null
@@ -954,7 +954,7 @@ class _FaqTile extends StatelessWidget {
             Text(
               item.answer,
               style: const TextStyle(
-                color: AppColors.textSecondary,
+                color: homeGrey,
                 fontWeight: FontWeight.w500,
                 fontSize: 13.5,
                 height: 1.5,

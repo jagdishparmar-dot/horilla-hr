@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/api/dio_client.dart';
+import '../../core/api/paginated_fetch.dart';
 import '../home/home_provider.dart';
 import 'documents_models.dart';
 import 'more_models.dart';
@@ -79,25 +80,12 @@ class DocumentsRepository {
 
   final Dio _dio;
 
-  static List<Map<String, dynamic>> _rows(dynamic data) {
-    final raw = data is Map ? data['results'] : data;
-    if (raw is! List) return const [];
-    return raw
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
-  }
-
   Future<List<DocumentEntry>> fetch(int employeeId) async {
     final List<DocumentItem> documents;
     try {
-      final response = await _dio.get(
-        '/employee/documents/',
-        queryParameters: {'page_size': 100},
-      );
       // A manager's list also carries their team's documents; this screen is
       // strictly the caller's own.
-      documents = _rows(response.data)
+      documents = (await fetchAllPages(_dio, '/employee/documents/'))
           .where((row) => row['employee_id']?.toString() == '$employeeId')
           .map(DocumentItem.fromJson)
           .toList();
@@ -109,11 +97,10 @@ class DocumentsRepository {
     // fails the documents themselves are still listed.
     final requirements = <int, DocumentRequirement>{};
     try {
-      final response = await _dio.get(
+      for (final row in await fetchAllPages(
+        _dio,
         '/employee/document-request/',
-        queryParameters: {'page_size': 100},
-      );
-      for (final row in _rows(response.data)) {
+      )) {
         final item = DocumentRequirement.fromJson(row);
         requirements[item.id] = item;
       }

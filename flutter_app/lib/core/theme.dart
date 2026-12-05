@@ -18,30 +18,73 @@ class AppColors {
   static const card = Colors.white;
 }
 
+/// App-wide Material 3 theme aligned with ClockMe shared tokens
+/// (`home_extra_sections.dart` / More aliases).
 ThemeData buildAppTheme() {
-  final base = ThemeData(
-    useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: AppColors.purple,
-      brightness: Brightness.light,
-    ),
-    scaffoldBackgroundColor: AppColors.scaffold,
-    fontFamily: 'Roboto',
+  const canvas = Color(0xFFFAF8FF);
+  const surface = Color(0xFFFFFFFF);
+  const onSurface = Color(0xFF1A1B21);
+  const line = Color(0xFFC6C6D0);
+  const primarySoft = Color(0xFFDBE1FF);
+  const onPrimaryContainer = Color(0xFF334479);
+
+  final scheme = ColorScheme.fromSeed(
+    seedColor: AppColors.navBlue,
+    brightness: Brightness.light,
+  ).copyWith(
+    primary: AppColors.navBlue,
+    onPrimary: Colors.white,
+    primaryContainer: primarySoft,
+    onPrimaryContainer: onPrimaryContainer,
+    surface: canvas,
+    surfaceContainerLowest: surface,
+    surfaceContainerHigh: const Color(0xFFE9E7EF),
+    onSurface: onSurface,
+    onSurfaceVariant: const Color(0xFF45464F),
+    error: const Color(0xFFBA1A1A),
+    errorContainer: const Color(0xFFFFDAD6),
+    onError: Colors.white,
+    outlineVariant: line,
   );
 
-  return base.copyWith(
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: canvas,
+    fontFamily: 'Inter',
+    textTheme: ThemeData.light().textTheme.apply(
+      fontFamily: 'Inter',
+      bodyColor: onSurface,
+      displayColor: onSurface,
+    ),
+    primaryTextTheme: ThemeData.light().primaryTextTheme.apply(
+      fontFamily: 'Inter',
+      bodyColor: Colors.white,
+      displayColor: Colors.white,
+    ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.scaffold,
+      backgroundColor: canvas,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
-      foregroundColor: AppColors.textPrimary,
+      scrolledUnderElevation: 0,
+      foregroundColor: onSurface,
+    ),
+    cardTheme: CardThemeData(
+      elevation: 0,
+      color: surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: surface,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+        borderSide: const BorderSide(color: line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.navBlue, width: 1.5),
       ),
     ),
   );

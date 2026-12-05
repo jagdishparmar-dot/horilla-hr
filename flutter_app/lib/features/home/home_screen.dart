@@ -35,13 +35,22 @@ class HomeScreen extends ConsumerWidget {
       }
     }
 
+    final materialHome = ThemeData(
+      useMaterial3: true,
+      colorScheme: homeScheme,
+      scaffoldBackgroundColor: homeCanvas,
+    );
+
     return Theme(
-      data: HomeType.of(context),
+      data: HomeType.of(context).copyWith(
+        colorScheme: homeScheme,
+        scaffoldBackgroundColor: homeCanvas,
+        cardTheme: materialHome.cardTheme,
+      ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
+        value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          systemNavigationBarColor: homeCanvas,
         ),
         child: Scaffold(
           backgroundColor: homeCanvas,
@@ -150,11 +159,10 @@ class _PinnedRefresh extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            color: homeSurfaceFill,
-            border: Border(bottom: BorderSide(color: homeLine)),
-          ),
+        Material(
+          color: homeSurfaceFill,
+          elevation: 1,
+          shadowColor: homeShadow.withValues(alpha: 0.12),
           child: Padding(
             padding: EdgeInsets.fromLTRB(16, top + 10, 16, 14),
             child: header,
@@ -241,7 +249,7 @@ class _Header extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   DecoratedBox(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: homePrimary,
                     ),
@@ -411,23 +419,22 @@ class _NotifyButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final label = count > 9 ? '9+' : '$count';
     return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(13),
+      color: homePrimarySoft,
       elevation: 0,
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(12),
         onTap: () => ref.read(shellIndexProvider.notifier).state = 3,
-        child: Ink(
+        child: SizedBox(
           width: 40,
           height: 40,
-          decoration: homeSurface(radius: 13, lift: 0.9),
           child: Stack(
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
-              const HugeIcon(
+              HugeIcon(
                 icon: HugeIcons.strokeRoundedNotification03,
-                color: homeBlack,
+                color: homeOnPrimaryContainer,
                 size: 21,
               ),
               if (count > 0)
@@ -447,8 +454,8 @@ class _NotifyButton extends ConsumerWidget {
                     alignment: Alignment.center,
                     child: Text(
                       label,
-                      style: const TextStyle(
-                        color: homeWhite,
+                      style: TextStyle(
+                        color: homeOnError,
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
                       ),
@@ -538,72 +545,77 @@ class _QuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(13),
-      elevation: 0,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(13),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-          decoration: homeSurface(radius: 13, lift: 0.9),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: wellColor,
-                      borderRadius: BorderRadius.circular(10),
+    final semanticLabel = badge == null ? label : '$label, $badge unread';
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: homeSurfaceFill,
+        elevation: 1,
+        shadowColor: homeShadow.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: wellColor,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                        child: HugeIcon(icon: icon, color: iconColor, size: 20),
+                      ),
                     ),
-                    child: Center(
-                      child: HugeIcon(icon: icon, color: iconColor, size: 20),
-                    ),
-                  ),
-                  if (badge != null)
-                    Positioned(
-                      right: -6,
-                      top: -6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        constraints: const BoxConstraints(
-                          minWidth: 18,
-                          minHeight: 18,
-                        ),
-                        decoration: BoxDecoration(
-                          color: homeRed,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          badge!,
-                          style: const TextStyle(
-                            color: homeWhite,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
+                    if (badge != null)
+                      Positioned(
+                        right: -6,
+                        top: -6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          constraints: const BoxConstraints(
+                            minWidth: 18,
+                            minHeight: 18,
+                          ),
+                          decoration: BoxDecoration(
+                            color: homeRed,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            badge!,
+                            style: const TextStyle(
+                              color: homeOnError,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: homeBlack,
+                  ],
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: homeBlack,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -772,7 +784,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: homeSurface(radius: 13, lift: 1),
+      decoration: homeSurface(radius: 20, lift: 1.15),
       child: Column(
         children: [
           Row(
@@ -805,12 +817,16 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            onSite ? 'Clocked in' : 'Clocked out',
-                            style: HomeType.body(
-                              color: onSite ? homeGreenDeep : homeSecondary,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                          Flexible(
+                            child: Text(
+                              onSite ? 'Clocked in' : 'Clocked out',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: HomeType.body(
+                                color: onSite ? homeGreenDeep : homeSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
@@ -867,9 +883,9 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const HugeIcon(
+                    HugeIcon(
                       icon: HugeIcons.strokeRoundedClock01,
-                      color: homePrimary,
+                      color: homeOnPrimaryContainer,
                       size: 12,
                     ),
                     const SizedBox(width: 4),
@@ -880,7 +896,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: HomeType.body(
-                          color: homePrimary,
+                          color: homeOnPrimaryContainer,
                           fontSize: 10.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -895,8 +911,8 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
           Container(
             padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
             decoration: BoxDecoration(
-              color: homePrimarySoft,
-              borderRadius: BorderRadius.circular(12),
+              color: homePrimary,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               children: [
@@ -907,7 +923,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                       Text(
                         'Worked Today',
                         style: HomeType.body(
-                          color: homeSecondary,
+                          color: homeOnPrimary.withValues(alpha: 0.85),
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.6,
@@ -922,7 +938,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                           style: HomeType.headline(
                             fontSize: 36,
                             fontWeight: FontWeight.w700,
-                            color: homeBlack,
+                            color: homeOnPrimary,
                             letterSpacing: -0.5,
                             height: 1.1,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -939,7 +955,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: HomeType.body(
-                                  color: homeGrey,
+                                  color: homeOnPrimary.withValues(alpha: 0.8),
                                   fontSize: 10,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -949,7 +965,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                             Text(
                               '${(progress * 100).round()}%',
                               style: HomeType.body(
-                                color: homePrimary,
+                                color: homeOnPrimary,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -962,10 +978,10 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 6,
-                            backgroundColor: homeWhite,
-                            valueColor: const AlwaysStoppedAnimation(
-                              homePrimary,
+                            backgroundColor: homeOnPrimary.withValues(
+                              alpha: 0.28,
                             ),
+                            valueColor: AlwaysStoppedAnimation(homeOnPrimary),
                           ),
                         ),
                       ],
@@ -984,7 +1000,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
                     Text(
                       onSite ? 'Tap to clock out' : 'Tap to clock in',
                       style: HomeType.body(
-                        color: homeGrey,
+                        color: homeOnPrimary.withValues(alpha: 0.85),
                         fontSize: 9,
                         fontWeight: FontWeight.w500,
                       ),
@@ -1252,23 +1268,29 @@ class _CheckButtonState extends State<_CheckButton>
 
   @override
   Widget build(BuildContext context) {
-    final target = widget.isClockedIn ? homeRed : homePrimary;
+    final target = widget.isClockedIn ? homeRed : homeOnPrimary;
+    final contentColor = widget.isClockedIn ? homeOnError : homePrimary;
 
-    return TweenAnimationBuilder<Color?>(
-      tween: ColorTween(end: target),
-      duration: const Duration(milliseconds: 450),
-      builder: (context, animated, _) {
-        final color = animated ?? target;
-        return GestureDetector(
-          onTapDown: widget.onPressed == null
-              ? null
-              : (_) => _pressController.forward(),
-          onTapUp: widget.onPressed == null
-              ? null
-              : (_) {
-                  _pressController.reverse();
-                  widget.onPressed?.call();
-                },
+    final actionLabel = widget.isClockedIn ? 'Clock out' : 'Clock in';
+    return Semantics(
+      button: true,
+      enabled: widget.onPressed != null,
+      label: widget.busy ? '$actionLabel, please wait' : actionLabel,
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: target),
+        duration: const Duration(milliseconds: 450),
+        builder: (context, animated, _) {
+          final color = animated ?? target;
+          return GestureDetector(
+            onTapDown: widget.onPressed == null
+                ? null
+                : (_) => _pressController.forward(),
+            onTapUp: widget.onPressed == null
+                ? null
+                : (_) {
+                    _pressController.reverse();
+                    widget.onPressed?.call();
+                  },
           onTapCancel: () => _pressController.reverse(),
           child: SizedBox(
             width: 118,
@@ -1302,7 +1324,7 @@ class _CheckButtonState extends State<_CheckButton>
                           shape: BoxShape.circle,
                           color: color,
                           border: Border.all(
-                            color: homeSurfaceFill,
+                            color: homeOnPrimary.withValues(alpha: 0.55),
                             width: 3,
                           ),
                         ),
@@ -1333,9 +1355,9 @@ class _CheckButtonState extends State<_CheckButton>
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: [
-                                          Colors.white.withValues(alpha: 0),
-                                          Colors.white.withValues(alpha: 0.30),
-                                          Colors.white.withValues(alpha: 0),
+                                          contentColor.withValues(alpha: 0),
+                                          contentColor.withValues(alpha: 0.22),
+                                          contentColor.withValues(alpha: 0),
                                         ],
                                       ),
                                     ),
@@ -1357,12 +1379,12 @@ class _CheckButtonState extends State<_CheckButton>
                                 ),
                               ),
                           child: widget.busy
-                              ? const SizedBox(
-                                  key: ValueKey('busy'),
+                              ? SizedBox(
+                                  key: const ValueKey('busy'),
                                   width: 26,
                                   height: 26,
                                   child: CircularProgressIndicator(
-                                    color: Colors.white,
+                                    color: contentColor,
                                     strokeWidth: 2.5,
                                   ),
                                 )
@@ -1370,9 +1392,9 @@ class _CheckButtonState extends State<_CheckButton>
                                   key: ValueKey(widget.isClockedIn),
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const HugeIcon(
+                                    HugeIcon(
                                       icon: HugeIcons.strokeRoundedFingerPrint,
-                                      color: Colors.white,
+                                      color: contentColor,
                                       size: 28,
                                     ),
                                     const SizedBox(height: 4),
@@ -1381,7 +1403,7 @@ class _CheckButtonState extends State<_CheckButton>
                                           ? 'Check-out'
                                           : 'Check-in',
                                       style: HomeType.headline(
-                                        color: Colors.white,
+                                        color: contentColor,
                                         fontWeight: FontWeight.w700,
                                         fontSize: 12,
                                       ),
@@ -1398,6 +1420,7 @@ class _CheckButtonState extends State<_CheckButton>
           ),
         );
       },
+      ),
     );
   }
 }

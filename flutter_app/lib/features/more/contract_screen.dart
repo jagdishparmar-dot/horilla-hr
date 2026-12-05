@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:open_filex/open_filex.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import 'more_models.dart';
 import 'more_providers.dart';
 import 'more_repository.dart';
@@ -102,14 +102,14 @@ class _ContractTile extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 14.5,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         item.payLabel,
                         style: const TextStyle(
-                          color: AppColors.textSecondary,
+                          color: homeGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.5,
                         ),
@@ -121,7 +121,7 @@ class _ContractTile extends StatelessWidget {
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                 ),
               ],
             ),
@@ -182,7 +182,7 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
-                  color: AppColors.textPrimary,
+                  color: homeBlack,
                   height: 1.3,
                 ),
               ),
@@ -201,7 +201,7 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
               Text(
                 item.dateLabel,
                 style: const TextStyle(
-                  color: AppColors.textSecondary,
+                  color: homeGrey,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -271,7 +271,7 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
                 Text(
                   item.note!,
                   style: const TextStyle(
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                     fontWeight: FontWeight.w500,
                     fontSize: 14,
                     height: 1.45,

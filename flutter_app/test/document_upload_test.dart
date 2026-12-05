@@ -272,6 +272,23 @@ void main() {
       );
     });
 
+    test('cancelling mid-upload raises UploadCancelled, not a failure', () async {
+      final token = CancelToken();
+      final r = repo((o) async {
+        // Simulate the user tapping Cancel after the request started.
+        token.cancel('user stopped');
+        throw DioException(
+          requestOptions: o,
+          type: DioExceptionType.cancel,
+          error: 'cancelled',
+        );
+      });
+      await expectLater(
+        r.create(employeeId: 4, draft: draft(), cancelToken: token),
+        throwsA(isA<UploadCancelled>()),
+      );
+    });
+
     test('a file that vanished asks the user to pick again', () async {
       file.deleteSync();
       final r = repo((_) async => _json(201, {'id': 1}));

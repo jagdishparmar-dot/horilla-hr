@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import '../requests/request_form_widgets.dart';
 import 'more_models.dart';
 import 'more_providers.dart';
@@ -156,7 +156,7 @@ class _FileClaimScreenState extends ConsumerState<FileClaimScreen> {
                         dateLabel,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                     ),
@@ -227,7 +227,7 @@ class _Label extends StatelessWidget {
         style: const TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: 13,
-          color: AppColors.textPrimary,
+          color: homeBlack,
         ),
       ),
     );

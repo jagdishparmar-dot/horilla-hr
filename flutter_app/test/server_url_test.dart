@@ -38,10 +38,23 @@ void main() {
       );
     });
 
-    test('keeps http and port for a LAN host', () {
+    test('rejects http cleartext', () {
       expect(
-        ServerUrl.normalize('http://10.0.0.5:8000'),
-        'http://10.0.0.5:8000/api/v1',
+        () => ServerUrl.normalize('http://10.0.0.5:8000'),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            'Use https:// (secure connections only).',
+          ),
+        ),
+      );
+    });
+
+    test('keeps https port when provided', () {
+      expect(
+        ServerUrl.normalize('https://10.0.0.5:8443'),
+        'https://10.0.0.5:8443/api/v1',
       );
     });
 

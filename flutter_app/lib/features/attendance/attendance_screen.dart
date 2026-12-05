@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/config.dart';
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import '../home/home_provider.dart';
 import '../home/home_typography.dart';
 import '../home/models.dart';
@@ -16,29 +16,22 @@ import 'attendance_palette.dart';
 import 'attendance_provider.dart';
 import 'models.dart';
 
-const _iosBg = Color(0xFFF2F2F7);
-const _iosText = Color(0xFF1C1C1E);
-const _iosSecondary = Color(0xFF636366);
-const _iosBlue = AppColors.navBlue;
-const _iosGreen = Color(0xFF34C759);
-const _iosHairline = Color(0x0A000000);
-
-BoxDecoration _iosCard({
-  double radius = 13,
+/// Material 3 card matching Home: tonal surface + soft elevation.
+BoxDecoration _m3Card({
+  double radius = 16,
+  Color? color,
   Color? borderColor,
-  double borderWidth = 1,
+  double borderWidth = 0,
+  double lift = 1,
 }) {
-  return BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: borderColor ?? _iosHairline, width: borderWidth),
-    boxShadow: [
-      BoxShadow(
-        color: Colors.black.withValues(alpha: 0.04),
-        blurRadius: 8,
-        offset: const Offset(0, 2),
-      ),
-    ],
+  return homeSurface(
+    radius: radius,
+    color: color ?? homeSurfaceFill,
+    lift: lift,
+  ).copyWith(
+    border: borderWidth > 0
+        ? Border.all(color: borderColor ?? homePrimary, width: borderWidth)
+        : null,
   );
 }
 
@@ -87,15 +80,17 @@ class AttendanceScreen extends ConsumerWidget {
     });
 
     return Theme(
-      data: HomeType.of(context),
+      data: HomeType.of(context).copyWith(
+        colorScheme: homeScheme,
+        scaffoldBackgroundColor: homeCanvas,
+      ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
+        value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
+          systemNavigationBarColor: homeCanvas,
         ),
         child: Scaffold(
-          backgroundColor: _iosBg,
+          backgroundColor: homeCanvas,
           body: SafeArea(
             bottom: false,
             child: Column(
@@ -104,7 +99,7 @@ class AttendanceScreen extends ConsumerWidget {
                   child: homeAsync.when(
                     skipLoadingOnReload: true,
                     loading: () => const Center(
-                      child: CircularProgressIndicator(color: _iosBlue),
+                      child: CircularProgressIndicator(color: homePrimary),
                     ),
                     error: (e, _) => Center(
                       child: Padding(
@@ -246,7 +241,7 @@ class _AttendanceHeader extends StatelessWidget {
                 style: HomeType.headline(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
-                  color: _iosText,
+                  color: homeBlack,
                   letterSpacing: -0.4,
                   height: 1.1,
                 ),
@@ -282,7 +277,7 @@ class _AttendanceHeader extends StatelessWidget {
                 ],
               ),
               child: CircleAvatar(
-                backgroundColor: const Color(0xFFEAF0FF),
+                backgroundColor: homePrimarySoft,
                 backgroundImage: avatar != null
                     ? CachedNetworkImageProvider(avatar)
                     : null,
@@ -292,7 +287,7 @@ class _AttendanceHeader extends StatelessWidget {
                             ? home.firstName[0].toUpperCase()
                             : '?',
                         style: HomeType.headline(
-                          color: _iosBlue,
+                          color: homePrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       )
@@ -306,7 +301,7 @@ class _AttendanceHeader extends StatelessWidget {
                 width: 14,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: _iosGreen,
+                  color: homeGreen,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
@@ -331,7 +326,7 @@ class _SummaryShiftToggle extends StatelessWidget {
       height: 50,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: const Color(0x1F767680),
+        color: homeMutedFill,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -388,19 +383,14 @@ class _SegmentChip extends StatelessWidget {
           curve: Curves.easeOutCubic,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
+            color: selected ? homeSurfaceFill : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
             boxShadow: selected
                 ? [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 4,
+                      color: homeShadow.withValues(alpha: 0.08),
+                      blurRadius: 6,
                       offset: const Offset(0, 2),
-                    ),
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 1,
-                      offset: const Offset(0, 1),
                     ),
                   ]
                 : null,
@@ -411,7 +401,7 @@ class _SegmentChip extends StatelessWidget {
               HugeIcon(
                 icon: icon,
                 size: 18,
-                color: selected ? _iosBlue : _iosSecondary,
+                color: selected ? homePrimary : homeGrey,
               ),
               const SizedBox(width: 6),
               Text(
@@ -420,12 +410,12 @@ class _SegmentChip extends StatelessWidget {
                     ? HomeType.headline(
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
-                        color: _iosText,
+                        color: homeBlack,
                       )
                     : HomeType.body(
                         fontWeight: FontWeight.w500,
                         fontSize: 15,
-                        color: _iosSecondary,
+                        color: homeGrey,
                       ),
               ),
             ],
@@ -453,7 +443,7 @@ class _SummaryHero extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-          decoration: _iosCard(),
+          decoration: _m3Card(),
           child: Row(
             children: [
               Expanded(
@@ -475,7 +465,7 @@ class _SummaryHero extends StatelessWidget {
                       style: HomeType.body(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: _iosSecondary,
+                        color: homeGrey,
                       ),
                     ),
                   ],
@@ -486,7 +476,7 @@ class _SummaryHero extends StatelessWidget {
                 style: HomeType.headline(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: _iosText,
+                  color: homeBlack,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -565,7 +555,7 @@ class _MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      decoration: _iosCard(),
+      decoration: _m3Card(),
       child: Row(
         children: [
           Expanded(
@@ -589,7 +579,7 @@ class _MetricTile extends StatelessWidget {
                   style: HomeType.headline(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: _iosText,
+                    color: homeBlack,
                     letterSpacing: -0.4,
                     height: 1,
                   ),
@@ -684,9 +674,9 @@ class _DateTile extends StatelessWidget {
       height: 44,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: today ? AttendancePalette.textBlue : _iosBg,
+        color: today ? AttendancePalette.textBlue : homeCanvas,
         borderRadius: BorderRadius.circular(9),
-        border: today ? null : Border.all(color: const Color(0x1A000000)),
+        border: today ? null : Border.all(color: homeLine),
         boxShadow: today
             ? [
                 BoxShadow(
@@ -715,7 +705,7 @@ class _DateTile extends StatelessWidget {
             style: HomeType.headline(
               fontWeight: FontWeight.w700,
               fontSize: 15,
-              color: today ? Colors.white : _iosText,
+              color: today ? Colors.white : homeBlack,
               height: 1.1,
             ),
           ),
@@ -771,7 +761,7 @@ class _ShiftDayCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: day.isToday
-              ? AppColors.navBlue.withValues(alpha: 0.55)
+              ? homePrimary.withValues(alpha: 0.55)
               : AttendancePalette.shiftBorder(day.status),
           width: day.isToday ? 1.4 : 1,
         ),
@@ -798,7 +788,7 @@ class _ShiftDayCard extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -1052,7 +1042,7 @@ class _RoundIconButton extends StatelessWidget {
       button: true,
       label: label,
       child: Material(
-        color: _iosBlue.withValues(alpha: 0.10),
+        color: homePrimary.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
@@ -1061,7 +1051,7 @@ class _RoundIconButton extends StatelessWidget {
             width: 44,
             height: 44,
             child: Center(
-              child: HugeIcon(icon: icon, color: _iosBlue, size: 20),
+              child: HugeIcon(icon: icon, color: homePrimary, size: 20),
             ),
           ),
         ),
@@ -1091,7 +1081,7 @@ class _PeriodNav extends StatelessWidget {
           child: Container(
             height: 52,
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: _iosCard(radius: 14),
+            decoration: _m3Card(radius: 14),
             child: Row(
               children: [
                 IconButton(
@@ -1104,7 +1094,7 @@ class _PeriodNav extends StatelessWidget {
                   onPressed: onPrev,
                   icon: const Icon(
                     Icons.chevron_left_rounded,
-                    color: _iosBlue,
+                    color: homePrimary,
                     size: 28,
                   ),
                 ),
@@ -1117,7 +1107,7 @@ class _PeriodNav extends StatelessWidget {
                     style: HomeType.headline(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
-                      color: _iosText,
+                      color: homeBlack,
                     ),
                   ),
                 ),
@@ -1131,7 +1121,7 @@ class _PeriodNav extends StatelessWidget {
                   onPressed: onNext,
                   icon: const Icon(
                     Icons.chevron_right_rounded,
-                    color: _iosBlue,
+                    color: homePrimary,
                     size: 28,
                   ),
                 ),
@@ -1169,10 +1159,12 @@ class _AttendanceDayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      decoration: _iosCard(
-        borderColor: day.isToday ? _iosBlue : _iosHairline,
+      decoration: _m3Card(
+        borderColor: day.isToday ? homePrimary : homeLine,
         borderWidth: day.isToday ? 2 : 1,
-      ).copyWith(color: day.isToday ? const Color(0x082F6BFF) : Colors.white),
+      ).copyWith(
+        color: day.isToday ? homePrimarySoft : homeSurfaceFill,
+      ),
       child: Row(
         children: [
           _DateTile(day: day),
@@ -1371,7 +1363,7 @@ class _MonthCalendarGrid extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
-      decoration: _iosCard(radius: 16),
+      decoration: _m3Card(radius: 16),
       child: Column(
         children: [
           Row(
@@ -1435,7 +1427,7 @@ class _MonthCalendarGrid extends StatelessWidget {
         selected.day == date.day;
     final accent = _accentOf(day.status);
 
-    final fg = isSelected ? Colors.white : AppColors.textPrimary;
+    final fg = isSelected ? homeOnPrimary : homeBlack;
     final timeText = switch (day.status) {
       AttendanceStatus.weekend => 'off',
       AttendanceStatus.holiday => 'hol',
@@ -1455,12 +1447,10 @@ class _MonthCalendarGrid extends StatelessWidget {
             curve: Curves.easeOutCubic,
             height: 54,
             decoration: BoxDecoration(
-              color: isSelected
-                  ? AttendancePalette.textBlue
-                  : _tintOf(day.status),
+              color: isSelected ? homePrimary : _tintOf(day.status),
               borderRadius: BorderRadius.circular(14),
               border: day.isToday && !isSelected
-                  ? Border.all(color: _iosBlue, width: 1.4)
+                  ? Border.all(color: homePrimary, width: 1.4)
                   : null,
             ),
             child: Column(
@@ -1482,7 +1472,7 @@ class _MonthCalendarGrid extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 9.5,
-                    color: isSelected ? Colors.white : accent,
+                    color: isSelected ? homeOnPrimary : accent,
                   ),
                 ),
               ],
@@ -1586,7 +1576,7 @@ class _SelectedDayCard extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
-                      color: AppColors.textPrimary,
+                      color: homeBlack,
                     ),
                   ),
                 ),
@@ -1633,7 +1623,7 @@ class _SelectedDayCard extends StatelessWidget {
                     icon: HugeIcons.strokeRoundedClock01,
                     label: 'Worked',
                     value: day.hasPunch ? (day.workedLabel ?? '—') : '—',
-                    color: AppColors.navBlue,
+                    color: homePrimary,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1661,7 +1651,7 @@ class _SelectedDayCard extends StatelessWidget {
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 12.5,
-                      color: AppColors.textSecondary,
+                      color: homeGrey,
                     ),
                   ),
                 ),
@@ -1673,7 +1663,7 @@ class _SelectedDayCard extends StatelessWidget {
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 12.5,
-                  color: Color(0xFF2563EB),
+                  color: homePrimary,
                 ),
               ),
             ],
@@ -1684,7 +1674,7 @@ class _SelectedDayCard extends StatelessWidget {
                   HugeIcon(
                     icon: HugeIcons.strokeRoundedCalendar03,
                     size: 14,
-                    color: AppColors.textSecondary,
+                    color: homeGrey,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -1695,7 +1685,7 @@ class _SelectedDayCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                        color: homeGrey,
                       ),
                     ),
                   ),
@@ -1761,7 +1751,7 @@ class _FactTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: AppColors.textPrimary,
+                    color: homeBlack,
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
                   ),

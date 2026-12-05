@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
+import '../home/home_extra_sections.dart';
 import '../../core/api/dio_client.dart';
-import '../../core/theme.dart';
 import '../home/home_provider.dart';
 import 'models.dart';
 import 'request_form_widgets.dart';
@@ -126,9 +126,9 @@ class _ShiftRequestScreenState extends ConsumerState<ShiftRequestScreen> {
         : null;
 
     return Scaffold(
-      backgroundColor: AppColors.scaffold,
+      backgroundColor: homeCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.scaffold,
+        backgroundColor: homeCanvas,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
@@ -138,7 +138,7 @@ class _ShiftRequestScreenState extends ConsumerState<ShiftRequestScreen> {
         title: const Text(
           'Shift Change',
           style: TextStyle(
-            color: AppColors.navBlue,
+            color: homePrimary,
             fontWeight: FontWeight.w800,
             fontSize: 18,
           ),
@@ -174,7 +174,7 @@ class _ShiftRequestScreenState extends ConsumerState<ShiftRequestScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -233,7 +233,7 @@ class _ShiftRequestScreenState extends ConsumerState<ShiftRequestScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: AppColors.textPrimary,
+                          color: homeBlack,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -285,7 +285,7 @@ class _DateField extends StatelessWidget {
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 13,
-            color: AppColors.textPrimary,
+            color: homeBlack,
           ),
         ),
         const SizedBox(height: 8),
@@ -312,13 +312,13 @@ class _DateField extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: value == null
                             ? const Color(0xFF9CA3AF)
-                            : AppColors.textPrimary,
+                            : homeBlack,
                       ),
                     ),
                   ),
                   HugeIcon(
                     icon: HugeIcons.strokeRoundedCalendar03,
-                    color: AppColors.navBlue,
+                    color: homePrimary,
                     size: 18,
                   ),
                 ],

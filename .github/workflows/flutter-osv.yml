@@ -1,0 +1,36 @@
+# OSV scan for ClockMe Flutter Pub dependencies (checklist 5.9).
+name: Flutter OSV
+
+on:
+  push:
+    branches: [dev/v2.0, "2.0"]
+    paths:
+      - "flutter_app/pubspec.lock"
+      - "flutter_app/pubspec.yaml"
+      - "flutter_app/tool/osv_scan_pub.py"
+      - ".github/workflows/flutter-osv.yml"
+  pull_request:
+    branches: [dev/v2.0, "2.0"]
+    paths:
+      - "flutter_app/pubspec.lock"
+      - "flutter_app/pubspec.yaml"
+      - "flutter_app/tool/osv_scan_pub.py"
+      - ".github/workflows/flutter-osv.yml"
+  workflow_dispatch:
+
+jobs:
+  osv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan pubspec.lock via OSV
+        working-directory: flutter_app
+        run: python tool/osv_scan_pub.py

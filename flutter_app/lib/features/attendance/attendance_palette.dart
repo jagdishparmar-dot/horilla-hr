@@ -18,7 +18,7 @@ class AttendancePalette {
   static const textBlue = Color(0xFF1D4ED8);
   static const textPurple = Color(0xFF6D28D9);
 
-  static const page = Color(0xFFF2F2F7);
+  static const page = Color(0xFFFAF8FF);
 
   static Color accent(AttendanceStatus status) => switch (status) {
     AttendanceStatus.present || AttendanceStatus.overtime => textGreen,

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:open_filex/open_filex.dart';
 
-import '../../core/theme.dart';
+import '../home/home_extra_sections.dart';
 import 'document_upload_screen.dart';
 import 'documents_models.dart';
 import 'documents_repository.dart';
@@ -30,7 +30,7 @@ class DocumentsScreen extends ConsumerWidget {
       floatingActionButton: hasDocuments
           ? FloatingActionButton.extended(
               onPressed: () => startDocumentUpload(context, ref),
-              backgroundColor: AppColors.navBlue,
+              backgroundColor: homePrimary,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.upload_file_rounded),
               label: const Text('Upload document'),
@@ -60,7 +60,7 @@ class DocumentsScreen extends ConsumerWidget {
                     key: const Key('documents-empty-upload'),
                     onPressed: () => startDocumentUpload(context, ref),
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.navBlue,
+                      backgroundColor: homePrimary,
                       foregroundColor: Colors.white,
                       minimumSize: const Size(200, 52),
                       shape: RoundedRectangleBorder(
@@ -283,7 +283,7 @@ class _DocumentCardState extends ConsumerState<_DocumentCard> {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14.5,
-                        color: AppColors.textPrimary,
+                        color: homeBlack,
                       ),
                     ),
                     const SizedBox(height: 5),
@@ -306,7 +306,7 @@ class _DocumentCardState extends ConsumerState<_DocumentCard> {
             Text(
               description,
               style: const TextStyle(
-                color: AppColors.textSecondary,
+                color: homeGrey,
                 fontWeight: FontWeight.w500,
                 fontSize: 12.5,
                 height: 1.4,
@@ -339,7 +339,7 @@ class _DocumentCardState extends ConsumerState<_DocumentCard> {
             Text(
               'Accepted: ${rule.ruleLabel}',
               style: const TextStyle(
-                color: AppColors.textSecondary,
+                color: homeGrey,
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
@@ -354,7 +354,7 @@ class _DocumentCardState extends ConsumerState<_DocumentCard> {
                   'Expires ${shortDate(doc.expiryDate)}',
               ].join('  ·  '),
               style: const TextStyle(
-                color: AppColors.textSecondary,
+                color: homeGrey,
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
