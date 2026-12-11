@@ -59,7 +59,8 @@ def _ensure_scheduler_started():
 
 
 def telemetry_banners(request):
-    _ensure_scheduler_started()
+    from base.telemetry.client import telemetry_available
+
     user = getattr(request, "user", None)
     empty = {
         "show_telemetry_prompt": False,
@@ -70,6 +71,10 @@ def telemetry_banners(request):
         "telemetry_never_items": NEVER_ITEMS,
         "telemetry_default_on": stats_default_on(),
     }
+    if not telemetry_available():
+        # forbidden by the deployment: no prompt, no notice, no scheduler, no query per page
+        return empty
+    _ensure_scheduler_started()
     if not user or not user.is_authenticated or not user.is_superuser:
         return empty
     cached = getattr(request, "_telemetry_banners_cache", None)
