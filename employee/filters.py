@@ -26,7 +26,6 @@ from base.models import (
     JobRole,
     WorkType,
 )
-from geofencing.models import WorkSite
 from employee.models import (
     Actiontype,
     DisciplinaryAction,
@@ -313,7 +312,6 @@ class EmployeeFilter(HorillaFilterSet):
             "employee_work_info__job_role_id",
             "employee_work_info__reporting_manager_id",
             "employee_work_info__company_id",
-            "employee_work_info__work_site",
             "employee_work_info__shift_id",
             "employee_work_info__tags",
             "employee_user_id__groups",
@@ -444,13 +442,6 @@ class EmployeeFilter(HorillaFilterSet):
             "search_fields": ["department"],
             "placeholder": _("Select department..."),
         },
-        "employee_work_info__work_site": {
-            "key": "employee-work-site",
-            "queryset_fn": lambda request: WorkSite.objects.filter(is_active=True),
-            "display_fn": lambda obj: obj.name,
-            "search_fields": ["name"],
-            "placeholder": _("Select work site..."),
-        },
         "employee_work_info__job_position_id": {
             "key": "employee-job-position",
             "queryset_fn": lambda request: JobPosition.objects.select_related(
@@ -490,6 +481,48 @@ class EmployeeFilter(HorillaFilterSet):
         # request instead of it being a class-level constant.
         super().__init__(*args, **kwargs)
         self._apply_ajax_selects()
+
+    # The built-in entries are fixed, but the additional fields are an admin's to add and remove, so
+    # they are read from the database each time the list is asked for. This class is also built once
+    # at import (the nav keeps an instance), when the database must not be touched and the entries
+    # could not stay current.
+    @property
+    def custom_filter_fields(self):
+        return (
+            list(self._base_custom_filter_fields)
+            + self._additional_info_filter_fields()
+        )
+
+    @custom_filter_fields.setter
+    def custom_filter_fields(self, value):
+        self._base_custom_filter_fields = value
+
+    def _additional_info_filter_fields(self):
+        from django.apps import apps
+        from django.db import DatabaseError
+
+        if not apps.is_installed("additional_info"):
+            return []
+        from additional_info.integration import filter_fields
+
+        try:
+            entries = filter_fields()
+        except DatabaseError:
+            return []
+        for entry in entries:
+            entry["lookups"] = [
+                [lk, str(label)]
+                for lk, label in self.CUSTOM_FILTER_LOOKUPS[entry["type"]]
+            ]
+        return entries
+
+    def _apply_special_custom_filter(self, queryset, config, lookup, value):
+        key = config.get("additional_info")
+        if not key:
+            return None
+        from additional_info.integration import apply_filter
+
+        return apply_filter(queryset, key, lookup, value)
 
     def _build_custom_filter_fields(self):
         """

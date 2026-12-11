@@ -22,6 +22,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from attendance.methods.utils import get_client_ip
 from attendance.models import Attendance, AttendanceActivity
 from horilla_api.api_methods.base.announcements import announcements_for
 from horilla_api.api_methods.base.capabilities import build_capabilities
@@ -356,21 +357,66 @@ def _new_hires(employee, limit=5, within_days=30):
     return [_colleague_card(row) for row in rows]
 
 
-def _geofence_block(employee):
-    """Config only. The client sends coordinates and the punch endpoint rules."""
-    from geofencing.models import enforceable_fence, fence_label
+def _geofence_block(employee, client_ip=None):
+    """
+    Config only. The client sends coordinates and the punch endpoint rules.
 
-    # Assigned work site when its fence is on, otherwise the company/global fence.
-    fence = enforceable_fence(employee)
-    if fence is None:
-        return {"enabled": False}
-    return {
-        "enabled": True,
-        "name": fence_label(fence),
-        "latitude": fence.latitude,
-        "longitude": fence.longitude,
-        "radius_in_meters": fence.radius_in_meters,
-    }
+    ``geofences`` lists every place this employee may punch from and ``location_required`` says whether a
+    mobile punch of theirs is checked against them at all (their treatment decides). The other keys are the
+    original ones, for app versions that read only those: the company's default fence when it reaches the
+    employee, otherwise ``enabled: false``, so an old app never blocks a punch the server would allow.
+    """
+    from attendance.methods.punch_restrictions import (
+        in_ip_restriction,
+        ip_on_networks,
+        location_required_on_mobile,
+        location_sites,
+        network_entries,
+    )
+    from geofencing.models import GeoFencing
+
+    company = employee.get_company()
+    sites = location_sites(employee, company) if company else []
+    block = {"enabled": False}
+    # the company's own fence, else the global one
+    fence = GeoFencing.for_company(company) if company else None
+    if fence is not None and fence.start:
+        default = next(
+            (
+                s
+                for s in sites
+                if (s[1], s[2], s[3])
+                == (fence.latitude, fence.longitude, fence.radius_in_meters)
+            ),
+            None,
+        )
+        if default is not None:
+            block = {
+                "enabled": True,
+                "latitude": fence.latitude,
+                "longitude": fence.longitude,
+                "radius_in_meters": fence.radius_in_meters,
+            }
+    block["geofences"] = [
+        {
+            "name": name,
+            "latitude": lat,
+            "longitude": lon,
+            "radius_in_meters": radius,
+            "unrestricted_out": unrestricted_out,
+        }
+        for name, lat, lon, radius, unrestricted_out in sites
+    ]
+    block["location_required"] = bool(sites) and location_required_on_mobile(
+        employee, company
+    )
+    # the address the server sees, only for someone an IP restriction applies to: for the rest it means nothing
+    if client_ip and company and in_ip_restriction(employee, company, company):
+        block["client_ip"] = client_ip
+        block["on_network"] = ip_on_networks(
+            client_ip, network_entries(employee, company, company)[0]
+        )
+    return block
 
 
 def _on_leave_today(employee):
@@ -568,7 +614,7 @@ class MobileHomeAPIView(APIView):
                 },
                 "capabilities": build_capabilities(request.user),
                 "punch": _punch_block(employee, activities),
-                "geofence": _geofence_block(employee),
+                "geofence": _geofence_block(employee, get_client_ip(request)),
                 "today": {
                     "worked": _format_seconds(worked_seconds),
                     "break": _format_seconds(_break_seconds(activities)),
@@ -629,42 +675,57 @@ class MobileWorkSiteAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        from geofencing.models import GeoFencing, fence_label
+        from attendance.methods.punch_location import reaching_locations
+        from attendance.methods.punch_restrictions import location_required_on_mobile
+        from geofencing.models import GeoFencing
 
         employee = request.user.employee_get
         try:
             work_info = employee.employee_work_info
         except Exception:
             work_info = None
+        company = employee.get_company()
+        location = getattr(work_info, "location", None) or None
 
-        site = getattr(work_info, "work_site", None)
-        if site is not None and site.is_active:
+        # A named location that reaches this employee is their site. Whether a punch is checked against it
+        # follows their punch treatment (a "no restriction" treatment switches the fence off for them).
+        sites = reaching_locations(employee, company) if company is not None else []
+        if sites:
+            site = sites[0]
             return Response(
                 {
                     "kind": "site",
-                    "name": fence_label(site),
-                    "company": getattr(site.company_id, "company", None),
+                    "name": site.name,
+                    "company": getattr(company, "company", None),
                     "latitude": site.latitude,
                     "longitude": site.longitude,
                     "radius_in_meters": site.radius_in_meters,
-                    "geofence_enabled": bool(site.start),
-                    "location": getattr(work_info, "location", None) or None,
+                    "geofence_enabled": location_required_on_mobile(employee, company),
+                    "location": location,
+                    "sites": [
+                        {
+                            "name": item.name,
+                            "latitude": item.latitude,
+                            "longitude": item.longitude,
+                            "radius_in_meters": item.radius_in_meters,
+                        }
+                        for item in sites
+                    ],
                 }
             )
 
-        company = employee.get_company()
         fence = GeoFencing.for_company(company) if company is not None else None
         if fence is not None:
             return Response(
                 {
                     "kind": "company",
-                    "name": fence_label(fence),
+                    "name": getattr(company, "company", None) or "work location",
                     "company": getattr(company, "company", None),
                     "latitude": fence.latitude,
                     "longitude": fence.longitude,
                     "radius_in_meters": fence.radius_in_meters,
                     "geofence_enabled": bool(fence.start),
-                    "location": getattr(work_info, "location", None) or None,
+                    "location": location,
                 }
             )
         return Response({"kind": None})

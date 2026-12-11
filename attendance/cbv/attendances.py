@@ -86,6 +86,7 @@ class AttendancesListView(HorillaListView):
         (_("In Date"), "attendance_clock_in_date"),
         (_("Check-Out"), "attendance_clock_out"),
         (_("Out Date"), "attendance_clock_out_date"),
+        (_("Attendance Status"), "attendance_status_col"),
         (_("Work Site"), "punch_work_sites"),
         (_("Check-in location"), "punch_in_coordinates"),
         (_("Check-out location"), "punch_out_coordinates"),

@@ -17,8 +17,8 @@ from rest_framework.test import APIClient
 import tempfile
 
 from accessibility.models import DefaultAccessibility
-from base.models import Department, JobPosition
-from geofencing.models import WorkSite
+from base.models import Department, EmployeePunchTreatment, JobPosition, PunchTreatment
+from geofencing.models import GeoLocation
 from horilla.horilla_middlewares import set_selected_company
 from horilla.testkit import make_company, make_employee, make_user
 from horilla_documents.models import Document, DocumentRequest
@@ -64,7 +64,7 @@ class DirectoryTests(TestCase):
             company=self.other_company, email="far@dir.test", first_name="Far"
         )
         self.client = APIClient()
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(user=type(self.user).objects.get(pk=self.user.pk))
 
     def test_requires_authentication(self):
         self.assertEqual(APIClient().get(DIRECTORY).status_code, 401)
@@ -166,28 +166,59 @@ class WorkSiteTests(TestCase):
             company=self.company, email="site@test.horilla", user=self.user
         )
         self.client = APIClient()
-        self.client.force_authenticate(user=self.user)
+        self.client.force_authenticate(user=type(self.user).objects.get(pk=self.user.pk))
 
     def test_nothing_configured(self):
         self.assertEqual(self.client.get(WORK_SITE).json(), {"kind": None})
 
-    def test_assigned_site_is_reported_even_when_its_fence_is_off(self):
-        site = WorkSite.objects.create(
+    def _depot(self):
+        site = GeoLocation.objects.create(
             company_id=self.company,
             name="Depot",
             latitude=1.0,
             longitude=2.0,
             radius_in_meters=150,
-            start=False,
         )
-        info = self.employee.employee_work_info
-        info.work_site = site
-        info.save()
+        site.employees.add(self.employee)
+        return site
+
+    def test_assigned_location_is_reported_and_its_fence_is_on(self):
+        self._depot()
         body = self.client.get(WORK_SITE).json()
         self.assertEqual(body["kind"], "site")
         self.assertEqual(body["name"], "Depot")
         self.assertEqual(body["radius_in_meters"], 150)
+        self.assertTrue(body["geofence_enabled"])
+        self.assertEqual([s["name"] for s in body["sites"]], ["Depot"])
+
+    def test_assigned_site_is_reported_even_when_the_employee_is_not_location_checked(
+        self,
+    ):
+        self._depot()
+        EmployeePunchTreatment.objects.create(
+            employee_id=self.employee, mode=PunchTreatment.NONE
+        )
+        body = self.client.get(WORK_SITE).json()
+        self.assertEqual(body["kind"], "site")
+        self.assertEqual(body["name"], "Depot")
         self.assertFalse(body["geofence_enabled"])
+
+    def test_another_employees_location_is_not_mine(self):
+        other = make_employee(company=self.company, email="other@test.horilla")
+        site = GeoLocation.objects.create(
+            company_id=self.company,
+            name="Elsewhere",
+            latitude=1.0,
+            longitude=2.0,
+            radius_in_meters=150,
+        )
+        site.employees.add(other)
+        self.assertEqual(self.client.get(WORK_SITE).json(), {"kind": None})
+
+    def test_directory_card_names_the_employees_location(self):
+        self._depot()
+        detail = self.client.get(f"{DIRECTORY}{self.employee.id}/").json()
+        self.assertEqual(detail["work_site"], "Depot")
 
 
 class DocumentUploadTests(TestCase):

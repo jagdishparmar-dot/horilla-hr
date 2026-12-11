@@ -69,7 +69,6 @@ def _directory_queryset(request):
         "employee_work_info__department_id",
         "employee_work_info__company_id",
         "employee_work_info__reporting_manager_id",
-        "employee_work_info__work_site",
     )
     company = caller.get_company()
     if company is not None:
@@ -99,7 +98,9 @@ def _detail(employee):
     role = getattr(info, "job_role_id", None)
     company = getattr(info, "company_id", None)
     manager = getattr(info, "reporting_manager_id", None)
-    site = getattr(info, "work_site", None)
+    from attendance.methods.punch_location import reaching_locations
+
+    sites = reaching_locations(employee, company)
     payload.update(
         {
             "job_role": role.job_role if role else None,
@@ -109,7 +110,7 @@ def _detail(employee):
                 if manager
                 else None
             ),
-            "work_site": site.name if site and site.is_active else None,
+            "work_site": sites[0].name if sites else None,
             "work_location": getattr(info, "location", None) or None,
             "work_email": getattr(info, "email", None) or employee.email or None,
             "work_phone": getattr(info, "mobile", None) or None,

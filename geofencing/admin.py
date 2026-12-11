@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from .models import GeoFencing, WorkSite
+from .models import GeoFencing
+
+# Register your models here.
 
 admin.site.register(GeoFencing)
-admin.site.register(WorkSite)
