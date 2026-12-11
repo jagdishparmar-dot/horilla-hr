@@ -63,6 +63,16 @@ def version_check_allowed_by_env() -> bool:
     return bool(getattr(settings, "HORILLA_VERSION_CHECK", True))
 
 
+def telemetry_available() -> bool:
+    """
+    Whether this deployment allows any installation-intelligence traffic at all. When neither the usage
+    reports nor the version notices are allowed, nothing is scheduled, shown or served: no scheduler, no
+    Privacy settings entry, no endpoints. Both are off by default here (see ``HORILLA_TELEMETRY`` and
+    ``HORILLA_VERSION_CHECK`` in the settings), since one install hosts many tenants.
+    """
+    return ping_allowed_by_env() or version_check_allowed_by_env()
+
+
 def version_check_enabled(row) -> bool:
     """On by default; off if the operator forbids it or a superuser switched it off."""
     return version_check_allowed_by_env() and (row is None or row.version_check_enabled)

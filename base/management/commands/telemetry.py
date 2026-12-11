@@ -2,9 +2,10 @@ from django.core.management.base import BaseCommand
 
 from base.telemetry.client import current_payload, fetch_advisories, send_reports
 from base.telemetry.models import HorillaTelemetrySettings
+from horilla.tenant_command import TenantSlugMixin
 
 
-class Command(BaseCommand):
+class Command(TenantSlugMixin, BaseCommand):
     help = "Preview or send installation intelligence (never blocks Horilla)."
 
     def add_arguments(self, parser):

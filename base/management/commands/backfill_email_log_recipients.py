@@ -18,6 +18,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from base.models import EmailLog
+from horilla.tenant_command import TenantSlugMixin
 
 
 def parse_stringified_list(value):
@@ -37,7 +38,7 @@ def parse_stringified_list(value):
     return [a.strip() for a in parsed if a.strip()]
 
 
-class Command(BaseCommand):
+class Command(TenantSlugMixin, BaseCommand):
     help = (
         "Fix EmailLog.to rows that hold a stringified recipient list instead of a "
         "plain address, splitting multi-recipient rows into one row per address. "

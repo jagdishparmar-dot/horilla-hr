@@ -3,9 +3,10 @@
 from django.core.management.base import BaseCommand
 
 from surveys.library import load_standard
+from horilla.tenant_command import TenantSlugMixin
 
 
-class Command(BaseCommand):
+class Command(TenantSlugMixin, BaseCommand):
     help = "Add the standard questionnaires (eNPS, engagement, new hire) the survey library lacks."
 
     def handle(self, *args, **options):

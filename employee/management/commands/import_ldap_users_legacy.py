@@ -5,9 +5,10 @@ from django.db import transaction
 
 from employee.models import Employee
 from horilla_ldap.models import LDAPSettings
+from horilla.tenant_command import TenantSlugMixin
 
 
-class Command(BaseCommand):
+class Command(TenantSlugMixin, BaseCommand):
     help = "Imports employees from LDAP into the Django database"
 
     def handle(self, *args, **kwargs):

@@ -10,6 +10,7 @@ from django.db import transaction
 from base.models import ShiftRequest
 from base.roster_writers import sync_request_rows, top_up_roster
 from employee.models import EmployeeWorkInformation
+from horilla.tenant_command import TenantSlugMixin
 
 
 def default_shift_fixes(shift_request):
@@ -42,7 +43,7 @@ def default_shift_fixes(shift_request):
     return fixes
 
 
-class Command(BaseCommand):
+class Command(TenantSlugMixin, BaseCommand):
     help = (
         "Hand running and upcoming dated shift requests over to roster rows: restore the "
         "default shifts the old jobs changed, write the request rows and top up rotations. "

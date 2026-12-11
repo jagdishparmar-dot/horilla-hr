@@ -10,7 +10,7 @@ import pytz
 from apscheduler.schedulers.background import BackgroundScheduler
 from django.conf import settings
 
-from base.telemetry.client import fetch_advisories, send_reports
+from base.telemetry.client import fetch_advisories, send_reports, telemetry_available
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +149,9 @@ def try_scheduler_lock(path=None):
 def _should_start() -> bool:
     if os.environ.get("HORILLA_TELEMETRY_SCHEDULER") == "0":
         return False
+    if not telemetry_available():
+        # nothing may be sent, so there is nothing to schedule (and no lock directory to create)
+        return False
     if any(cmd in sys.argv for cmd in _SKIP):
         return False
     if "runserver" in sys.argv and os.environ.get("RUN_MAIN") != "true":
@@ -179,6 +182,8 @@ def start(force=False) -> bool:
     global _lock_file, _started
     if _started:
         return True
+    if not telemetry_available():
+        return False  # not even force=True overrides what the deployment forbids
     if not force and not _should_start():
         return False
     _lock_file = try_scheduler_lock()

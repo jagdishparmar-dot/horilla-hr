@@ -576,11 +576,14 @@ HORILLA_ALLOW_PYTHON_TAX_FORMULAS = env.bool(
     "HORILLA_ALLOW_PYTHON_TAX_FORMULAS", default=False
 )
 # Installation intelligence (docs/installation-intelligence.md).
+# Upstream turns both on by default. This deployment hosts many tenants from one install, so
+# both are OFF unless an operator sets them: nothing is scheduled, shown or served while both
+# are off (see base.telemetry.client.telemetry_available).
 # Usage reports: sent only after a superuser accepts the terms and privacy screen at first
 # login. HORILLA_TELEMETRY=False forbids them and hides that screen.
-HORILLA_TELEMETRY = env.bool("HORILLA_TELEMETRY", default=True)
-# Version notices: on by default, identifier-free. False forbids them.
-HORILLA_VERSION_CHECK = env.bool("HORILLA_VERSION_CHECK", default=True)
+HORILLA_TELEMETRY = env.bool("HORILLA_TELEMETRY", default=False)
+# Version notices (identifier-free). False forbids them.
+HORILLA_VERSION_CHECK = env.bool("HORILLA_VERSION_CHECK", default=False)
 HORILLA_TELEMETRY_FORCE = env.bool("HORILLA_TELEMETRY_FORCE", default=False)
 HORILLA_TELEMETRY_LOCAL = env.bool("HORILLA_TELEMETRY_LOCAL", default=False)
 # Optional web address of the full privacy notice. When set (https only), the "full privacy

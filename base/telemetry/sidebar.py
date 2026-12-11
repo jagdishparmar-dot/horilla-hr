@@ -7,7 +7,9 @@ from horilla.menu import settings_menu
 
 
 def telemetry_settings_accessibility(request, submenu, user_perms, *args, **kwargs):
-    return request.user.is_superuser
+    from base.telemetry.client import telemetry_available
+
+    return request.user.is_superuser and telemetry_available()
 
 
 @settings_menu.register

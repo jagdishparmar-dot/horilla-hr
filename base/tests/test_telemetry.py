@@ -21,6 +21,13 @@ from base.telemetry.schema import (
 )
 
 
+# Upstream ships usage reports and version notices ON; this deployment ships them OFF (see
+# base/tests/test_telemetry_off.py). These tests exercise the machinery itself, so they
+# run with upstream's defaults.
+_UPSTREAM_DEFAULTS = override_settings(HORILLA_TELEMETRY=True, HORILLA_VERSION_CHECK=True)
+
+
+@_UPSTREAM_DEFAULTS
 class TelemetryModelTests(TestCase):
     def test_singleton_and_default_off(self):
         a = HorillaTelemetrySettings.load()
@@ -53,6 +60,7 @@ class TelemetryModelTests(TestCase):
         self.assertNotEqual(old, new)
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryPayloadTests(TestCase):
     def test_allowlist_only(self):
         row = HorillaTelemetrySettings.load()
@@ -86,6 +94,7 @@ ACCEPTANCE_KEYS = frozenset({"terms_version", "terms_accepted_on"})
 TELEMETRY_DIR = Path(__file__).resolve().parents[1] / "telemetry"
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryDialogStylesTests(SimpleTestCase):
     def test_the_dialog_stays_usable_while_the_product_tour_runs(self):
         """driver.js sets `.driver-active * { pointer-events: none }` for a brand-new
@@ -105,6 +114,7 @@ class TelemetryDialogStylesTests(SimpleTestCase):
         )
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryNoticeLinkTests(SimpleTestCase):
     """The full-notice link: a website address when the operator sets one, the bundled file otherwise."""
 
@@ -150,6 +160,7 @@ class TelemetryNoticeLinkTests(SimpleTestCase):
             self.assertNotIn("Location", response, bad)
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryPrivacySourceTests(SimpleTestCase):
     def test_client_does_not_import_hr_models(self):
         source = (TELEMETRY_DIR / "client.py").read_text()
@@ -227,6 +238,7 @@ class TelemetryPrivacySourceTests(SimpleTestCase):
         path.unlink(missing_ok=True)
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetrySendTests(TestCase):
     def test_send_cli_does_not_opt_in(self):
         from io import StringIO
@@ -340,6 +352,7 @@ class TelemetrySendTests(TestCase):
         self.assertEqual(row.advisory_current_version, "9.9.9")
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryErasureTests(TestCase):
     """Deletion must be verifiable: an erasure control an operator cannot
     trust is worse than none, because completion gets reported to a regulator
@@ -475,6 +488,7 @@ class TelemetryErasureTests(TestCase):
         self.assertNotEqual(row.installation_id, old_id)
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryContractTests(TestCase):
     def test_allowlist_breach_is_not_swallowed_as_network_error(self):
         """A payload-contract violation must be loud. Previously it was caught
@@ -495,6 +509,7 @@ class TelemetryContractTests(TestCase):
                 post.assert_not_called()
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetrySchedulerLockTests(SimpleTestCase):
     def test_no_locking_support_starts_nothing(self):
         """Better no scheduler than one per worker multiplying heartbeats."""
@@ -519,6 +534,7 @@ class TelemetrySchedulerLockTests(SimpleTestCase):
             self.assertTrue(sched.start())
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryCITests(SimpleTestCase):
     def test_app_is_in_ci_smoke_labels(self):
         """Every privacy guarantee in this file is dead code unless the app is
@@ -531,6 +547,7 @@ class TelemetryCITests(SimpleTestCase):
         self.assertIn(" base ", line)
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryConsentDefaultsTests(TestCase):
     """Usage data waits for an answer; version notices are on by default."""
 
@@ -748,6 +765,7 @@ class TelemetryConsentDefaultsTests(TestCase):
             self.assertNotIn(hidden, prompt)
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryAnonymousReportTests(TestCase):
     """The default-on report: no installation ID, a band instead of a count, gated by terms."""
 
@@ -1029,6 +1047,7 @@ class TelemetryAnonymousReportTests(TestCase):
         self.assertIsNone(context["payload_pretty"])  # the trend report is off
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryDesignTests(SimpleTestCase):
     """The question, the notice and the privacy page follow the Horilla design guide."""
 
@@ -1094,6 +1113,7 @@ class TelemetryDesignTests(SimpleTestCase):
         )  # one primary action per view
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryEmployeeCountTests(TestCase):
     """The usage report carries one number from HR data: how many employees are active."""
 
@@ -1152,6 +1172,7 @@ class TelemetryEmployeeCountTests(TestCase):
         self.assertIn("employee_count", docs)
 
 
+@_UPSTREAM_DEFAULTS
 class TelemetryHardeningTests(TestCase):
     """Findings from the security review: nothing leaves early, and the remote host is not trusted."""
 
