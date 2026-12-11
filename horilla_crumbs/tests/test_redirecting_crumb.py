@@ -1,5 +1,6 @@
 """Clicking a section crumb that redirects (Employee goes to its dashboard) steps the trail back."""
 
+from django.conf import settings
 from django.test import TestCase
 
 from horilla_crumbs.context_processors import _employee_redirect
@@ -26,11 +27,11 @@ class RedirectingCrumbTests(TestCase):
         before = self.walk.visit(RECORD, referer=LIST)
         crumbs = self.walk.visit(DASHBOARD, referer=RECORD, query="breadcrumb_nav=true")
         self.assertNotIn(before[-1], crumbs)
-        self.assertEqual(crumbs, ["Horilla", "employee"])
+        self.assertEqual(crumbs, [settings.PRODUCT_NAME, "employee"])
 
     def test_an_earlier_crumb_still_in_the_trail_is_walked_back_to(self):
         crumbs = self.walk.visit(LIST, referer=RECORD, query="breadcrumb_nav=true")
-        self.assertEqual(crumbs, ["Horilla", "employee", "employee-view"])
+        self.assertEqual(crumbs, [settings.PRODUCT_NAME, "employee", "employee-view"])
 
 
 class EveryCrumbLinkIsACrumbClickTests(TestCase):
@@ -77,7 +78,7 @@ class FragmentWithTheFlagTests(TestCase):
 
         breadcrumbs(request)
         names = [crumb["name"] for crumb in walk.session["breadcrumbs"]]
-        self.assertEqual(names, ["Horilla", "employee", "employee-view"])
+        self.assertEqual(names, [settings.PRODUCT_NAME, "employee", "employee-view"])
 
     def test_the_bar_refresh_keeps_its_query_out_of_the_crumb(self):
         from django.urls import reverse
