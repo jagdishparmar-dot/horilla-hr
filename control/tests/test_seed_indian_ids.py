@@ -9,7 +9,12 @@ from additional_info.management.commands.seed_indian_id_fields import (
 from additional_info.models import AdditionalInfoField
 from control.context import get_tenant_alias
 from control.models import Tenant
-from control.provisioning import CREATE_STEPS, seed_tenant
+from control.provisioning import (
+    CREATE_STEPS,
+    migrate_tenant,
+    seed_reference_data,
+    seed_tenant,
+)
 
 
 class ProvisioningSeedsIndianIdFieldsTests(TestCase):
@@ -45,6 +50,32 @@ class ProvisioningSeedsIndianIdFieldsTests(TestCase):
         connect.assert_called_once_with(tenant)
         self.assertEqual(seen, ["tenant_acme"])  # seeded under that tenant's alias
         self.assertIsNone(get_tenant_alias())  # and the alias is released again
+
+    @override_settings(HORILLA_MULTITENANT=True)
+    def test_a_migrate_job_also_seeds_so_existing_tenants_are_covered(self):
+        tenant = self._tenant()
+        order = []
+        with mock.patch(
+            "control.provisioning.ensure_tenant_connection",
+            return_value="tenant_acme",
+        ), mock.patch(
+            "django.core.management.call_command",
+            side_effect=lambda *a, **k: order.append(("migrate", get_tenant_alias())),
+        ), mock.patch(
+            "control.provisioning.seed_reference_data",
+            side_effect=lambda: order.append(("seed", get_tenant_alias())),
+        ):
+            migrate_tenant(tenant)
+        self.assertEqual(
+            order, [("migrate", "tenant_acme"), ("seed", "tenant_acme")]
+        )
+        self.assertIsNone(get_tenant_alias())
+
+    def test_the_reference_data_is_the_indian_id_fields(self):
+        seed_reference_data()
+        self.assertEqual(
+            AdditionalInfoField.objects.count(), len(INDIAN_ID_FIELDS)
+        )
 
     def test_seeding_is_idempotent_so_a_retried_job_adds_nothing(self):
         # What the provisioning step runs, against the test database.

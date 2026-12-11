@@ -7,6 +7,7 @@ from django.utils import timezone
 from control.context import activate_tenant_alias, clear_tenant_alias
 from control.db import ensure_tenant_connection
 from control.models import ProvisionJob, Tenant
+from control.provisioning import seed_reference_data
 
 
 class Command(BaseCommand):
@@ -51,6 +52,8 @@ class Command(BaseCommand):
             alias = ensure_tenant_connection(tenant)
             token = activate_tenant_alias(alias)
             call_command("migrate", database=alias, interactive=False, verbosity=1)
+            # Runs on every deploy, so tenants created before a record was required get it too.
+            seed_reference_data()
         except Exception as exc:
             job.status = ProvisionJob.Status.FAILED
             # The exception text can contain a database URL. Store the type only.

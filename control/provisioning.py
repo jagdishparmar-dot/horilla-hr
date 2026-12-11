@@ -571,8 +571,26 @@ def migrate_tenant(tenant):
     token = activate_tenant_alias(alias)
     try:
         call_command("migrate", database=alias, interactive=False, verbosity=1)
+        # Tenants that existed before a reference record was required get it on their next migrate.
+        seed_reference_data()
     finally:
         clear_tenant_alias(token)
+
+
+def seed_reference_data():
+    """
+    The records every tenant database must hold, created in the tenant that is active right now.
+
+    That is the Indian ID fields on the employee master (Aadhaar, PAN, Voter ID, UAN, PF, ESIC, licence,
+    passport): the HR app requires them on every workspace. Idempotent, so it is safe on every migrate and
+    on a retried job. Add any further required reference data here and it reaches new and existing tenants
+    alike.
+    """
+    from additional_info.management.commands.seed_indian_id_fields import (
+        seed_indian_id_fields,
+    )
+
+    seed_indian_id_fields()
 
 
 def seed_tenant(tenant, payload):
@@ -589,14 +607,10 @@ def seed_tenant(tenant, payload):
     """
     if not getattr(settings, "HORILLA_MULTITENANT", False):
         return None
-    from additional_info.management.commands.seed_indian_id_fields import (
-        seed_indian_id_fields,
-    )
-
     alias = ensure_tenant_connection(tenant)
     token = activate_tenant_alias(alias)
     try:
-        seed_indian_id_fields()
+        seed_reference_data()
     finally:
         clear_tenant_alias(token)
     return None

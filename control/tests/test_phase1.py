@@ -172,16 +172,22 @@ class MigrateTenantsTests(TestCase):
             if kwargs.get("database") == "tenant_beta":
                 raise RuntimeError("password=s3cret-db boom")
 
+        seeded_under = []
         with mock.patch(
             "control.management.commands.migrate_tenants.ensure_tenant_connection",
             side_effect=lambda tenant: f"tenant_{tenant.slug}",
         ) as ensure, mock.patch(
             "control.management.commands.migrate_tenants.call_command",
             side_effect=migrate_side_effect,
+        ), mock.patch(
+            "control.management.commands.migrate_tenants.seed_reference_data",
+            side_effect=lambda: seeded_under.append(get_tenant_alias()),
         ):
             with self.assertRaises(CommandError):
                 call_command("migrate_tenants")
 
+        # Reference data follows a successful migrate, inside that tenant, and only then.
+        self.assertEqual(seeded_under, ["tenant_acme"])
         ensured = {call.args[0].slug for call in ensure.call_args_list}
         self.assertEqual(ensured, {"acme", "beta"})
         self.assertNotIn(suspended.slug, ensured)
@@ -199,9 +205,12 @@ class MigrateTenantsTests(TestCase):
             return_value="tenant_gama",
         ), mock.patch(
             "control.management.commands.migrate_tenants.call_command",
-        ) as migrate:
+        ) as migrate, mock.patch(
+            "control.management.commands.migrate_tenants.seed_reference_data"
+        ) as seed:
             call_command("migrate_tenants", include_suspended=True)
         migrate.assert_called_once()
+        seed.assert_called_once()
         self.assertEqual(
             migrate.call_args.kwargs["database"],
             "tenant_gama",
