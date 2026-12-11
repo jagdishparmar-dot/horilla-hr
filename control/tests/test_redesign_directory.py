@@ -248,7 +248,15 @@ class DirectoryTrialTests(TestCase):
             )
         self.assertEqual(response.status_code, 302)
         create_user.assert_not_called()
-        self.assertIsNone(seed_tenant(Tenant.objects.get(slug="northwind"), {}))
+        # The tenant has no database here; seeding is stood in for, only its return is checked.
+        with mock.patch(
+            "control.provisioning.ensure_tenant_connection",
+            return_value="tenant_northwind",
+        ), mock.patch(
+            "additional_info.management.commands.seed_indian_id_fields."
+            "seed_indian_id_fields"
+        ):
+            self.assertIsNone(seed_tenant(Tenant.objects.get(slug="northwind"), {}))
         tenant = Tenant.objects.get(slug="northwind")
         self.assertEqual(tenant.industry, "Logistics")
         self.assertEqual(tenant.admin_name, "Ada Lovelace")

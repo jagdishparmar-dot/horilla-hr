@@ -576,11 +576,29 @@ def migrate_tenant(tenant):
 
 
 def seed_tenant(tenant, payload):
-    """Leave the tenant database without a login.
+    """Put the reference data every tenant needs into its database.
 
-    The first admin and company are created from the tenant's Initialize
-    Database screen, after the setup password is entered.
+    That is the Indian ID fields on the employee master (Aadhaar, PAN, Voter ID, UAN, PF, ESIC, licence,
+    passport): the HR app requires them on every workspace. Nothing else is seeded, and in particular no
+    login: the first admin and company are created from the tenant's Initialize Database screen, after the
+    setup password is entered.
+
+    Safe to run again, so a retried create job cannot duplicate anything. Without multi-tenant mode there
+    is no tenant database to seed; the single database is seeded with
+    ``manage.py seed_indian_id_fields``.
     """
+    if not getattr(settings, "HORILLA_MULTITENANT", False):
+        return None
+    from additional_info.management.commands.seed_indian_id_fields import (
+        seed_indian_id_fields,
+    )
+
+    alias = ensure_tenant_connection(tenant)
+    token = activate_tenant_alias(alias)
+    try:
+        seed_indian_id_fields()
+    finally:
+        clear_tenant_alias(token)
     return None
 
 
