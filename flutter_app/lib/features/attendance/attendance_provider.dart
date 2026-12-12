@@ -162,20 +162,6 @@ final attendanceMonthDaysProvider =
   });
 });
 
-final attendanceMonthStatsProvider =
-    Provider.autoDispose<AsyncValue<AttendanceMonthStats>>((ref) {
-  return ref.watch(attendanceMonthDaysProvider).whenData(buildMonthStats);
-});
-
-final attendanceTotalWorkedProvider =
-    Provider.autoDispose<AsyncValue<String>>((ref) {
-  final mode = ref.watch(attendanceViewModeProvider);
-  if (mode == AttendanceViewMode.list) {
-    return ref.watch(attendanceWeekDaysProvider).whenData(formatTotalWorked);
-  }
-  return ref.watch(attendanceMonthDaysProvider).whenData(formatTotalWorked);
-});
-
 /// Invalidate cached attendance ranges after punch / refresh.
 void invalidateAttendance(dynamic ref) {
   // Accepts both `Ref` (providers) and `WidgetRef` (widgets).

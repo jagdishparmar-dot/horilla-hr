@@ -397,156 +397,6 @@ class _AuthStyleTab extends StatelessWidget {
 }
 
 /// Period totals — compact MoneyTrack strip + one metric row.
-class _SummaryHero extends StatelessWidget {
-  const _SummaryHero({required this.label, required this.days});
-
-  final String label;
-  final List<AttendanceDay> days;
-
-  @override
-  Widget build(BuildContext context) {
-    final stats = buildMonthStats(days);
-    final total = formatTotalWorked(days);
-
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          decoration: _m3Card(),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: AttendanceType.body(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AttendancePalette.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Total worked',
-                      style: AttendanceType.headline(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AttendancePalette.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                total,
-                style: AttendanceType.headline(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: AttendancePalette.primary,
-                  letterSpacing: -0.4,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _MetricTile(
-                label: 'Present',
-                value: '${stats.presentDays}',
-                accent: AttendancePalette.textGreen,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _MetricTile(
-                label: 'Late',
-                value: '${stats.lateDays}',
-                accent: AttendancePalette.textAmber,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _MetricTile(
-                label: 'OT',
-                value: stats.overtimeLabel,
-                accent: AttendancePalette.textGreen,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _MetricTile(
-                label: 'Absent',
-                value: '${stats.absentDays}',
-                accent: AttendancePalette.textRed,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-      decoration: _m3Card(radius: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AttendanceType.headline(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AttendancePalette.textPrimary,
-              letterSpacing: -0.3,
-              height: 1,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AttendanceType.body(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: AttendancePalette.textMuted,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _ShiftPane extends ConsumerWidget {
   const _ShiftPane({super.key});
 
@@ -815,20 +665,10 @@ class _ListPane extends ConsumerWidget {
               data: (days) => ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                itemCount: days.length + 1,
+                itemCount: days.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
-                  if (index == 0) {
-                    final isThisWeek = weekStart == weekStartOf(DateTime.now());
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: _SummaryHero(
-                        label: isThisWeek ? 'This week' : 'Selected week',
-                        days: days,
-                      ),
-                    );
-                  }
-                  final day = days[index - 1];
+                  final day = days[index];
                   return _AttendanceDayCard(
                     day: day,
                     onTap: () => _openCorrection(context, day),
@@ -902,8 +742,6 @@ class _CalendarPane extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              _SummaryHero(label: monthLabel, days: days),
-              const SizedBox(height: 14),
               _MonthCalendarGrid(
                 month: month,
                 days: days,
