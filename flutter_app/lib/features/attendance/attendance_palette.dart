@@ -140,15 +140,18 @@ class AttendancePalette {
 abstract final class AttendanceType {
   static const family = 'PlusJakartaSans';
 
+  static const monoFamily = 'JetBrainsMono';
+
   static TextStyle headline({
     Color? color,
     double? fontSize,
     FontWeight? fontWeight,
     double? letterSpacing,
     double? height,
+    String? fontFamily,
   }) {
     return TextStyle(
-      fontFamily: family,
+      fontFamily: fontFamily ?? family,
       color: color ?? AttendancePalette.textPrimary,
       fontSize: fontSize ?? 20,
       fontWeight: fontWeight ?? FontWeight.w700,
@@ -169,6 +172,23 @@ abstract final class AttendanceType {
       color: color ?? AttendancePalette.textSecondary,
       fontSize: fontSize ?? 14,
       fontWeight: fontWeight ?? FontWeight.w500,
+      letterSpacing: letterSpacing,
+      height: height,
+    );
+  }
+
+  static TextStyle mono({
+    Color? color,
+    double? fontSize,
+    FontWeight? fontWeight,
+    double? letterSpacing,
+    double? height,
+  }) {
+    return TextStyle(
+      fontFamily: monoFamily,
+      color: color ?? AttendancePalette.textPrimary,
+      fontSize: fontSize ?? 13,
+      fontWeight: fontWeight ?? FontWeight.w700,
       letterSpacing: letterSpacing,
       height: height,
     );

@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/config.dart';
@@ -459,7 +461,23 @@ class _NotifyButton extends ConsumerWidget {
   }
 }
 
-/// MoneyTrack wallet-actions style quick links.
+enum _QuickTone { brand, warning, info, success }
+
+class _QuickActionItem {
+  const _QuickActionItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.tone = _QuickTone.brand,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final _QuickTone tone;
+}
+
+/// Horilla-style tinted icon tiles for home shortcuts.
 class _QuickActions extends ConsumerWidget {
   const _QuickActions({required this.home});
 
@@ -469,116 +487,122 @@ class _QuickActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     void go(int i) => goShellTab(context, i);
     final unread = home.unreadNotifications;
+    final alertsLabel = unread > 0
+        ? 'Alerts (${unread > 9 ? '9+' : unread})'
+        : 'Alerts';
+
+    final actions = [
+      _QuickActionItem(
+        icon: Icons.schedule_outlined,
+        label: 'Attendance',
+        tone: _QuickTone.warning,
+        onTap: () => go(1),
+      ),
+      _QuickActionItem(
+        icon: Icons.note_add_outlined,
+        label: 'Requests',
+        tone: _QuickTone.brand,
+        onTap: () => go(2),
+      ),
+      _QuickActionItem(
+        icon: Icons.notifications_none_outlined,
+        label: alertsLabel,
+        tone: _QuickTone.info,
+        onTap: () => go(3),
+      ),
+      _QuickActionItem(
+        icon: Icons.person_outline_rounded,
+        label: 'Profile',
+        tone: _QuickTone.success,
+        onTap: () => go(4),
+      ),
+    ];
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: _WalletAction(
-                label: 'ATTENDANCE',
-                icon: Icons.calendar_month_rounded,
-                primary: true,
-                onTap: () => go(1),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _WalletAction(
-                label: 'REQUESTS',
-                icon: Icons.note_add_outlined,
-                primary: false,
-                onTap: () => go(2),
-              ),
-            ),
-          ],
+        Text(
+          'Quick actions',
+          style: HomeType.headline(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+            color: homeBlack,
+          ),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _WalletAction(
-                label: unread > 0 ? 'ALERTS (${unread > 9 ? '9+' : unread})' : 'ALERTS',
-                icon: Icons.notifications_none_rounded,
-                primary: false,
-                onTap: () => go(3),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _WalletAction(
-                label: 'PROFILE',
-                icon: Icons.person_outline_rounded,
-                primary: false,
-                onTap: () => go(4),
-              ),
-            ),
-          ],
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth < 344 ? 2 : 4;
+            const gap = 8.0;
+            final width =
+                (constraints.maxWidth - gap * (columns - 1)) / columns;
+            return Wrap(
+              spacing: gap,
+              runSpacing: 14,
+              children: [
+                for (final action in actions)
+                  SizedBox(
+                    width: width,
+                    child: _QuickActionTile(action: action),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     );
   }
 }
 
-class _WalletAction extends StatelessWidget {
-  const _WalletAction({
-    required this.label,
-    required this.icon,
-    required this.primary,
-    required this.onTap,
-  });
+class _QuickActionTile extends StatelessWidget {
+  const _QuickActionTile({required this.action});
 
-  final String label;
-  final IconData icon;
-  final bool primary;
-  final VoidCallback onTap;
+  final _QuickActionItem action;
+
+  (Color, Color) get _toneColors => switch (action.tone) {
+    _QuickTone.brand => (homePrimarySoft, homePrimary),
+    _QuickTone.warning => (homeAmberSoft, homeAmber),
+    _QuickTone.info => (const Color(0xFFE6EEF5), const Color(0xFF2A5E8C)),
+    _QuickTone.success => (homeGreenSoft, homeGreenDeep),
+  };
 
   @override
   Widget build(BuildContext context) {
+    final (background, ink) = _toneColors;
     return Semantics(
       button: true,
-      label: label,
+      label: action.label,
+      excludeSemantics: true,
       child: InkWell(
-        onTap: onTap,
+        onTap: action.onTap,
         splashFactory: NoSplash.splashFactory,
-        borderRadius: BorderRadius.circular(100),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 48,
-          decoration: BoxDecoration(
-            color: primary ? homePrimary : Colors.transparent,
-            borderRadius: BorderRadius.circular(100),
-            border: primary
-                ? null
-                : Border.all(
-                    color: homePrimary.withValues(alpha: 0.4),
-                    width: 1.5,
-                  ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: primary ? homeOnPrimary : homePrimary,
+        borderRadius: BorderRadius.circular(16),
+        child: Column(
+          children: [
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: HomeType.bodyFamily,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: primary ? homeOnPrimary : homePrimary,
-                  ),
-                ),
+              child: Icon(action.icon, size: 24, color: ink),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              action.label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: HomeType.body(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+                color: homeBlack,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -586,82 +610,11 @@ class _WalletAction extends StatelessWidget {
 }
 
 
-/// MoneyTrack wallet-style primary punch CTA.
-class _PunchCta extends StatelessWidget {
-  const _PunchCta({
-    required this.isClockedIn,
-    required this.busy,
-    required this.onPressed,
-  });
-
-  final bool isClockedIn;
-  final bool busy;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = isClockedIn ? 'CHECK OUT' : 'CHECK IN';
-    final fill = isClockedIn ? homeRed : homePrimary;
-    return Semantics(
-      button: true,
-      enabled: onPressed != null,
-      label: busy ? '$label, please wait' : label,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(100),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          height: 52,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: onPressed == null ? fill.withValues(alpha: 0.55) : fill,
-            borderRadius: BorderRadius.circular(100),
-            boxShadow: [
-              BoxShadow(
-                color: fill.withValues(alpha: 0.28),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (busy)
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    color: homeOnPrimary,
-                  ),
-                )
-              else ...[
-                Icon(
-                  isClockedIn
-                      ? Icons.logout_rounded
-                      : Icons.login_rounded,
-                  color: homeOnPrimary,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: HomeType.headline(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: homeOnPrimary,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+/// Dark punch hero tokens (Horilla layout, ClockMe blue accents).
+const Color _punchInk = Color(0xFF1C1C1C);
+const Color _punchOnDark2 = Color(0xFFB5B5B3);
+const Color _punchOnDarkTile = Color(0x12FFFFFF);
+const Color _punchOnDarkLine = Color(0x24FFFFFF);
 
 class _AttendanceCard extends ConsumerStatefulWidget {
   const _AttendanceCard({required this.home});
@@ -723,27 +676,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
     final h = d.inHours.toString().padLeft(2, '0');
     final m = (d.inMinutes % 60).toString().padLeft(2, '0');
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return '$h : $m : $s';
-  }
-
-  String _shiftLabel(MobileHome home) {
-    final days = home.workSchedule?.days ?? const <HomeScheduleDay>[];
-    for (final day in days) {
-      if (day.isToday) {
-        if (!day.hasSchedule) return 'Day off';
-        final name = day.shiftName.trim();
-        return name.isEmpty ? day.timingLabel : '$name · ${day.timingLabel}';
-      }
-    }
-    final name = home.workSchedule?.shiftName.trim();
-    if (name != null && name.isNotEmpty) return name;
-    return 'No shift today';
-  }
-
-  String _shortClock(String raw) {
-    final parts = raw.split(':');
-    if (parts.length < 2) return raw;
-    return '${parts[0].padLeft(2, '0')}:${parts[1].padLeft(2, '0')}';
+    return '$h:$m:$s';
   }
 
   String _compactDuration(Duration duration) {
@@ -762,17 +695,6 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
       if (day.isToday) return day;
     }
     return null;
-  }
-
-  String _shiftTime(MobileHome home) {
-    final today = _todayShift(home);
-    if (today != null &&
-        today.hasSchedule &&
-        today.startTime != null &&
-        today.endTime != null) {
-      return '${today.startTime} – ${today.endTime}';
-    }
-    return _shiftLabel(home);
   }
 
   Duration? _shiftGoal(MobileHome home) {
@@ -797,7 +719,6 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
   }
 
   Future<void> _onPunch() async {
-    // Opens the mobile-style confirm screen (location → face → hold/tap).
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         fullscreenDialog: true,
@@ -809,307 +730,203 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
   @override
   Widget build(BuildContext context) {
     final home = widget.home;
-    final onSite = home.isClockedIn;
-    final location = (home.geofenceName ?? '').trim();
+    final clockedIn = home.isClockedIn;
+    final checkedInToday = home.clockInTime != null;
     final goal = _shiftGoal(home);
-    final progress = goal == null || goal.inSeconds <= 0
-        ? null
-        : (_live.inSeconds / goal.inSeconds).clamp(0.0, 1.0);
-    final remaining = goal == null ? null : goal - _live;
+    const fallbackShift = Duration(hours: 8);
+    final shift = goal ?? fallbackShift;
+    final shiftKnown = goal != null;
+    final pct = (_live.inSeconds / shift.inSeconds).clamp(0.0, 1.0);
+    final left = shift - _live;
     final overtime = _parseHms(home.overtime);
+    final dateLabel = DateFormat('EEE, MMM d').format(DateTime.now());
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: homeSurface(radius: 20, lift: 1.15),
-      child: Column(
-        children: [
-          Row(
+    final String stateLabel;
+    final String sub;
+    if (clockedIn) {
+      stateLabel = 'Worked today';
+      sub = left.inSeconds > 0
+          ? '${_compactDuration(left)} left in your '
+                '${shiftKnown ? 'shift' : '8h day'}'
+          : '+${_compactDuration(-left)} overtime';
+    } else if (checkedInToday) {
+      stateLabel = 'Checked out';
+      sub = 'Tap check in to resume';
+    } else {
+      stateLabel = 'Not checked in yet';
+      sub = 'Check in when you start work';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: _punchInk,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x8C1C1C1C),
+                offset: Offset(0, 18),
+                blurRadius: 40,
+                spreadRadius: -18,
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
+              SizedBox(
+                width: double.infinity,
                 child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
+                    Text(
+                      dateLabel.toUpperCase(),
+                      style: HomeType.mono(
+                        fontSize: 11,
+                        letterSpacing: 1,
+                        color: _punchOnDark2,
                       ),
-                      decoration: BoxDecoration(
-                        color: onSite ? homeGreenSoft : homeMutedFill,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    ),
+                    if (home.geofenceEnabled) const _GeofencePill(),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      container: true,
+                      label: '$stateLabel ${_fmt(_live)}',
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: onSite ? homeGreen : homeSecondary,
-                              shape: BoxShape.circle,
+                          Text(
+                            stateLabel,
+                            style: HomeType.body(
+                              fontSize: 12,
+                              color: _punchOnDark2,
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Flexible(
+                          const SizedBox(height: 6),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
                             child: Text(
-                              onSite ? 'Clocked in' : 'Clocked out',
+                              _fmt(_live),
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: HomeType.body(
-                                color: onSite ? homeGreenDeep : homeSecondary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
+                              style: HomeType.mono(
+                                fontSize: 34,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -1.5,
+                                height: 1.1,
+                                color: homeWhite,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            sub,
+                            style: HomeType.body(
+                              fontSize: 12,
+                              color: _punchOnDark2,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    if (location.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: homeMutedFill,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedLocation01,
-                              size: 12,
-                              color: onSite ? homeGreen : homeGrey,
-                            ),
-                            const SizedBox(width: 4),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 120),
-                              child: Text(
-                                location,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: HomeType.body(
-                                  color: homeGrey,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
+                  ),
+                  const SizedBox(width: 14),
+                  _PunchRingButton(
+                    progress: pct,
+                    clockedIn: clockedIn,
+                    caption:
+                        '${(pct * 100).round()}% of ${shiftKnown ? 'shift' : '8h'}',
+                    onTap: _onPunch,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _PunchHeroTile(
+                      label: 'First in',
+                      value: home.clockInTime ?? '—',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _PunchHeroTile(
+                      label: 'Break',
+                      value: _compactDuration(_parseHms(home.breakTime)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _PunchHeroTile(
+                      label: 'Overtime',
+                      value: overtime == Duration.zero
+                          ? '0m'
+                          : _compactDuration(overtime),
+                      valueColor: homeGreen,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (home.punches.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Text(
+                "Today's punches",
+                style: HomeType.headline(
+                  color: homeBlack,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(width: 6),
+              const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: homePrimarySoft,
                   borderRadius: BorderRadius.circular(99),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    HugeIcon(
-                      icon: HugeIcons.strokeRoundedClock01,
-                      color: homeOnPrimaryContainer,
-                      size: 12,
-                    ),
-                    const SizedBox(width: 4),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 120),
-                      child: Text(
-                        _shiftTime(home),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: HomeType.body(
-                          color: homeOnPrimaryContainer,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          // MoneyTrack BalanceHero-style worked timer.
-          Text(
-            'WORKED TODAY',
-            textAlign: TextAlign.center,
-            style: HomeType.body(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 2.0,
-              color: homeGrey,
-            ),
-          ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              _fmt(_live),
-              textAlign: TextAlign.center,
-              style: HomeType.mono(
-                fontSize: 40,
-                fontWeight: FontWeight.w700,
-                color: homeBlack,
-                letterSpacing: -1.0,
-                height: 1.05,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          if (progress != null && goal != null) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    'Shift goal ${_compactDuration(goal)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: HomeType.body(
-                      color: homeGrey,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${(progress * 100).round()}%',
+                child: Text(
+                  '${home.punches.length} '
+                  '${home.punches.length == 1 ? 'Punch' : 'Punches'}',
                   style: HomeType.body(
                     color: homePrimary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 6,
-                backgroundColor: homeMutedFill,
-                valueColor: const AlwaysStoppedAnimation(homePrimary),
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          _PunchCta(
-            isClockedIn: home.isClockedIn,
-            busy: false,
-            onPressed: _onPunch,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _MetricCell(
-                  icon: HugeIcons.strokeRoundedLogin01,
-                  label: 'In',
-                  value: home.clockInTime ?? '--:--',
-                  color: homePrimary,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _MetricCell(
-                  icon: HugeIcons.strokeRoundedCoffee01,
-                  label: 'Break',
-                  value: _compactDuration(_parseHms(home.breakTime)),
-                  color: homeAmber,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: remaining != null
-                    ? _MetricCell(
-                        icon: HugeIcons.strokeRoundedTimer02,
-                        label: 'Left',
-                        value: _compactDuration(remaining),
-                        color: homePrimary,
-                      )
-                    : _MetricCell(
-                        icon: HugeIcons.strokeRoundedLogout01,
-                        label: home.isClockedIn && home.clockOutTime != null
-                            ? 'Last out'
-                            : 'Out',
-                        value: home.clockOutTime ?? '--:--',
-                        color: homePrimary,
-                      ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _MetricCell(
-                  icon: HugeIcons.strokeRoundedAnalyticsUp,
-                  label: 'OT',
-                  value: overtime == Duration.zero
-                      ? '0m'
-                      : '+${_shortClock(home.overtime)}',
-                  color: homeGreenDeep,
-                ),
-              ),
-            ],
-          ),
-          if (home.punches.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Text(
-                  "Today's punches",
-                  style: HomeType.headline(
-                    color: homeBlack,
-                    fontSize: 13,
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: homePrimarySoft,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    '${home.punches.length} '
-                    '${home.punches.length == 1 ? 'Punch' : 'Punches'}',
-                    style: HomeType.body(
-                      color: homePrimary,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            for (final punch in home.punches) _PunchLine(punch: punch),
-          ],
-          if (home.geofenceEnabled) ...[
-            const SizedBox(height: 10),
-            const FenceStatusLine(align: TextAlign.left),
-          ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final punch in home.punches) _PunchLine(punch: punch),
         ],
-      ),
+        if (home.geofenceEnabled) ...[
+          const SizedBox(height: 10),
+          const FenceStatusLine(align: TextAlign.left),
+        ],
+      ],
     );
   }
 }
@@ -1179,58 +996,206 @@ class _PunchLine extends StatelessWidget {
 }
 
 
-class _MetricCell extends StatelessWidget {
-  const _MetricCell({
+/// 112pt circle: progress ring around a 96pt Check in / Check out button.
+class _PunchRingButton extends StatelessWidget {
+  const _PunchRingButton({
+    required this.progress,
+    required this.clockedIn,
+    required this.caption,
+    this.onTap,
+  });
+
+  final double progress;
+  final bool clockedIn;
+  final String caption;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = clockedIn ? 'Check out' : 'Check in';
+    final fill = clockedIn ? homeWhite : homePrimary;
+    final ink = clockedIn ? _punchInk : homeWhite;
+
+    return Semantics(
+      button: true,
+      label: '$label, $caption',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 112,
+            height: 112,
+            child: CustomPaint(
+              painter: _PunchRingPainter(
+                progress: progress,
+                color: clockedIn ? homePrimary : homeGreen,
+              ),
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.power_settings_new, size: 20, color: ink),
+                      const SizedBox(height: 3),
+                      MediaQuery.withNoTextScaling(
+                        child: Column(
+                          children: [
+                            Text(
+                              label,
+                              style: HomeType.headline(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                height: 1.2,
+                                color: ink,
+                              ),
+                            ),
+                            Text(
+                              caption,
+                              style: HomeType.mono(
+                                fontSize: 9.5,
+                                color: ink.withValues(alpha: 0.65),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PunchRingPainter extends CustomPainter {
+  const _PunchRingPainter({required this.progress, required this.color});
+
+  final double progress;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const band = 8.0;
+    final rect = Offset.zero & size;
+    final arc = rect.deflate(band / 2);
+    final track = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = band
+      ..color = _punchOnDarkLine;
+    canvas.drawArc(arc, 0, math.pi * 2, false, track);
+    if (progress <= 0) return;
+    final fill = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = band
+      ..color = color;
+    canvas.drawArc(arc, -math.pi / 2, math.pi * 2 * progress, false, fill);
+  }
+
+  @override
+  bool shouldRepaint(_PunchRingPainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+class _PunchHeroTile extends StatelessWidget {
+  const _PunchHeroTile({
     required this.label,
     required this.value,
-    required this.icon,
-    required this.color,
+    this.valueColor = homeWhite,
   });
 
   final String label;
   final String value;
-  final List<List<dynamic>> icon;
-  final Color color;
+  final Color valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$label $value',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+        decoration: BoxDecoration(
+          color: _punchOnDarkTile,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label.toUpperCase(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: HomeType.mono(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+                color: _punchOnDark2,
+              ),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: HomeType.mono(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GeofencePill extends StatelessWidget {
+  const _GeofencePill();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0x0A000000),
-        borderRadius: BorderRadius.circular(10),
+        color: const Color(0x1AFFFFFF),
+        borderRadius: BorderRadius.circular(99),
       ),
-      child: Column(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              HugeIcon(icon: icon, color: color, size: 13),
-              const SizedBox(width: 3),
-              Flexible(
-                child: Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-            ],
+          Container(
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: homeGreen,
+              shape: BoxShape.circle,
+            ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: HomeType.headline(
-              color: homeBlack,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              'Geo-fenced site',
+              style: HomeType.body(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: homeWhite,
+              ),
             ),
           ),
         ],

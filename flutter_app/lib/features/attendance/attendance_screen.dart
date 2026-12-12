@@ -435,51 +435,41 @@ class _ShiftPane extends ConsumerWidget {
                 message: userFacingError(e),
                 onRetry: () => invalidateAttendance(ref),
               ),
-              data: (days) => ListView.separated(
+              data: (days) => ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                itemCount: days.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) =>
-                    _ShiftDayCard(day: days[index]),
+                children: [
+                  Text(
+                    'This week',
+                    style: AttendanceType.headline(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AttendancePalette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (days.isEmpty)
+                    const _EmptyActivityCard(
+                      message: 'No shift days for this week.',
+                    )
+                  else
+                    _ActivityLogCard(
+                      children: [
+                        for (var i = 0; i < days.length; i++) ...[
+                          if (i > 0)
+                            const Divider(
+                              height: 1,
+                              color: AttendancePalette.track,
+                            ),
+                          _ShiftActivityRow(day: days[i]),
+                        ],
+                      ],
+                    ),
+                ],
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _DateTile extends StatelessWidget {
-  const _DateTile({required this.day});
-
-  final AttendanceDay day;
-
-  @override
-  Widget build(BuildContext context) {
-    final today = day.isToday;
-    final dayNum = DateFormat('d').format(day.date);
-    final accent = _accentOf(day.status);
-
-    return Container(
-      width: 44,
-      height: 44,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: today
-            ? AttendancePalette.primary
-            : accent.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
-      ),
-      child: Text(
-        dayNum,
-        style: AttendanceType.headline(
-          fontWeight: FontWeight.w700,
-          fontSize: 15,
-          color: today ? Colors.white : accent,
-          height: 1,
-        ),
       ),
     );
   }
@@ -513,100 +503,223 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
-class _ShiftDayCard extends StatelessWidget {
-  const _ShiftDayCard({required this.day});
+class _ActivityLogCard extends StatelessWidget {
+  const _ActivityLogCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: _m3Card(radius: 22, lift: 0.8),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: children),
+    );
+  }
+}
+
+class _EmptyActivityCard extends StatelessWidget {
+  const _EmptyActivityCard({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+      decoration: _m3Card(radius: 22, lift: 0.8),
+      child: Text(
+        message,
+        style: AttendanceType.body(
+          fontSize: 13,
+          color: AttendancePalette.textMuted,
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivityDateColumn extends StatelessWidget {
+  const _ActivityDateColumn({required this.day});
 
   final AttendanceDay day;
 
   @override
   Widget build(BuildContext context) {
-    final accent = _accentOf(day.status);
-    final off = day.isDayOff;
-    final worked = day.workedLabel;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
-      decoration: BoxDecoration(
-        color: AttendancePalette.shiftSurface(day.status),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: day.isToday
-              ? AttendancePalette.primary.withValues(alpha: 0.55)
-              : AttendancePalette.shiftBorder(day.status),
-          width: day.isToday ? 1.4 : 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: 44,
+        maxWidth: MediaQuery.textScalerOf(context).scale(44).clamp(44, 96),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            DateFormat('d').format(day.date),
+            style: AttendanceType.headline(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: day.isToday
+                  ? AttendancePalette.primary
+                  : AttendancePalette.textPrimary,
+            ),
+          ),
+          Text(
+            DateFormat('EEE').format(day.date),
+            style: AttendanceType.body(
+              fontSize: 10.5,
+              color: AttendancePalette.textSecondary,
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ActivityRowShell extends StatelessWidget {
+  const _ActivityRowShell({
+    required this.day,
+    required this.primary,
+    required this.trailing,
+    this.secondary,
+    this.onTap,
+  });
+
+  final AttendanceDay day;
+  final String primary;
+  final String? secondary;
+  final String trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Row(
         children: [
-          _DateTile(day: day),
-          const SizedBox(width: 12),
+          _ActivityDateColumn(day: day),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  off ? day.statusLine : day.displayShiftName,
+                  primary,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
+                  style: AttendanceType.mono(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                     color: AttendancePalette.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    HugeIcon(
-                      icon: HugeIcons.strokeRoundedClock01,
-                      size: 13,
+                if (secondary != null && secondary!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    secondary!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AttendanceType.body(
+                      fontSize: 11.5,
                       color: AttendancePalette.textMuted,
                     ),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        off ? 'Day off' : day.shiftTimingLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12.5,
-                          color: AttendancePalette.textMuted,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (!off) _StatusPill(day: day),
-              if (worked != null && day.hasPunch) ...[
-                const SizedBox(height: 6),
-                Text(
-                  worked,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12.5,
-                    color: accent,
-                  ),
-                ),
-              ],
-            ],
+          Text(
+            trailing,
+            style: AttendanceType.mono(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: _accentOf(day.status),
+            ),
           ),
         ],
       ),
+    );
+
+    if (onTap == null) return row;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(onTap: onTap, child: row),
+    );
+  }
+}
+
+class _ShiftActivityRow extends StatelessWidget {
+  const _ShiftActivityRow({required this.day});
+
+  final AttendanceDay day;
+
+  @override
+  Widget build(BuildContext context) {
+    final off = day.isDayOff;
+    final worked = day.workedLabel;
+    return _ActivityRowShell(
+      day: day,
+      primary: off ? (day.statusLine.isEmpty ? 'Day off' : day.statusLine) : day.displayShiftName,
+      secondary: off ? 'Day off' : day.shiftTimingLabel,
+      trailing: (worked != null && day.hasPunch) ? worked : (off ? '—' : day.statusLine),
+    );
+  }
+}
+
+class _SummaryActivityRow extends StatelessWidget {
+  const _SummaryActivityRow({required this.day, this.onTap});
+
+  final AttendanceDay day;
+  final VoidCallback? onTap;
+
+  String get _emptyLabel => switch (day.status) {
+    AttendanceStatus.absent => 'No punches recorded',
+    AttendanceStatus.weekend => 'Day off',
+    AttendanceStatus.holiday => 'Holiday',
+    AttendanceStatus.leave => day.leaveName ?? 'On leave',
+    AttendanceStatus.missingOut => 'Missing clock-out',
+    AttendanceStatus.shortHours => 'Short of minimum hours',
+    _ => day.statusDetail ?? day.statusLine,
+  };
+
+  static String _hhmm(String value) {
+    final parts = value.split(':');
+    return parts.length >= 2 ? '${parts[0]}:${parts[1]}' : value;
+  }
+
+  String get _range {
+    if (!day.hasPunch) return '—';
+    final inLabel = _hhmm(
+      formatPunchClock(day.clockIn, day.clockInDate, day.date),
+    );
+    final outLabel = day.clockOut == null
+        ? 'in progress'
+        : _hhmm(formatPunchClock(day.clockOut, day.clockOutDate, day.date));
+    return '$inLabel — $outLabel';
+  }
+
+  String? get _secondary {
+    final shift = day.shiftName?.trim();
+    if (shift != null && shift.isNotEmpty) return shift;
+    if (!day.hasPunch) {
+      final empty = _emptyLabel;
+      return empty.isEmpty ? null : empty;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _ActivityRowShell(
+      day: day,
+      primary: day.hasPunch ? _range : (_emptyLabel.isEmpty ? '—' : _emptyLabel),
+      secondary: day.hasPunch ? _secondary : null,
+      trailing: day.workedLabel ?? (day.statusLine.isNotEmpty ? day.statusLine : '—'),
+      onTap: onTap,
     );
   }
 }
@@ -662,18 +775,50 @@ class _ListPane extends ConsumerWidget {
                 message: userFacingError(e),
                 onRetry: () => invalidateAttendance(ref),
               ),
-              data: (days) => ListView.separated(
+              data: (days) => ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                itemCount: days.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, index) {
-                  final day = days[index];
-                  return _AttendanceDayCard(
-                    day: day,
-                    onTap: () => _openCorrection(context, day),
-                  );
-                },
+                children: [
+                  Text(
+                    'Activity log',
+                    style: AttendanceType.headline(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AttendancePalette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (days.isEmpty)
+                    const _EmptyActivityCard(
+                      message:
+                          'Your attendance will appear here once you check in.',
+                    )
+                  else ...[
+                    _ActivityLogCard(
+                      children: [
+                        for (var i = 0; i < days.length; i++) ...[
+                          if (i > 0)
+                            const Divider(
+                              height: 1,
+                              color: AttendancePalette.track,
+                            ),
+                          _SummaryActivityRow(
+                            day: days[i],
+                            onTap: () => _openCorrection(context, days[i]),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Tap a day to request a correction.',
+                      style: AttendanceType.body(
+                        fontSize: 11.5,
+                        color: AttendancePalette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -900,133 +1045,6 @@ class _PeriodNav extends StatelessWidget {
 Future<void> _refreshAttendance(WidgetRef ref) async {
   invalidateAttendance(ref);
   ref.invalidate(mobileHomeProvider);
-}
-
-class _AttendanceDayCard extends StatelessWidget {
-  const _AttendanceDayCard({required this.day, this.onTap});
-
-  final AttendanceDay day;
-  final VoidCallback? onTap;
-
-  String get _emptyLabel => switch (day.status) {
-    AttendanceStatus.absent => 'No punches recorded',
-    AttendanceStatus.weekend => 'Day off',
-    AttendanceStatus.holiday => 'Holiday',
-    AttendanceStatus.leave => day.leaveName ?? 'On leave',
-    AttendanceStatus.missingOut => 'Missing clock-out',
-    AttendanceStatus.shortHours => 'Short of minimum hours',
-    _ => day.statusDetail ?? '',
-  };
-
-  String get _title => DateFormat('EEE, MMM d').format(day.date);
-
-  String get _subtitle {
-    if (!day.hasPunch) return _emptyLabel;
-    final inLabel = formatPunchClock(day.clockIn, day.clockInDate, day.date);
-    final outLabel = day.clockOut == null
-        ? 'now'
-        : formatPunchClock(day.clockOut, day.clockOutDate, day.date);
-    final bits = <String>['$inLabel → $outLabel'];
-    if (day.overtimeLabel != null) bits.add('+${day.overtimeLabel}');
-    if (day.overtimePending) bits.add('OT pending');
-    if (day.hoursPending != null) bits.add('Short ${day.hoursPending}');
-    if (day.isEarlyOut) bits.add('Early out');
-    if (day.isRequestPending) bits.add('Pending');
-    return bits.join(' · ');
-  }
-
-  String get _trailingPrimary {
-    if (day.workedLabel != null) return day.workedLabel!;
-    if (day.statusLine.isNotEmpty) return day.statusLine;
-    return '—';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = _accentOf(day.status);
-
-    // MoneyTrack TransactionItem-style row.
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AttendancePalette.cardRadius),
-        child: Container(
-          decoration: _m3Card(
-            borderColor: day.isToday
-                ? AttendancePalette.primary
-                : Colors.transparent,
-            borderWidth: day.isToday ? 1.5 : 0,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            child: Row(
-              children: [
-                _DateTile(day: day),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AttendanceType.headline(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: AttendancePalette.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AttendanceType.body(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: AttendancePalette.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      _trailingPrimary,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AttendanceType.headline(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: accent,
-                      ),
-                    ),
-                    if (day.statusLine.isNotEmpty &&
-                        day.workedLabel != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        day.statusLine,
-                        style: AttendanceType.body(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: AttendancePalette.textMuted,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _MonthCalendarGrid extends StatelessWidget {
