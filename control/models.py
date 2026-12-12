@@ -19,11 +19,16 @@ class Operator(models.Model):
     password = models.CharField(max_length=128)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=True)
+    # Non-staff support operators can view tenants and run soft ops.
+    is_support = models.BooleanField(default=False)
     # Bumped when the password changes so other sessions stop matching.
     session_version = models.PositiveIntegerField(default=0)
 
     class Meta:
         verbose_name = "operator"
+
+    def can_access_control(self) -> bool:
+        return self.is_active and (self.is_staff or self.is_support)
 
     def set_password(self, raw_password: str) -> None:
         self.password = make_password(raw_password)
@@ -33,6 +38,34 @@ class Operator(models.Model):
 
     def __str__(self) -> str:
         return self.email
+
+
+class OperatorNotice(models.Model):
+    """Dedup log for operator email alerts (one send per event/tenant/day)."""
+
+    event = models.CharField(max_length=64)
+    tenant = models.ForeignKey(
+        "Tenant",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="notices",
+    )
+    day = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "operator notice"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["event", "tenant", "day"],
+                name="control_operator_notice_day",
+                nulls_distinct=False,
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.event} {self.day}"
 
 
 class ProvisionerHeartbeat(models.Model):
@@ -203,11 +236,18 @@ class Tenant(models.Model):
     industry = models.CharField(max_length=120, blank=True)
     admin_name = models.CharField(max_length=200, blank=True)
     admin_email = models.EmailField(blank=True)
+    internal_notes = models.TextField(blank=True)
+    sales_owner = models.CharField(max_length=200, blank=True)
+    # Comma-separated, normalized lowercase tags (e.g. vip,churn-risk).
+    tags = models.CharField(max_length=255, blank=True)
     trial_ends_at = models.DateTimeField(null=True, blank=True)
     suspension_reason = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     activated_at = models.DateTimeField(null=True, blank=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
+
+    def tag_list(self) -> list[str]:
+        return [part for part in (self.tags or "").split(",") if part]
 
     class Meta:
         verbose_name = "tenant"
@@ -369,6 +409,61 @@ class Domain(models.Model):
         return self.host
 
 
+class PlatformEmailConfig(models.Model):
+    """Singleton SMTP template operators push into tenant databases.
+
+    The password is Fernet-encrypted with TENANT_DB_FERNET_KEY. Never put it on
+    ``__str__``, audit detail, or a ProvisionJob payload.
+    """
+
+    host = models.CharField(max_length=256, blank=True)
+    port = models.PositiveIntegerField(null=True, blank=True)
+    from_email = models.EmailField(blank=True)
+    username = models.CharField(max_length=256, blank=True)
+    display_name = models.CharField(max_length=256, blank=True)
+    password_encrypted = models.TextField(blank=True)
+    use_tls = models.BooleanField(default=True)
+    use_ssl = models.BooleanField(default=False)
+    timeout = models.PositiveSmallIntegerField(null=True, blank=True)
+    enabled = models.BooleanField(
+        default=False,
+        help_text="When on, Seed email may push this template into tenants.",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "platform email config"
+
+    def set_password(self, plain: str) -> None:
+        if plain:
+            self.password_encrypted = encrypt_tenant_password(plain)
+        else:
+            self.password_encrypted = ""
+
+    def password(self) -> str:
+        if not self.password_encrypted:
+            return ""
+        return decrypt_tenant_password(self.password_encrypted)
+
+    def is_ready(self) -> bool:
+        return bool(
+            self.enabled
+            and self.host
+            and self.port
+            and self.from_email
+            and self.username
+            and self.password_encrypted
+        )
+
+    def __str__(self) -> str:
+        return self.host or "platform email"
+
+    @classmethod
+    def load(cls) -> "PlatformEmailConfig":
+        row, _ = cls.objects.get_or_create(pk=1)
+        return row
+
+
 class ProvisionJob(models.Model):
     class Kind(models.TextChoices):
         CREATE = "create", "Create"
@@ -379,6 +474,7 @@ class ProvisionJob(models.Model):
         RESUME = "resume", "Resume"
         DELETE = "delete", "Delete"
         PURGE = "purge", "Remove"
+        SEED_EMAIL = "seed_email", "Seed email"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "Queued"
@@ -423,6 +519,7 @@ class OperatorAudit(models.Model):
         BACKUP = "backup", "Backup"
         RESTORE = "restore", "Restore"
         MIGRATE = "migrate", "Migrate"
+        SEED_EMAIL = "seed_email", "Seed email"
         DELETE = "delete", "Delete"
         OPERATOR_CREATE = "operator_create", "Operator create"
         OPERATOR_DEACTIVATE = "operator_deactivate", "Operator deactivate"
@@ -431,6 +528,7 @@ class OperatorAudit(models.Model):
         OPERATOR_LOGIN_FAILED = "operator_login_failed", "Operator login failed"
         OPERATOR_PASSWORD_CHANGE = "operator_password_change", "Operator password change"
         QUOTA_UPDATE = "quota_update", "Quota update"
+        NOTES_UPDATE = "notes_update", "Notes update"
         MODULE_UPDATE = "module_update", "Module update"
         TRIAL_CONVERT = "trial_convert", "Trial convert"
         INVOICE_ISSUE = "invoice_issue", "Invoice issue"
@@ -438,6 +536,7 @@ class OperatorAudit(models.Model):
         INVOICE_PAID = "invoice_paid", "Invoice paid"
         INVOICE_PAST_DUE = "invoice_past_due", "Invoice past due"
         CATALOG_UPDATE = "catalog_update", "Catalog update"
+        PLATFORM_EMAIL_UPDATE = "platform_email_update", "Platform email update"
         SETUP_PASSWORD_RESET = "setup_password_reset", "Setup password reset"
         REQUEST_UPDATE = "request_update", "Request update"
 

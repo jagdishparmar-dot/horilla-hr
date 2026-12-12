@@ -29,6 +29,9 @@ def tenant_health(tenant, now=None) -> list[HealthLine]:
         _backup_line(tenant, moment),
         _migrate_line(tenant),
         _storage_line(tenant),
+        _jobs_line(tenant, moment),
+        _mail_line(tenant),
+        _provisioner_line(),
     ]
 
 
@@ -132,3 +135,67 @@ def _storage_line(tenant) -> HealthLine:
     if limit and used * 100 >= limit * STORAGE_DEGRADED_PERCENT:
         return _line("storage", "degraded", "Snapshot is at least 85% of the storage limit.")
     return _line("storage", "healthy", "Snapshot is under 85% of the storage limit.")
+
+
+def _jobs_line(tenant, now) -> HealthLine:
+    open_jobs = tenant.jobs.filter(
+        status__in=(ProvisionJob.Status.QUEUED, ProvisionJob.Status.RUNNING)
+    ).count()
+    failed_recent = tenant.jobs.filter(
+        status=ProvisionJob.Status.FAILED,
+        finished_at__gte=now - timedelta(days=7),
+    ).count()
+    if failed_recent:
+        return _line(
+            "jobs",
+            "failed",
+            f"{failed_recent} failed in the last 7 days"
+            + (f"; {open_jobs} still open." if open_jobs else "."),
+        )
+    if open_jobs:
+        return _line("jobs", "degraded", f"{open_jobs} job(s) queued or running.")
+    return _line("jobs", "healthy", "No open or recent failed jobs.")
+
+
+def _mail_line(tenant) -> HealthLine:
+    """Whether platform-managed mail is present in the tenant database."""
+    if tenant.status in (
+        Tenant.Status.DELETED,
+        Tenant.Status.DELETING,
+        Tenant.Status.PROVISIONING,
+        Tenant.Status.FAILED,
+    ):
+        return _line("mail", "degraded", "Tenant is not ready to check mail config.")
+    try:
+        managed = _platform_mail_managed(tenant)
+    except Exception:
+        return _line("mail", "failed", "Could not read mail configuration.")
+    if managed:
+        return _line("mail", "healthy", "Platform-managed mail server is present.")
+    return _line("mail", "degraded", "Platform mail has not been seeded.")
+
+
+def _platform_mail_managed(tenant) -> bool:
+    from control.context import activate_tenant_alias, clear_tenant_alias
+    from control.db import ensure_tenant_connection
+    from base.models import DynamicEmailConfiguration
+
+    alias = ensure_tenant_connection(tenant)
+    token = activate_tenant_alias(alias)
+    try:
+        return DynamicEmailConfiguration.objects.filter(is_platform_managed=True).exists()
+    finally:
+        clear_tenant_alias(token)
+        if alias in connections:
+            connections[alias].close()
+
+
+def _provisioner_line() -> HealthLine:
+    from control.heartbeat import heartbeat_status
+
+    status, _beat = heartbeat_status()
+    if status == "ok":
+        return _line("provisioner", "healthy", "Provisioner heartbeat is fresh.")
+    if status == "stale":
+        return _line("provisioner", "degraded", "Provisioner heartbeat is stale.")
+    return _line("provisioner", "failed", "Provisioner heartbeat is missing.")

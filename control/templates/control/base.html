@@ -61,10 +61,31 @@
           {% endif %}
         </a>
 
+        <a href="{% url 'control-capacity' %}" class="{% control_nav_active request 'capacity' %}">
+          <span class="control-nav-label">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 12.5V8.2M6.5 12.5V4.5M10.5 12.5V6.8M13.5 12.5V3.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+            <span>Capacity</span>
+          </span>
+        </a>
+
         <a href="{% url 'control-audit' %}" class="{% control_nav_active request 'audit' %}">
           <span class="control-nav-label">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.9 13 3.9v3.9c0 3-2.1 5.3-5 6.3-2.9-1-5-3.3-5-6.3V3.9l5-2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="m5.8 8.1 1.5 1.5 3-3.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>Audit &amp; Settings</span>
+          </span>
+        </a>
+
+        <a href="{% url 'control-platform-email' %}" class="{% control_nav_active request 'platform-email' %}">
+          <span class="control-nav-label">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.2h11v7.6h-11V4.2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="m2.5 4.5 5.5 4 5.5-4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Platform email</span>
+          </span>
+        </a>
+
+        <a href="{% url 'control-bulk' %}" class="{% control_nav_active request 'bulk' %}">
+          <span class="control-nav-label">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+            <span>Bulk ops</span>
           </span>
         </a>
 

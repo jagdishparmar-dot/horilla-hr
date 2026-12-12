@@ -50,7 +50,11 @@
                   <span class="font-semibold">{{ row.email }}</span>
                   {% if row.pk == operator.pk %}<span class="control-pill control-pill-info ml-2">YOU</span>{% endif %}
                 </td>
-                <td>{% if row.is_staff %}Staff{% else %}Operator{% endif %}</td>
+                <td>
+                  {% if row.is_staff %}<span class="control-pill control-pill-ok">Staff</span>{% endif %}
+                  {% if row.is_support %}<span class="control-pill control-pill-info">Support</span>{% endif %}
+                  {% if not row.is_staff and not row.is_support %}<span class="control-muted">None</span>{% endif %}
+                </td>
                 <td>
                   {% if row.is_active %}
                     <span class="control-pill control-pill-ok">ACTIVE</span>

@@ -4,8 +4,17 @@
 {% block content %}
   <div class="mb-6">
     <h1 class="control-title">Audit Log &amp; Workspace Settings</h1>
-    <p class="control-lede">Newest operator actions across every tenant. Filter by category. A slug links to the tenant while that row still exists.</p>
+    <p class="control-lede">Newest operator actions across every tenant. Filter by category or search. A slug links to the tenant while that row still exists.</p>
   </div>
+
+  <form class="control-search mb-4" method="get" action="{% url 'control-audit' %}" role="search">
+    {% if audit_category %}<input type="hidden" name="category" value="{{ audit_category }}">{% endif %}
+    <label class="control-search-field">
+      <span class="sr-only">Search audit</span>
+      <input class="control-input" type="search" name="q" value="{{ audit_query }}" placeholder="Slug, operator, action, or detail">
+    </label>
+    <button type="submit" class="control-btn-ghost">Search</button>
+  </form>
 
   <section class="control-card overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
@@ -15,7 +24,7 @@
           <a
             role="tab"
             class="control-tab {% if audit_category == tab.id %}control-tab-active{% endif %}"
-            href="{% if tab.id %}?category={{ tab.id }}{% else %}{% url 'control-audit' %}{% endif %}"
+            href="{% if tab.id %}?category={{ tab.id }}{% if audit_query %}&amp;q={{ audit_query|urlencode }}{% endif %}{% else %}{% url 'control-audit' %}{% if audit_query %}?q={{ audit_query|urlencode }}{% endif %}{% endif %}"
           >{{ tab.label }}</a>
         {% endfor %}
       </div>
@@ -54,5 +63,6 @@
         </tbody>
       </table>
     </div>
+    {% include "control/partials/pagination.html" with page_query=page_query_string %}
   </section>
 {% endblock %}

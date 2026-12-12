@@ -59,8 +59,10 @@
           <option value="{{ plan.code }}" {% if plan_filter == plan.code %}selected{% endif %}>{{ plan.name }}</option>
         {% endfor %}
       </select>
+      <label class="sr-only" for="tag-filter">Tag</label>
+      <input id="tag-filter" class="control-input" type="text" name="tag" value="{{ tag_filter }}" placeholder="Tag">
       <button type="submit" class="control-btn-ghost control-search-submit">Search</button>
-      {% if query or status_filter or plan_filter %}
+      {% if query or status_filter or plan_filter or tag_filter %}
         <a href="{% url 'control-home' %}" class="control-btn-ghost no-underline">Clear</a>
       {% endif %}
     </form>
@@ -71,9 +73,12 @@
       <h2 id="directory-heading" class="control-section-title">Workspaces</h2>
       <p id="directory-count" class="control-directory-count">
         {% if query or status_filter or plan_filter %}
-          Showing {{ rows|length }} of {{ stats.total }}
+          Showing {{ visible_count }} of {{ stats.total }}
         {% else %}
-          {{ rows|length }} workspace{{ rows|length|pluralize }}
+          {{ visible_count }} workspace{{ visible_count|pluralize }}
+        {% endif %}
+        {% if page_obj.paginator.num_pages > 1 %}
+          · page {{ page_obj.number }}/{{ page_obj.paginator.num_pages }}
         {% endif %}
       </p>
     </div>
@@ -101,7 +106,7 @@
                     <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                       <span class="control-mono control-muted">{{ row.tenant.slug }}</span>
                       {% if row.primary_host %}
-                        <a href="http://{{ row.primary_host }}/" class="control-mono control-domain" target="_blank" rel="noopener" aria-label="Open {{ row.primary_host }} in a new tab">{{ row.primary_host }}</a>
+                        <a href="{{ row.primary_host|public_url }}" class="control-mono control-domain" target="_blank" rel="noopener" aria-label="Open {{ row.primary_host }} in a new tab">{{ row.primary_host }}</a>
                       {% endif %}
                     </div>
                     {% if row.needs_setup %}<p class="mt-1 text-xs font-semibold text-amber-800">Setup pending</p>{% endif %}
@@ -110,7 +115,10 @@
               </td>
               <td>
                 <div>{{ row.tenant.plan_label }}</div>
-                <p class="mt-0.5 text-xs control-muted">{{ row.tenant.get_cadence_display }}</p>
+                <p class="mt-0.5 text-xs control-muted">{{ row.tenant.get_cadence_display }}{% if row.tenant.sales_owner %} · {{ row.tenant.sales_owner }}{% endif %}</p>
+                {% if row.tenant.tags %}
+                  <p class="mt-1">{% for tag in row.tenant.tag_list %}<span class="control-pill control-pill-neutral">{{ tag }}</span> {% endfor %}</p>
+                {% endif %}
                 <div class="control-usage">
                   <div class="control-usage-line">
                     <span>Seats {{ row.tenant.active_seats }} of {{ row.tenant.seat_limit }}</span>
@@ -130,10 +138,13 @@
               </td>
               <td>
                 <div>{% if row.last_job %}{{ row.last_job|capfirst }}{% else %}<span class="control-muted">No jobs yet</span>{% endif %}</div>
-                <div class="mt-1">
+                <div class="mt-1 flex flex-wrap items-center gap-2">
                   <a href="{% url 'control-tenant-detail' row.tenant.slug %}?section=operations#backups" class="control-quiet-link" aria-label="View backups for {{ row.tenant.name }}">
-                    {% if row.last_backup_at %}Backup {{ row.last_backup_at|date:"M j, Y H:i" }}{% else %}No backup{% endif %}
+                    {% if row.last_backup_at %}{{ row.last_backup_at|date:"M j, Y H:i" }}{% else %}No backup file{% endif %}
                   </a>
+                  {% if row.backup_sla %}
+                    <span class="control-pill control-pill-{{ row.backup_sla.tone }}">{{ row.backup_sla.label }}</span>
+                  {% endif %}
                 </div>
               </td>
               <td class="text-right">
@@ -158,5 +169,6 @@
         </tbody>
       </table>
     </div>
+    {% include "control/partials/pagination.html" with page_query=page_query_string %}
   </section>
 {% endblock %}

@@ -1321,6 +1321,10 @@
     grid-template-columns: 1.35fr 0.85fr;
   }
 
+  .control-split-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .control-split-main {
     grid-template-columns: minmax(0, 1.75fr) minmax(18rem, 0.85fr);
   }

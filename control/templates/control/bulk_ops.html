@@ -1,0 +1,54 @@
+{% extends "control/base.html" %}
+{% block title %}Bulk ops{% endblock %}
+{% block breadcrumb %}Bulk ops{% endblock %}
+{% block content %}
+  <div class="mb-6">
+    <p class="control-kicker">Operations</p>
+    <h1 class="control-title">Bulk tenant jobs</h1>
+    <p class="control-lede">
+      Queue the same job for every active, trialing, or past-due tenant
+      ({{ eligible_count }} eligible). The provisioner runs them one at a time.
+    </p>
+  </div>
+
+  <div class="control-split control-split-3 mb-6">
+    <form method="post" class="control-card control-card-pad" data-confirm-form="Queue migrate for {{ eligible_count }} tenants?">
+      {% csrf_token %}
+      <input type="hidden" name="kind" value="migrate">
+      <h2 class="control-section-title">Migrate all</h2>
+      <p class="control-help">Schema migrate + reference seed on each eligible tenant.</p>
+      <button type="submit" class="control-btn-primary mt-4" data-confirm="Queue migrate for {{ eligible_count }} tenants?">Queue migrates</button>
+    </form>
+
+    <form method="post" class="control-card control-card-pad">
+      {% csrf_token %}
+      <input type="hidden" name="kind" value="backup">
+      <h2 class="control-section-title">Backup all</h2>
+      <p class="control-help">pg_dump each eligible tenant into the backup store.</p>
+      <button type="submit" class="control-btn-primary mt-4" data-confirm="Queue backup for {{ eligible_count }} tenants?">Queue backups</button>
+    </form>
+
+    <form method="post" class="control-card control-card-pad">
+      {% csrf_token %}
+      <input type="hidden" name="kind" value="seed_email">
+      <h2 class="control-section-title">Seed email all</h2>
+      <p class="control-help">
+        Push the platform SMTP template.
+        {% if not platform_email_ready %}<span class="text-rose-700">Platform email is not ready.</span>{% endif %}
+      </p>
+      <button type="submit" class="control-btn-primary mt-4" {% if not platform_email_ready %}disabled{% endif %}
+              data-confirm="Queue seed email for {{ eligible_count }} tenants?">Queue seed email</button>
+    </form>
+  </div>
+
+  {% if bulk_result and bulk_result.errors %}
+    <section class="control-card control-card-pad">
+      <h2 class="control-section-title">Skipped</h2>
+      <ul class="mt-3 space-y-1 text-sm control-muted">
+        {% for line in bulk_result.errors %}
+          <li class="control-mono">{{ line }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

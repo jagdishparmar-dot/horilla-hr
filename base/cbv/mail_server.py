@@ -5,7 +5,7 @@ This page handles the mail server page in settings
 from typing import Any
 
 from django.contrib import messages
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseForbidden
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
@@ -23,6 +23,8 @@ from horilla_views.generic.cbv.views import (
     HorillaListView,
     HorillaNavView,
 )
+
+_PLATFORM_LOCKED_MSG = _("Mail servers are managed by the platform and cannot be changed.")
 
 
 @method_decorator(login_required, name="dispatch")
@@ -47,6 +49,7 @@ class MailServerListView(HorillaListView):
         if DynamicEmailConfiguration.objects.filter(is_primary=True).exists():
             primary_mail_not_exist = False
         context["primary_mail_not_exist"] = primary_mail_not_exist
+        context["platform_locked"] = DynamicEmailConfiguration.platform_mail_locked()
         return context
 
     model = DynamicEmailConfiguration
@@ -81,7 +84,11 @@ class MailServerNav(HorillaNavView):
     def __init__(self, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.search_url = reverse("mail-server-list")
-        if self.request.user.has_perm("base.add_dynamicemailconfiguration"):
+        locked = DynamicEmailConfiguration.platform_mail_locked()
+        if (
+            not locked
+            and self.request.user.has_perm("base.add_dynamicemailconfiguration")
+        ):
             self.create_attrs = f"""
                                 onclick = "event.stopPropagation();"
                                 data-toggle="oh-modal-toggle"
@@ -107,6 +114,11 @@ class MailServerFormView(AddOrChangePermissionMixin, HorillaFormView):
     model = DynamicEmailConfiguration
     form_class = DynamicMailConfForm
     new_display_title = _("Create Mail Server")
+
+    def dispatch(self, request, *args, **kwargs):
+        if DynamicEmailConfiguration.platform_mail_locked():
+            return HttpResponseForbidden(_PLATFORM_LOCKED_MSG)
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

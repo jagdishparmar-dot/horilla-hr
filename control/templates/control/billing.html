@@ -63,6 +63,15 @@
     </section>
   </div>
 
+  <form class="control-search mb-4" method="get" action="{% url 'control-billing' %}" role="search">
+    {% if invoice_status %}<input type="hidden" name="status" value="{{ invoice_status }}">{% endif %}
+    <label class="control-search-field">
+      <span class="sr-only">Search invoices</span>
+      <input class="control-input" type="search" name="q" value="{{ billing_query }}" placeholder="Tenant, plan, or period">
+    </label>
+    <button type="submit" class="control-btn-ghost">Search</button>
+  </form>
+
   <section class="control-card overflow-hidden">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
       <h2 class="control-section-title">Invoices</h2>
@@ -71,7 +80,7 @@
           <a
             role="tab"
             class="control-tab {% if invoice_status == tab.id %}control-tab-active{% endif %}"
-            href="{% if tab.id %}?status={{ tab.id }}{% else %}{% url 'control-billing' %}{% endif %}"
+            href="{% if tab.id %}?status={{ tab.id }}{% if billing_query %}&amp;q={{ billing_query|urlencode }}{% endif %}{% else %}{% url 'control-billing' %}{% if billing_query %}?q={{ billing_query|urlencode }}{% endif %}{% endif %}"
           >{{ tab.label }}</a>
         {% endfor %}
       </div>
@@ -130,6 +139,7 @@
           </tbody>
         </table>
       </div>
+      {% include "control/partials/pagination.html" with page_query=page_query_string %}
     {% else %}
       <p class="control-muted px-5 py-8">No invoices match this filter.</p>
     {% endif %}

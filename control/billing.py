@@ -104,6 +104,12 @@ def mark_past_due(invoice, operator=None):
                 detail=f"invoice {locked.pk} marked past due",
             )
     invoice.status = locked.status
+    try:
+        from control.notify import notify_past_due
+
+        notify_past_due(invoice.tenant)
+    except Exception:  # noqa: BLE001
+        pass
     return invoice
 
 

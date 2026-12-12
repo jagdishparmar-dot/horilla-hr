@@ -802,6 +802,15 @@ HORILLA_LEGACY_HOST_REDIRECT = (
 # Off until the control database and tenant routing exist. When this is on,
 # TENANT_DB_FERNET_KEY must be set. The key is not stored in Django settings.
 HORILLA_MULTITENANT = env.bool("HORILLA_MULTITENANT", default=False)
+# When set, control "Open app" / signup links use https (or force http if false).
+# When unset, falls back to SECURE_SSL_REDIRECT / request.is_secure(); localhost stays http.
+_HORILLA_PUBLIC_HTTPS = env("HORILLA_PUBLIC_HTTPS", default="").strip().lower()
+if _HORILLA_PUBLIC_HTTPS in ("1", "true", "yes", "on"):
+    HORILLA_PUBLIC_HTTPS = True
+elif _HORILLA_PUBLIC_HTTPS in ("0", "false", "no", "off"):
+    HORILLA_PUBLIC_HTTPS = False
+else:
+    HORILLA_PUBLIC_HTTPS = None
 if HORILLA_MULTITENANT:
     from control.hosts import platform_csrf_origins, platform_host_patterns
 

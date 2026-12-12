@@ -2299,6 +2299,13 @@ class DynamicEmailConfiguration(HorillaModel):
     is_primary = models.BooleanField(
         default=False, verbose_name=_("Primary Mail Server")
     )
+    is_platform_managed = models.BooleanField(
+        default=False,
+        verbose_name=_("Platform managed"),
+        help_text=_(
+            "Pushed from the control panel. Tenant admins can view but not edit."
+        ),
+    )
     use_dynamic_display_name = models.BooleanField(
         default=True,
         help_text=_(
@@ -2327,10 +2334,21 @@ class DynamicEmailConfiguration(HorillaModel):
         This method for get custom column.
         """
 
+        # platform_locked is merged after context processors so it is not
+        # clobbered; the template also checks instance.is_platform_managed.
         return render_template(
             path="cbv/settings/mail_server_action.html",
-            context={"instance": self},
+            context={
+                "instance": self,
+                "platform_locked": bool(self.is_platform_managed)
+                or DynamicEmailConfiguration.platform_mail_locked(),
+            },
         )
+
+    @classmethod
+    def platform_mail_locked(cls) -> bool:
+        """True when control has pushed a managed mail server into this tenant."""
+        return cls.objects.filter(is_platform_managed=True).exists()
 
     def clean(self):
         if self.use_ssl and self.use_tls:
@@ -2342,11 +2360,41 @@ class DynamicEmailConfiguration(HorillaModel):
             )
         if not self.company_id and not self.is_primary:
             raise ValidationError({"company_id": _("This field is required")})
+        if self.pk:
+            previous = (
+                DynamicEmailConfiguration.objects.filter(pk=self.pk)
+                .values_list("is_platform_managed", flat=True)
+                .first()
+            )
+            if previous:
+                raise ValidationError(
+                    _("This mail server is managed by the platform and cannot be changed.")
+                )
 
     def __str__(self):
         return self.username
 
+    def delete(self, *args, **kwargs):
+        if self.is_platform_managed:
+            from django.core.exceptions import PermissionDenied
+
+            raise PermissionDenied(
+                _("This mail server is managed by the platform and cannot be deleted.")
+            )
+        return super().delete(*args, **kwargs)
+
     def save(self, *args, **kwargs) -> None:
+        # Control-plane seed uses QuerySet.update() and never hits this path.
+        if self.pk:
+            previous = (
+                DynamicEmailConfiguration.objects.filter(pk=self.pk)
+                .values_list("is_platform_managed", flat=True)
+                .first()
+            )
+            if previous:
+                raise ValidationError(
+                    _("This mail server is managed by the platform and cannot be changed.")
+                )
         if self.is_primary:
             DynamicEmailConfiguration.objects.filter(is_primary=True).update(
                 is_primary=False
@@ -2359,7 +2407,11 @@ class DynamicEmailConfiguration(HorillaModel):
             company_id=self.company_id
         ).exclude(id=self.id)
         if servers_same_company.exists():
-            self.delete()
+            # Sibling cleanup must not wipe a platform-managed primary.
+            for sibling in servers_same_company:
+                if sibling.is_platform_managed:
+                    continue
+                sibling.delete()
         return
 
     class Meta:

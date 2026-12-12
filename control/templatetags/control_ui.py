@@ -2,6 +2,7 @@ from django import template
 from django.utils.html import format_html
 
 from control.catalog import format_inr
+from control.urls_public import tenant_public_url
 
 register = template.Library()
 
@@ -86,6 +87,11 @@ def inr(value) -> str:
 
 
 @register.filter
+def public_url(host: str) -> str:
+    return tenant_public_url(host or "")
+
+
+@register.filter
 def initials(value: str) -> str:
     parts = [part for part in (value or "").replace("-", " ").split() if part]
     if not parts:
@@ -120,8 +126,17 @@ def control_nav_active(request, section: str) -> str:
     elif section == "billing":
         if name == "control-billing" or name.startswith("control-billing"):
             return active
+    elif section == "capacity":
+        if name == "control-capacity" or name.startswith("control-capacity"):
+            return active
     elif section == "audit":
         if name == "control-audit" or name.startswith("control-audit"):
+            return active
+    elif section == "platform-email":
+        if name == "control-platform-email":
+            return active
+    elif section == "bulk":
+        if name == "control-bulk":
             return active
     elif section == "operators":
         if name == "control-operators" or name.startswith("control-operator"):

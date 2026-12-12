@@ -49,7 +49,7 @@ def operator_required(view):
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         operator = current_operator(request)
-        if operator is None:
+        if operator is None or not operator.can_access_control():
             login_url = reverse("control-login")
             return redirect(f"{login_url}?next={request.path}")
         request.operator = operator

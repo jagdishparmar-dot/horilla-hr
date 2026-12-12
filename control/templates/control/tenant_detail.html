@@ -29,8 +29,8 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
-        {% if primary_host %}
-          <a href="http://{{ primary_host }}/" class="control-btn-primary no-underline" target="_blank" rel="noopener" aria-label="Open {{ primary_host }} in a new tab">Open app</a>
+        {% if primary_open_url %}
+          <a href="{{ primary_open_url }}" class="control-btn-primary no-underline" target="_blank" rel="noopener" aria-label="Open {{ primary_host }} in a new tab">Open app</a>
         {% endif %}
         <a href="{% url 'control-home' %}" class="control-btn-ghost no-underline">All tenants</a>
       </div>
@@ -76,7 +76,7 @@
             <dt>Primary host</dt>
             <dd>
               {% if primary_host %}
-                <a href="http://{{ primary_host }}/" class="control-mono control-host-link" target="_blank" rel="noopener" aria-label="Open {{ primary_host }} in a new tab">{{ primary_host }}</a>
+                <a href="{{ primary_host|public_url }}" class="control-mono control-host-link" target="_blank" rel="noopener" aria-label="Open {{ primary_host }} in a new tab">{{ primary_host }}</a>
               {% else %}
                 <span class="control-muted">No host yet</span>
               {% endif %}
@@ -145,24 +145,147 @@
       </div>
     </div>
 
+    <form method="post" action="{% url 'control-tenant-notes' tenant.slug %}" class="control-card control-card-pad mt-6">
+      {% csrf_token %}
+      <h3 class="control-section-title">Notes &amp; tags</h3>
+      <p class="control-help">Internal CRM fields. Visible to operators only.</p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="control-label" for="{{ notes_form.sales_owner.id_for_label }}">{{ notes_form.sales_owner.label }}</label>
+          {{ notes_form.sales_owner }}
+        </div>
+        <div>
+          <label class="control-label" for="{{ notes_form.tags.id_for_label }}">{{ notes_form.tags.label }}</label>
+          {{ notes_form.tags }}
+          <p class="control-help">{{ notes_form.tags.help_text }}</p>
+        </div>
+      </div>
+      <div class="mt-4">
+        <label class="control-label" for="{{ notes_form.internal_notes.id_for_label }}">{{ notes_form.internal_notes.label }}</label>
+        {{ notes_form.internal_notes }}
+      </div>
+      <button type="submit" class="control-btn-primary mt-4">Save notes</button>
+    </form>
+
     {% if tenant.status == "active" or tenant.status == "past_due" %}
       <form method="post" action="{% url 'control-tenant-subscription' tenant.slug %}" class="control-card control-card-pad mt-6">
         {% csrf_token %}
         <h3 class="control-section-title">Subscription</h3>
-        <p class="control-help">A new plan or add-on set records an open invoice, and moves the tenant to monthly billing per active employee. A seat-limit change does too when the tenant is active or past due. Storage and module saves do not.</p>
+        <p class="control-help">Changing plan or add-ons asks for confirmation and can issue an open invoice. Seat-limit changes still issue from quotas when active or past due.</p>
+        {% if subscription_needs_confirm and subscription_preview %}
+          <div class="control-callout mt-4" role="status">
+            <p class="font-medium">Confirm plan change</p>
+            <p class="control-help mt-1">
+              New quote: {{ subscription_preview.term|inr }} / term
+              ({{ subscription_preview.base_monthly|inr }} / month equivalent).
+            </p>
+            <label class="mt-3 flex items-center gap-2 text-sm">
+              <input type="checkbox" name="confirmed" value="on" class="control-checkbox" required>
+              <span>I confirm this plan change</span>
+            </label>
+            <label class="mt-2 flex items-center gap-2 text-sm">
+              <input type="checkbox" name="issue_invoice" value="on" class="control-checkbox" checked>
+              <span>Issue an open invoice now</span>
+            </label>
+          </div>
+        {% endif %}
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           {% for field in subscription_form %}
-            <label class="block text-sm">
-              <span class="control-label">{{ field.label }}</span>
-              {{ field }}
-              {% if field.errors %}<span class="control-error" role="alert">{{ field.errors|striptags }}</span>{% endif %}
-            </label>
+            {% if field.name != "confirmed" and field.name != "issue_invoice" %}
+              <label class="block text-sm">
+                <span class="control-label">{{ field.label }}</span>
+                {{ field }}
+                {% if field.errors %}<span class="control-error" role="alert">{{ field.errors|striptags }}</span>{% endif %}
+              </label>
+            {% endif %}
           {% endfor %}
         </div>
-        <button type="submit" class="control-btn-primary mt-4">Save subscription</button>
+        <button type="submit" class="control-btn-primary mt-4">
+          {% if subscription_needs_confirm %}Confirm &amp; save{% else %}Review subscription{% endif %}
+        </button>
         {% if subscription_error %}<p class="control-error mt-2" role="alert">{{ subscription_error }}</p>{% endif %}
       </form>
     {% endif %}
+
+    <div class="control-card control-card-pad mt-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 class="control-section-title">Invoices</h3>
+          <p class="control-help">
+            Ledger for this tenant only.
+            {% if billing_summary.trial_days is not None %}
+              {% if billing_summary.trial_days > 0 %}
+                Trial ends in {{ billing_summary.trial_days }} day{{ billing_summary.trial_days|pluralize }}.
+              {% elif billing_summary.trial_days == 0 %}
+                Trial ends today.
+              {% else %}
+                Trial has ended.
+              {% endif %}
+            {% endif %}
+            {% if billing_summary.open_count %} · {{ billing_summary.open_count }} open{% endif %}
+            {% if billing_summary.past_due_count %} · {{ billing_summary.past_due_count }} past due{% endif %}
+          </p>
+        </div>
+        {% if operator.is_staff and billing_summary.can_issue %}
+          <form method="post" action="{% url 'control-tenant-issue-invoice' tenant.slug %}">
+            {% csrf_token %}
+            <button type="submit" class="control-btn-primary" data-confirm="Issue an open invoice for {{ tenant.name }} now?">Issue invoice</button>
+          </form>
+        {% endif %}
+      </div>
+      {% if tenant_invoices %}
+        <div class="control-table-wrap mt-4">
+          <table class="control-table">
+            <thead>
+              <tr>
+                <th scope="col">Invoice</th>
+                <th scope="col">Period</th>
+                <th scope="col">Issued / due</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="text-right">Amount</th>
+                <th scope="col" class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for invoice in tenant_invoices %}
+                <tr>
+                  <td class="control-mono">{{ invoice.pk }}</td>
+                  <td>{{ invoice.period_label }}</td>
+                  <td class="control-mono">{{ invoice.issued_on|date:"Y-m-d" }} / {{ invoice.due_on|date:"Y-m-d" }}</td>
+                  <td>{{ invoice.get_status_display }}</td>
+                  <td class="control-mono text-right">{{ invoice.amount_rupees|inr }}</td>
+                  <td class="text-right">
+                    {% if operator.is_staff and invoice.status == "open" or operator.is_staff and invoice.status == "past_due" %}
+                      <form method="post" action="{% url 'control-invoice-paid' invoice.pk %}" class="inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'control-tenant-detail' tenant.slug %}?section=overview">
+                        <button type="submit" class="control-btn-ghost">Mark paid</button>
+                      </form>
+                      {% if invoice.status == "open" %}
+                        <form method="post" action="{% url 'control-invoice-past-due' invoice.pk %}" class="inline">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{% url 'control-tenant-detail' tenant.slug %}?section=overview">
+                          <button type="submit" class="control-btn-ghost">Past due</button>
+                        </form>
+                      {% endif %}
+                      <form method="post" action="{% url 'control-invoice-void' invoice.pk %}" class="inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'control-tenant-detail' tenant.slug %}?section=overview">
+                        <button type="submit" class="control-btn-ghost">Void</button>
+                      </form>
+                    {% else %}
+                      <span class="control-muted">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="control-muted mt-4">No invoices yet.</p>
+      {% endif %}
+    </div>
 
     <form method="post" action="{% url 'control-tenant-quota' tenant.slug %}" class="control-card control-card-pad mt-6">
       {% csrf_token %}
@@ -249,13 +372,19 @@
       <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h3 id="health-heading" class="control-section-title">Health</h3>
-          <p class="control-help">Connection, backup, migrate, and the stored storage snapshot for this tenant.</p>
+          <p class="control-help">Connection, backup, migrate, storage, jobs, mail seed, and provisioner heartbeat. Refreshed when you open Operations.</p>
         </div>
         <form method="post" action="{% url 'control-tenant-health' tenant.slug %}">
           {% csrf_token %}
-          <button type="submit" class="control-btn-primary">Run health checks</button>
+          <button type="submit" class="control-btn-primary">Re-run checks</button>
         </form>
       </div>
+      {% if backup_sla %}
+        <p class="mt-3">
+          <span class="control-pill control-pill-{{ backup_sla.tone }}">{{ backup_sla.label }}</span>
+          {% if last_backup_at %}<span class="control-muted text-sm ml-2">Last dump {{ last_backup_at|date:"M j, Y H:i" }}</span>{% endif %}
+        </p>
+      {% endif %}
       {% if health_lines %}
         <ul class="mt-4 divide-y divide-slate-200 border-t border-slate-200" aria-labelledby="health-heading">
           {% for line in health_lines %}
@@ -289,6 +418,10 @@
             {% csrf_token %}
             <button type="submit" class="control-btn-ghost" data-confirm="Queue a schema migrate for {{ tenant.name }}?">Migrate</button>
           </form>
+          <form method="post" action="{% url 'control-tenant-seed-email' tenant.slug %}">
+            {% csrf_token %}
+            <button type="submit" class="control-btn-ghost" data-confirm="Push the platform SMTP template into {{ tenant.name }}? Tenant admins will see it read-only.">Seed email</button>
+          </form>
         {% endif %}
         {% if tenant.status == "failed" %}
           <form method="post" action="{% url 'control-tenant-retry' tenant.slug %}">
@@ -320,8 +453,18 @@
 
     <div class="control-card mb-6 overflow-hidden" id="backups">
       <div class="border-b border-slate-200 px-5 py-4">
-        <h3 id="backups-heading" class="control-section-title">Backups</h3>
-        <p class="control-help">Files kept for this tenant. Restore replaces the workspace from the chosen file and does not run in the browser.</p>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 id="backups-heading" class="control-section-title">Backups</h3>
+            <p class="control-help">Files kept for this tenant. Restore replaces the workspace from the chosen file and does not run in the browser.</p>
+          </div>
+          {% if tenant.status != "deleted" and tenant.status != "deleting" %}
+            <form method="post" action="{% url 'control-tenant-backup' tenant.slug %}">
+              {% csrf_token %}
+              <button type="submit" class="control-btn-primary" data-confirm="Queue a backup for {{ tenant.name }} now?">Force backup</button>
+            </form>
+          {% endif %}
+        </div>
       </div>
       {% if dumps_error %}
         <p class="control-alert-error m-5" role="alert">{{ dumps_error }}</p>
@@ -353,7 +496,7 @@
                     <form method="post" action="{% url 'control-tenant-restore' tenant.slug %}">
                       {% csrf_token %}
                       <input type="hidden" name="dump_name" value="{{ dump.name }}">
-                      <button type="submit" class="control-btn-ghost" aria-label="Restore from {{ dump.name }}" data-confirm="Restore {{ tenant.name }} from {{ dump.name }}? This replaces the workspace data.">Restore</button>
+                      <button type="submit" class="control-btn-ghost" aria-label="Restore from {{ dump.name }}" data-confirm="Restore {{ tenant.name }} from {{ dump.name }} ({{ dump.size_label }}{% if dump.taken %}, taken {{ dump.taken|date:'M j, Y H:i' }}{% endif %})? This replaces the workspace data.">Restore</button>
                     </form>
                   </td>
                 {% endif %}
@@ -370,7 +513,7 @@
     <div class="control-card mb-6 overflow-hidden">
       <div class="border-b border-slate-200 px-5 py-4">
         <h3 id="jobs-heading" class="control-section-title">Jobs</h3>
-        <p class="control-help">Create, migrate, backup, restore, suspend, resume, and delete runs for this tenant.</p>
+        <p class="control-help">Create, migrate, backup, restore, seed email, suspend, resume, and delete. Failed rows show what to do next.</p>
       </div>
       <div class="control-table-wrap">
         <table class="control-table" aria-labelledby="jobs-heading">
@@ -380,9 +523,10 @@
               <th scope="col">Status</th>
               <th scope="col">Step</th>
               <th scope="col">Progress</th>
-              <th scope="col">Error</th>
+              <th scope="col">Error / next step</th>
               <th scope="col">Started</th>
               <th scope="col">Finished</th>
+              <th scope="col"><span class="sr-only">Retry</span></th>
             </tr>
           </thead>
           <tbody>
@@ -400,12 +544,30 @@
                     <span class="control-muted">—</span>
                   {% endif %}
                 </td>
-                <td class="max-w-xs text-rose-700"><span class="break-all text-sm">{% if item.job.error %}{{ item.job.error }}{% else %}—{% endif %}</span></td>
+                <td class="max-w-sm">
+                  {% if item.hint %}
+                    <p class="text-sm text-rose-700">{{ item.hint }}</p>
+                  {% elif item.job.error %}
+                    <span class="break-all text-sm text-rose-700">{{ item.job.error }}</span>
+                  {% else %}
+                    <span class="control-muted">—</span>
+                  {% endif %}
+                </td>
                 <td class="whitespace-nowrap control-muted">{% if item.job.started_at %}{{ item.job.started_at|date:"M j, H:i" }}{% else %}—{% endif %}</td>
                 <td class="whitespace-nowrap control-muted">{% if item.job.finished_at %}{{ item.job.finished_at|date:"M j, H:i" }}{% else %}—{% endif %}</td>
+                <td class="text-right">
+                  {% if item.can_retry %}
+                    <form method="post" action="{% url 'control-tenant-job-retry' tenant.slug item.job.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="control-btn-ghost" data-confirm="Retry {{ item.job.kind }} for {{ tenant.name }}?">Retry</button>
+                    </form>
+                  {% else %}
+                    <span class="control-muted">—</span>
+                  {% endif %}
+                </td>
               </tr>
             {% empty %}
-              <tr><td colspan="7"><div class="control-empty">No jobs yet.</div></td></tr>
+              <tr><td colspan="8"><div class="control-empty">No jobs yet.</div></td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -465,7 +627,14 @@
       {% if operator.is_staff and tenant.status != "deleted" and tenant.status != "deleting" %}
         <div class="mt-6">
           <h4 class="font-semibold">Delete tenant</h4>
-          <p class="control-help">Type <span class="control-mono">{{ tenant.slug }}</span> to queue deletion. The database is not dropped on this click.</p>
+          <p class="control-help">Complete the offboarding checklist, then type <span class="control-mono">{{ tenant.slug }}</span>. The database is not dropped on this click.</p>
+          {% if backup_sla %}
+            <p class="mt-2"><span class="control-pill control-pill-{{ backup_sla.tone }}">{{ backup_sla.label }}</span>
+              {% if billing_summary.open_count or billing_summary.past_due_count %}
+                · {{ billing_summary.open_count }} open / {{ billing_summary.past_due_count }} past-due invoices
+              {% endif %}
+            </p>
+          {% endif %}
           {% if delete_error %}
             <p class="control-alert-error mt-3" role="alert">{{ delete_error }}</p>
           {% endif %}
@@ -540,14 +709,14 @@
           <p class="control-help">Hosts routed to this database.</p>
         </div>
         {% if primary_host %}
-          <a href="http://{{ primary_host }}/" class="control-btn-primary no-underline" target="_blank" rel="noopener" aria-label="Open {{ primary_host }} in a new tab">Open tenant host</a>
+          <a href="{{ primary_host|public_url }}" class="control-btn-primary no-underline" target="_blank" rel="noopener" aria-label="Open {{ primary_host }} in a new tab">Open tenant host</a>
         {% endif %}
       </div>
       <ul class="mt-4 divide-y divide-slate-200" aria-labelledby="domains-heading">
         {% for domain in domains %}
           <li class="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
-              <a href="http://{{ domain.host }}/" class="control-name control-mono" target="_blank" rel="noopener" aria-label="Open {{ domain.host }} in a new tab">{{ domain.host }}</a>
+              <a href="{{ domain.host|public_url }}" class="control-name control-mono" target="_blank" rel="noopener" aria-label="Open {{ domain.host }} in a new tab">{{ domain.host }}</a>
               <div class="mt-1 flex gap-2">
                 {% if domain.is_primary %}<span class="control-pill control-pill-info">Primary</span>{% endif %}
                 {% if domain.verified %}

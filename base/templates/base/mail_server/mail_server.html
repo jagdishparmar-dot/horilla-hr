@@ -16,7 +16,11 @@
             ></span>
         </div>
         <p class="text-xs text-gray-500 mt-1">
-            {% trans "Configure outgoing email servers used for system notifications and automated messages." %}
+            {% if platform_locked %}
+                {% trans "Outgoing email is managed by the platform. You can view servers and send a test email, but create, edit, and delete are disabled." %}
+            {% else %}
+                {% trans "Configure outgoing email servers used for system notifications and automated messages." %}
+            {% endif %}
         </p>
     </div>
 

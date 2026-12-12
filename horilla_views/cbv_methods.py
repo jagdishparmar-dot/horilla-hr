@@ -491,7 +491,10 @@ def render_template(
     """
 
     request = getattr(_thread_locals, "request", None)
-    context.update(get_all_context_variables(request))
+    # Caller-provided keys win over context processors (e.g. platform_locked).
+    merged = dict(get_all_context_variables(request))
+    merged.update(context)
+    context = merged
     template_loader = loader.get_template(path)
     # Render the already-compiled template directly instead of re-parsing its
     # source into a new Template on every call — this function is invoked once

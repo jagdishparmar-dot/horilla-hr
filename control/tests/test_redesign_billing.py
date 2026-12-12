@@ -148,9 +148,15 @@ class IssueInvoiceTests(TestCase):
         )
         self.assertEqual(same.status_code, 302)
         self.assertEqual(Invoice.objects.filter(tenant=tenant).count(), 0)
-        changed = self.client.post(
+        review = self.client.post(
             "/control/tenants/subco/subscription/",
             {"plan": "growth"},
+        )
+        self.assertEqual(review.status_code, 200)
+        self.assertContains(review, "Confirm plan change")
+        changed = self.client.post(
+            "/control/tenants/subco/subscription/",
+            {"plan": "growth", "confirmed": "on", "issue_invoice": "on"},
         )
         self.assertEqual(changed.status_code, 302)
         invoice = Invoice.objects.get(tenant=tenant)

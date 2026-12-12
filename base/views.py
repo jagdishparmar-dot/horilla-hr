@@ -34,7 +34,13 @@ from django.core.mail import EmailMessage, EmailMultiAlternatives
 from django.core.management import call_command
 from django.core.validators import validate_ipv46_address
 from django.db.models import Count, ProtectedError, Q
-from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpResponse,
+    HttpResponseForbidden,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse, reverse_lazy
@@ -2215,6 +2221,7 @@ def mail_server_conf(request):
         {
             "mail_servers": mail_servers,
             "primary_mail_not_exist": primary_mail_not_exist,
+            "platform_locked": DynamicEmailConfiguration.platform_mail_locked(),
         },
     )
 
@@ -2288,6 +2295,10 @@ def mail_server_delete(request):
     """
     This method is used to delete mail server
     """
+    if DynamicEmailConfiguration.platform_mail_locked():
+        return HttpResponseForbidden(
+            _("Mail servers are managed by the platform and cannot be changed.")
+        )
     id = request.GET.get("ids")
 
     if not id:
@@ -2297,6 +2308,10 @@ def mail_server_delete(request):
     if not emailconfig:
         return HorillaRedirect(
             request, message=_("Mail server configuration not found")
+        )
+    if emailconfig.is_platform_managed:
+        return HttpResponseForbidden(
+            _("Mail servers are managed by the platform and cannot be changed.")
         )
 
     # Prevent deleting last remaining config
@@ -2331,6 +2346,10 @@ def replace_primary_mail(request):
     """
     This method is used to replace primary mail server
     """
+    if DynamicEmailConfiguration.platform_mail_locked():
+        return HttpResponseForbidden(
+            _("Mail servers are managed by the platform and cannot be changed.")
+        )
     emailconfig_id = request.POST.get("replace_mail")
     email_config = DynamicEmailConfiguration.find(emailconfig_id)
     if not email_config:
@@ -2348,6 +2367,10 @@ def replace_primary_mail(request):
 @hx_request_required
 @permission_required("base.add_dynamicemailconfiguration")
 def mail_server_create_or_update(request):
+    if DynamicEmailConfiguration.platform_mail_locked():
+        return HttpResponseForbidden(
+            _("Mail servers are managed by the platform and cannot be changed.")
+        )
     instance_id = request.GET.get("instance_id")
     instance = None
     if instance_id:

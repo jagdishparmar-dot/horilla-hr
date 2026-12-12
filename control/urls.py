@@ -40,6 +40,13 @@ urlpatterns = [
     path("control/plans/addons/<slug:code>/delete/", views.addon_delete, name="control-addon-delete"),
     path("control/billing/", views.billing, name="control-billing"),
     path("control/billing/export.csv", views.billing_export, name="control-billing-export"),
+    path("control/capacity/", views.capacity, name="control-capacity"),
+    path("control/capacity/export.csv", views.capacity_export, name="control-capacity-export"),
+    path(
+        "control/tenants/<slug:slug>/notes/",
+        views.tenant_notes,
+        name="control-tenant-notes",
+    ),
     path(
         "control/billing/invoices/<int:pk>/past-due/",
         views.invoice_past_due,
@@ -56,6 +63,8 @@ urlpatterns = [
         name="control-invoice-void",
     ),
     path("control/audit/", views.audit, name="control-audit"),
+    path("control/platform-email/", views.platform_email, name="control-platform-email"),
+    path("control/bulk/", views.bulk_ops, name="control-bulk"),
     path("control/tenants/new/", views.tenant_create, name="control-tenant-create"),
     path("control/tenants/<slug:slug>/", views.tenant_detail, name="control-tenant-detail"),
     path(
@@ -74,6 +83,21 @@ urlpatterns = [
     path("control/tenants/<slug:slug>/resume/", views.tenant_resume, name="control-tenant-resume"),
     path("control/tenants/<slug:slug>/backup/", views.tenant_backup, name="control-tenant-backup"),
     path("control/tenants/<slug:slug>/migrate/", views.tenant_migrate, name="control-tenant-migrate"),
+    path(
+        "control/tenants/<slug:slug>/seed-email/",
+        views.tenant_seed_email,
+        name="control-tenant-seed-email",
+    ),
+    path(
+        "control/tenants/<slug:slug>/jobs/<int:pk>/retry/",
+        views.tenant_job_retry,
+        name="control-tenant-job-retry",
+    ),
+    path(
+        "control/tenants/<slug:slug>/issue-invoice/",
+        views.tenant_issue_invoice,
+        name="control-tenant-issue-invoice",
+    ),
     path("control/tenants/<slug:slug>/retry/", views.tenant_retry, name="control-tenant-retry"),
     path("control/tenants/<slug:slug>/restore/", views.tenant_restore, name="control-tenant-restore"),
     path("control/tenants/<slug:slug>/delete/", views.tenant_delete, name="control-tenant-delete"),

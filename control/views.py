@@ -42,11 +42,13 @@ from control.forms import (
     OperatorCreateForm,
     OperatorPasswordForm,
     PlanCatalogForm,
+    PlatformEmailForm,
     QuoteForm,
     RestoreForm,
     SubscriptionForm,
     SuspendForm,
     TenantCreateForm,
+    TenantNotesForm,
     TenantQuotaForm,
 )
 from control.lockout import (
@@ -72,6 +74,7 @@ from control.models import (
     Operator,
     OperatorAudit,
     Plan,
+    PlatformEmailConfig,
     ProvisionJob,
     Tenant,
     WorkspaceRequest,
@@ -85,6 +88,15 @@ from control.pricing import (
     quote_tenant,
 )
 from control.naming import TenantSlugError
+from control.ops import (
+    backup_sla_label,
+    can_retry_job,
+    enqueue_bulk,
+    job_recovery_hint,
+    paginate,
+    retry_failed_job,
+)
+from control.urls_public import normalize_tags, tenant_public_url
 from control.provisioning import (
     ProvisionError,
     enqueue_backup,
@@ -95,6 +107,7 @@ from control.provisioning import (
     enqueue_restore,
     enqueue_retry,
     enqueue_resume,
+    enqueue_seed_email,
     enqueue_suspend,
 )
 
@@ -207,12 +220,20 @@ def logout(request):
     return redirect("control-login")
 
 
-def directory_queryset(query="", plan=""):
+def directory_queryset(query="", plan="", tag=""):
     """Control-database filter for the directory. It does not open a tenant database."""
     qs = Tenant.objects.all()
     plan_code = (plan or "").strip()
     if plan_code:
         qs = qs.filter(plan_fk__code=plan_code)
+    tag_needle = normalize_tags(tag).split(",")[0] if tag else ""
+    if tag_needle:
+        qs = qs.filter(
+            Q(tags=tag_needle)
+            | Q(tags__startswith=f"{tag_needle},")
+            | Q(tags__endswith=f",{tag_needle}")
+            | Q(tags__contains=f",{tag_needle},")
+        )
     needle = (query or "").strip()
     if needle:
         qs = qs.filter(
@@ -224,11 +245,14 @@ def directory_queryset(query="", plan=""):
             | Q(admin_email__icontains=needle)
             | Q(plan_fk__name__icontains=needle)
             | Q(cadence__icontains=needle)
+            | Q(sales_owner__icontains=needle)
+            | Q(tags__icontains=needle)
+            | Q(internal_notes__icontains=needle)
         ).distinct()
     return qs
 
 
-def _tenant_rows(query="", plan=""):
+def _tenant_rows(query="", plan="", tag=""):
     last_job = ProvisionJob.objects.filter(tenant=OuterRef("pk")).order_by("-pk")
     last_backup = (
         ProvisionJob.objects.filter(
@@ -239,7 +263,7 @@ def _tenant_rows(query="", plan=""):
         .order_by("-finished_at", "-pk")
     )
     tenants = (
-        directory_queryset(query, plan).select_related("plan_fk")
+        directory_queryset(query, plan, tag).select_related("plan_fk")
         .annotate(
             last_job_kind=Subquery(last_job.values("kind")[:1]),
             last_job_status=Subquery(last_job.values("status")[:1]),
@@ -267,6 +291,7 @@ def _tenant_rows(query="", plan=""):
                 "primary_host": primary,
                 "last_job": last_job_label,
                 "last_backup_at": tenant.last_backup_at,
+                "backup_sla": backup_sla_label(tenant.last_backup_at),
                 "needs_setup": bool(tenant.setup_password_encrypted),
                 "seat_pct": _usage_pct(tenant.active_seats, tenant.seat_limit),
                 "storage_pct": _usage_pct(tenant.used_storage_gb, tenant.storage_limit_gb),
@@ -337,10 +362,11 @@ def tenant_list(request):
     now = timezone.now()
     query = (request.GET.get("q") or "").strip()
     plan_filter = (request.GET.get("plan") or "").strip()
-    rows = _tenant_rows(query, plan_filter)
+    tag_filter = (request.GET.get("tag") or "").strip()
+    rows = _tenant_rows(query, plan_filter, tag_filter)
     failed_jobs_7d = _failed_jobs_last_7_days(now=now)
     directory = _summarize(rows, now=now, failed_jobs_7d=failed_jobs_7d)
-    if query or plan_filter:
+    if query or plan_filter or tag_filter:
         platform = _summarize(
             _tenant_rows(),
             now=now,
@@ -369,15 +395,21 @@ def tenant_list(request):
         },
         {"id": Tenant.Status.FAILED, "label": "Failed", "count": directory["failed"]},
     ]
+    visible = _visible_rows(rows, status)
+    page_obj, page_rows = paginate(request, visible)
     return render_control(
         request,
         "control/tenant_list.html",
         {
-            "rows": _visible_rows(rows, status),
+            "rows": page_rows,
+            "page_obj": page_obj,
+            "visible_count": len(visible),
+            "page_query_string": _query_without_page(request),
             "stats": platform,
             "status_tabs": status_tabs,
             "query": query,
             "plan_filter": plan_filter,
+            "tag_filter": tag_filter,
             "plans": Plan.objects.order_by("sort_order", "name"),
             "status_filter": status,
             "activity": ProvisionJob.objects.select_related("tenant").order_by("-pk")[:8],
@@ -387,7 +419,13 @@ def tenant_list(request):
     )
 
 
-@operator_required
+def _query_without_page(request) -> str:
+    params = request.GET.copy()
+    params.pop("page", None)
+    return params.urlencode()
+
+
+@staff_required
 @require_http_methods(["GET", "POST"])
 def plans(request):
     sellable = list(
@@ -646,7 +684,7 @@ def _billing_context(status="", error=""):
         "tiers": tiers,
         "total_monthly": total_monthly,
         "trials": trials,
-        "invoices": list(invoices),
+        "invoices": invoices,
         "invoice_status": status,
         "billing_error": error,
         "invoice_tabs": [
@@ -661,9 +699,95 @@ def _billing_context(status="", error=""):
 
 @operator_required
 @require_http_methods(["GET"])
+def capacity(request):
+    """Seats/storage capacity across tenants. Control DB only."""
+    rows = []
+    for tenant in Tenant.objects.exclude(
+        status__in=(Tenant.Status.DELETED,)
+    ).select_related("plan_fk").order_by("name"):
+        rows.append(
+            {
+                "tenant": tenant,
+                "seat_pct": _usage_pct(tenant.active_seats, tenant.seat_limit),
+                "storage_pct": _usage_pct(tenant.used_storage_gb, tenant.storage_limit_gb),
+                "tags": tenant.tag_list(),
+            }
+        )
+    page_obj, page_rows = paginate(request, rows)
+    return render_control(
+        request,
+        "control/capacity.html",
+        {
+            "rows": page_rows,
+            "page_obj": page_obj,
+            "page_query_string": _query_without_page(request),
+            "capacity_count": len(rows),
+        },
+    )
+
+
+@operator_required
+@require_http_methods(["GET"])
+def capacity_export(request):
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="capacity.csv"'
+    writer = csv.writer(response)
+    writer.writerow(
+        [
+            "slug",
+            "name",
+            "status",
+            "plan",
+            "active_seats",
+            "seat_limit",
+            "used_storage_gb",
+            "storage_limit_gb",
+            "sales_owner",
+            "tags",
+            "usage_updated_at",
+        ]
+    )
+    for tenant in Tenant.objects.exclude(status=Tenant.Status.DELETED).select_related(
+        "plan_fk"
+    ).order_by("slug"):
+        writer.writerow(
+            [
+                tenant.slug,
+                tenant.name,
+                tenant.status,
+                tenant.plan_fk.code if tenant.plan_fk_id else "",
+                tenant.active_seats,
+                tenant.seat_limit,
+                tenant.used_storage_gb,
+                tenant.storage_limit_gb,
+                tenant.sales_owner,
+                tenant.tags,
+                tenant.usage_updated_at.isoformat() if tenant.usage_updated_at else "",
+            ]
+        )
+    return response
+
+
+@operator_required
+@require_http_methods(["GET"])
 def billing(request):
     status = _invoice_status(request.GET.get("status"))
-    return render_control(request, "control/billing.html", _billing_context(status))
+    query = (request.GET.get("q") or "").strip()
+    context = _billing_context(status)
+    invoices = context["invoices"]
+    if query:
+        invoices = invoices.filter(
+            Q(tenant__slug__icontains=query)
+            | Q(tenant__name__icontains=query)
+            | Q(plan_code__icontains=query)
+            | Q(period_label__icontains=query)
+        )
+    page_obj, page_rows = paginate(request, invoices)
+    context["invoices"] = page_rows
+    context["page_obj"] = page_obj
+    context["page_query_string"] = _query_without_page(request)
+    context["billing_query"] = query
+    return render_control(request, "control/billing.html", context)
 
 
 @operator_required
@@ -716,15 +840,22 @@ def _csv_cell(value) -> str:
 def _invoice_action(request, pk, change):
     invoice = get_object_or_404(Invoice.objects.select_related("tenant"), pk=pk)
     status = _invoice_status(request.POST.get("status"))
+    next_url = (request.POST.get("next") or "").strip()
     try:
         change(invoice)
     except BillingError as exc:
+        if next_url.startswith("/control/tenants/"):
+            messages.error(request, str(exc))
+            return redirect(next_url)
         return render_control(
             request,
             "control/billing.html",
             _billing_context(status, error=str(exc)),
             status=400,
         )
+    if next_url.startswith("/control/tenants/"):
+        messages.success(request, f"Invoice {invoice.pk} updated.")
+        return redirect(next_url)
     if status:
         return redirect(f"/control/billing/?status={status}")
     return redirect("control-billing")
@@ -760,23 +891,34 @@ def invoice_void(request, pk):
 @require_http_methods(["GET"])
 def audit(request):
     selected = (request.GET.get("category") or "").strip()
+    query = (request.GET.get("q") or "").strip()
     allowed = {choice.value for choice in OperatorAudit.Category}
     if selected not in allowed:
         selected = ""
     rows = OperatorAudit.objects.select_related("operator").order_by("-created_at", "-pk")
     if selected:
         rows = rows.filter(category=selected)
-    rows = list(rows[:500])
-    slugs = {row.slug for row in rows if row.slug}
+    if query:
+        rows = rows.filter(
+            Q(slug__icontains=query)
+            | Q(detail__icontains=query)
+            | Q(action__icontains=query)
+            | Q(operator__email__icontains=query)
+        )
+    page_obj, page_rows = paginate(request, rows)
+    slugs = {row.slug for row in page_rows if row.slug}
     existing = set(Tenant.objects.filter(slug__in=slugs).values_list("slug", flat=True))
-    for row in rows:
+    for row in page_rows:
         row.detail = public_audit_detail(row.detail)
         row.tenant_exists = bool(row.slug) and row.slug in existing
     return render_control(
         request,
         "control/audit.html",
         {
-            "audits": rows,
+            "audits": page_rows,
+            "page_obj": page_obj,
+            "page_query_string": _query_without_page(request),
+            "audit_query": query,
             "audit_category": selected,
             "audit_tabs": [{"id": "", "label": "All"}]
             + [
@@ -963,17 +1105,36 @@ def _detail_context(tenant, delete_error="", restore_error="", remove_error="", 
     signup_url = ""
     if state == "pending":
         host = primary_host or f"{tenant.slug}.{settings.HORILLA_PLATFORM_DOMAIN}"
-        signup_url = f"http://{host}/login/"
+        signup_url = tenant_public_url(host, "/login/")
     backup_rows, dumps_error = _backup_rows(tenant.slug)
     job_rows = []
     watch_jobs = tenant.status == Tenant.Status.PROVISIONING
-    for job in tenant.jobs.order_by("-pk"):
+    for job in tenant.jobs.order_by("-pk")[:50]:
         if job.status in {ProvisionJob.Status.QUEUED, ProvisionJob.Status.RUNNING}:
             watch_jobs = True
-        job_rows.append({"job": job, "steps": _job_steps(job)})
+        job_rows.append(
+            {
+                "job": job,
+                "steps": _job_steps(job),
+                "hint": job_recovery_hint(job),
+                "can_retry": can_retry_job(job),
+            }
+        )
     section = active_section if active_section in DETAIL_SECTIONS else "all"
     if delete_error or restore_error or remove_error:
         section = "operations"
+    last_backup = (
+        tenant.jobs.filter(
+            kind=ProvisionJob.Kind.BACKUP,
+            status=ProvisionJob.Status.SUCCEEDED,
+        )
+        .order_by("-finished_at", "-pk")
+        .first()
+    )
+    last_backup_at = last_backup.finished_at if last_backup else None
+    invoices = list(
+        tenant.invoices.order_by("-issued_on", "-pk")[:20]
+    )
     return {
         "tenant": tenant,
         "domains": domains,
@@ -1000,6 +1161,18 @@ def _detail_context(tenant, delete_error="", restore_error="", remove_error="", 
         "suspend_form": SuspendForm(),
         "subscription_form": SubscriptionForm(tenant=tenant),
         "can_convert": _can_convert(tenant),
+        "tenant_invoices": invoices,
+        "backup_sla": backup_sla_label(last_backup_at),
+        "last_backup_at": last_backup_at,
+        "billing_summary": _tenant_billing_summary(tenant),
+        "notes_form": TenantNotesForm(
+            initial={
+                "sales_owner": tenant.sales_owner,
+                "tags": tenant.tags,
+                "internal_notes": tenant.internal_notes,
+            }
+        ),
+        "primary_open_url": tenant_public_url(primary_host) if primary_host else "",
     }
 
 
@@ -1020,13 +1193,40 @@ def _usage_pct(used, limit) -> int:
     return min(100, round((used / limit) * 100))
 
 
+def _tenant_billing_summary(tenant):
+    """Trial / past-due / renewal cues for the tenant detail card."""
+    today = timezone.localdate()
+    open_count = tenant.invoices.filter(status=Invoice.Status.OPEN).count()
+    past_due_count = tenant.invoices.filter(status=Invoice.Status.PAST_DUE).count()
+    trial_days = None
+    if tenant.trial_ends_at:
+        trial_days = (timezone.localdate(tenant.trial_ends_at) - today).days
+    return {
+        "open_count": open_count,
+        "past_due_count": past_due_count,
+        "trial_days": trial_days,
+        "can_issue": tenant.plan_fk_id is not None
+        and tenant.status
+        in (
+            Tenant.Status.ACTIVE,
+            Tenant.Status.TRIALING,
+            Tenant.Status.PAST_DUE,
+        ),
+    }
+
+
 @operator_required
 @require_http_methods(["GET"])
 def tenant_detail(request, slug):
+    from control.health import tenant_health as run_tenant_health
+
     tenant = get_object_or_404(Tenant.objects.select_related("plan_fk"), slug=slug)
     section = (request.GET.get("section") or "all").strip().lower()
     context = _detail_context(tenant, active_section=section)
     context["revealed_setup_password"] = consume_setup_password(request, slug)
+    # Auto-run health on Operations (and full page) so operators see status without a click.
+    if section in ("all", "operations"):
+        context["health_lines"] = run_tenant_health(tenant)
     return render_control(request, "control/tenant_detail.html", context)
 
 
@@ -1197,7 +1397,20 @@ def tenant_subscription(request, slug):
     plan = form.cleaned_data["plan"]
     cadence = Tenant.Cadence.MONTHLY
     addons = list(form.cleaned_data["addons"])
-    changed = subscription_changed(tenant, plan, cadence, [addon.code for addon in addons])
+    addon_codes = [addon.code for addon in addons]
+    changed = subscription_changed(tenant, plan, cadence, addon_codes)
+    if changed and not form.cleaned_data.get("confirmed"):
+        preview = quote(
+            plan.code,
+            cadence,
+            tenant.seat_limit,
+            addon_codes,
+        )
+        context = _detail_context(tenant, active_section="overview")
+        context["subscription_form"] = form
+        context["subscription_preview"] = preview
+        context["subscription_needs_confirm"] = True
+        return render_control(request, "control/tenant_detail.html", context)
     with transaction.atomic():
         tenant.plan_fk = plan
         tenant.cadence = cadence
@@ -1205,8 +1418,32 @@ def tenant_subscription(request, slug):
         tenant.addons.set(addons)
         if changed:
             lock_subscription(tenant)
-            issue_invoice(tenant, request.operator)
+            if form.cleaned_data.get("issue_invoice", True):
+                issue_invoice(tenant, request.operator)
     messages.success(request, f"Saved the subscription for {tenant.slug}.")
+    return redirect(f"/control/tenants/{tenant.slug}/?section=overview")
+
+
+@operator_required
+@require_POST
+def tenant_notes(request, slug):
+    tenant = get_object_or_404(Tenant, slug=slug)
+    form = TenantNotesForm(request.POST)
+    if not form.is_valid():
+        context = _detail_context(tenant, active_section="overview")
+        context["notes_form"] = form
+        return render_control(request, "control/tenant_detail.html", context, status=400)
+    tenant.sales_owner = (form.cleaned_data.get("sales_owner") or "").strip()
+    tenant.tags = normalize_tags(form.cleaned_data.get("tags") or "")
+    tenant.internal_notes = form.cleaned_data.get("internal_notes") or ""
+    tenant.save(update_fields=["sales_owner", "tags", "internal_notes"])
+    record_operator_action(
+        operator=request.operator,
+        action=OperatorAudit.Action.NOTES_UPDATE,
+        slug=tenant.slug,
+        detail="Updated notes, owner, or tags.",
+    )
+    messages.success(request, "Saved notes and tags.")
     return redirect(f"/control/tenants/{tenant.slug}/?section=overview")
 
 
@@ -1257,6 +1494,153 @@ def tenant_migrate(request, slug):
     except ProvisionError as exc:
         return _operation_rejected(request, tenant, exc)
     return _queue(request, tenant, OperatorAudit.Action.MIGRATE, job)
+
+
+@operator_required
+@require_POST
+def tenant_seed_email(request, slug):
+    tenant = get_object_or_404(Tenant, slug=slug)
+    try:
+        job = enqueue_seed_email(tenant)
+    except ProvisionError as exc:
+        return _operation_rejected(request, tenant, exc)
+    return _queue(request, tenant, OperatorAudit.Action.SEED_EMAIL, job)
+
+
+@operator_required
+@require_POST
+def tenant_job_retry(request, slug, pk):
+    tenant = get_object_or_404(Tenant, slug=slug)
+    job = get_object_or_404(ProvisionJob, pk=pk, tenant=tenant)
+    try:
+        queued = retry_failed_job(job)
+    except ProvisionError as exc:
+        return _operation_rejected(request, tenant, exc)
+    action = {
+        ProvisionJob.Kind.CREATE: OperatorAudit.Action.CREATE,
+        ProvisionJob.Kind.MIGRATE: OperatorAudit.Action.MIGRATE,
+        ProvisionJob.Kind.BACKUP: OperatorAudit.Action.BACKUP,
+        ProvisionJob.Kind.SEED_EMAIL: OperatorAudit.Action.SEED_EMAIL,
+        ProvisionJob.Kind.RESTORE: OperatorAudit.Action.RESTORE,
+    }.get(job.kind, OperatorAudit.Action.MIGRATE)
+    return _queue(request, tenant, action, queued)
+
+
+@staff_required
+@require_POST
+def tenant_issue_invoice(request, slug):
+    tenant = get_object_or_404(Tenant.objects.select_related("plan_fk"), slug=slug)
+    invoice = issue_invoice(tenant, request.operator)
+    if invoice is None:
+        messages.error(request, "Assign a plan before issuing an invoice.")
+    else:
+        messages.success(
+            request,
+            f"Issued invoice {invoice.pk} for {invoice.amount_rupees} rupees.",
+        )
+    return redirect(f"/control/tenants/{tenant.slug}/?section=overview")
+
+
+@operator_required
+@require_http_methods(["GET", "POST"])
+def bulk_ops(request):
+    result = None
+    if request.method == "POST":
+        kind = (request.POST.get("kind") or "").strip()
+        if kind not in {"migrate", "backup", "seed_email"}:
+            messages.error(request, "Choose migrate, backup, or seed email.")
+        else:
+            result = enqueue_bulk(kind)
+            record_operator_action(
+                operator=request.operator,
+                action=OperatorAudit.Action.MIGRATE
+                if kind == "migrate"
+                else OperatorAudit.Action.BACKUP
+                if kind == "backup"
+                else OperatorAudit.Action.SEED_EMAIL,
+                detail=(
+                    f"Bulk {kind}: enqueued {result['enqueued']}, "
+                    f"skipped {result['skipped']}."
+                ),
+            )
+            messages.success(
+                request,
+                f"Queued {result['enqueued']} {kind} job(s); "
+                f"skipped {result['skipped']}.",
+            )
+    from control.ops import bulk_eligible_tenants
+    from control.models import PlatformEmailConfig
+
+    return render_control(
+        request,
+        "control/bulk_ops.html",
+        {
+            "eligible_count": bulk_eligible_tenants().count(),
+            "platform_email_ready": PlatformEmailConfig.load().is_ready(),
+            "bulk_result": result,
+        },
+    )
+
+
+@operator_required
+@require_http_methods(["GET", "POST"])
+def platform_email(request):
+    cfg = PlatformEmailConfig.load()
+    initial = {
+        "enabled": cfg.enabled,
+        "host": cfg.host,
+        "port": cfg.port,
+        "from_email": cfg.from_email,
+        "username": cfg.username,
+        "display_name": cfg.display_name,
+        "use_tls": cfg.use_tls,
+        "use_ssl": cfg.use_ssl,
+        "timeout": cfg.timeout,
+    }
+    form = PlatformEmailForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        cfg.enabled = bool(data["enabled"])
+        cfg.host = (data.get("host") or "").strip()
+        cfg.port = data.get("port")
+        cfg.from_email = (data.get("from_email") or "").strip()
+        cfg.username = (data.get("username") or "").strip()
+        cfg.display_name = (data.get("display_name") or "").strip()
+        cfg.use_tls = bool(data.get("use_tls"))
+        cfg.use_ssl = bool(data.get("use_ssl"))
+        cfg.timeout = data.get("timeout")
+        new_password = data.get("password") or ""
+        if new_password:
+            cfg.set_password(new_password)
+        elif cfg.enabled and not cfg.password_encrypted:
+            form.add_error("password", "Password is required when enabling.")
+            return render_control(
+                request,
+                "control/platform_email.html",
+                {
+                    "form": form,
+                    "config": cfg,
+                    "password_set": bool(cfg.password_encrypted),
+                },
+                status=400,
+            )
+        cfg.save()
+        record_operator_action(
+            operator=request.operator,
+            action=OperatorAudit.Action.PLATFORM_EMAIL_UPDATE,
+            detail="Updated platform email template.",
+        )
+        messages.success(request, "Platform email saved.")
+        return redirect("control-platform-email")
+    return render_control(
+        request,
+        "control/platform_email.html",
+        {
+            "form": form,
+            "config": cfg,
+            "password_set": bool(cfg.password_encrypted),
+        },
+    )
 
 
 @operator_required
@@ -1319,7 +1703,17 @@ def tenant_restore(request, slug):
 def tenant_delete(request, slug):
     tenant = get_object_or_404(Tenant, slug=slug)
     form = DeleteConfirmForm(request.POST)
-    typed = form.cleaned_data.get("confirm_slug", "") if form.is_valid() else ""
+    if not form.is_valid():
+        return render_control(
+            request,
+            "control/tenant_detail.html",
+            _detail_context(
+                tenant,
+                delete_error="Complete the offboarding checklist and type the slug.",
+            ),
+            status=400,
+        )
+    typed = form.cleaned_data.get("confirm_slug", "")
     if typed != tenant.slug:
         return render_control(
             request,
@@ -1393,6 +1787,7 @@ def operators(request):
         operator = Operator(
             email=form.cleaned_data["email"],
             is_staff=form.cleaned_data["is_staff"],
+            is_support=form.cleaned_data["is_support"],
             is_active=True,
         )
         operator.set_password(form.cleaned_data["password"])

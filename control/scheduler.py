@@ -21,3 +21,18 @@ register_job(
     hour=1,
     minute=15,
 )
+
+
+def operator_alert_sweep():
+    from control.notify import run_scheduled_operator_alerts
+
+    run_scheduled_operator_alerts()
+
+
+register_job(
+    operator_alert_sweep,
+    "interval",
+    job_id="control.operator_alerts",
+    per_tenant=False,
+    hours=6,
+)

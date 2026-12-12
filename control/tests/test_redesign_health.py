@@ -192,10 +192,15 @@ class TenantHealthTests(TestCase):
             "/control/login/",
             {"email": "health-ops@example.com", "password": "correct-horse"},
         )
-        quiet = self.client.get(f"/control/tenants/{tenant.slug}/")
-        self.assertContains(quiet, "Health checks have not been run.")
-        self.assertNotContains(quiet, "No successful backup.")
-        with mock.patch("control.health._probe_connection"):
+        with mock.patch("control.health._probe_connection"), mock.patch(
+            "control.health._platform_mail_managed", return_value=False
+        ):
+            auto = self.client.get(f"/control/tenants/{tenant.slug}/")
+        self.assertContains(auto, "No successful backup.")
+        self.assertContains(auto, "Re-run checks")
+        with mock.patch("control.health._probe_connection"), mock.patch(
+            "control.health._platform_mail_managed", return_value=False
+        ):
             ran = self.client.post(f"/control/tenants/{tenant.slug}/health/")
         self.assertEqual(ran.status_code, 200)
         self.assertContains(ran, "No successful backup.")

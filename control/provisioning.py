@@ -232,6 +232,29 @@ def enqueue_migrate(tenant):
     )
 
 
+def enqueue_seed_email(tenant):
+    """Queue a push of the platform SMTP template into the tenant database."""
+    from control.models import PlatformEmailConfig
+
+    _reject_if_create_or_delete_blocked(tenant)
+    if tenant.status in (
+        Tenant.Status.PROVISIONING,
+        Tenant.Status.FAILED,
+        Tenant.Status.DELETING,
+        Tenant.Status.DELETED,
+    ):
+        raise ProvisionError("Tenant is not ready for email seeding.")
+    if not PlatformEmailConfig.load().is_ready():
+        raise ProvisionError(
+            "Platform email is not configured. Set it under Platform email first."
+        )
+    return ProvisionJob.objects.create(
+        tenant=tenant,
+        kind=ProvisionJob.Kind.SEED_EMAIL,
+        status=ProvisionJob.Status.QUEUED,
+    )
+
+
 def enqueue_restore(tenant, dump_name):
     """Queue a restore. The dump name is a file name, not a path or a password."""
     _reject_if_create_or_delete_blocked(tenant)
@@ -593,6 +616,59 @@ def seed_reference_data():
     seed_indian_id_fields()
 
 
+def seed_platform_email(tenant):
+    """Write the control-plane SMTP template into the active tenant database."""
+    from control.models import PlatformEmailConfig
+
+    cfg = PlatformEmailConfig.load()
+    if not cfg.is_ready():
+        raise ProvisionError(
+            "Platform email is not configured. Set it under Platform email first."
+        )
+    alias = ensure_tenant_connection(tenant)
+    token = activate_tenant_alias(alias)
+    try:
+        apply_platform_email_config(cfg)
+    finally:
+        clear_tenant_alias(token)
+
+
+def apply_platform_email_config(cfg):
+    """Upsert the managed primary DynamicEmailConfiguration in the current tenant DB."""
+    from base.models import DynamicEmailConfiguration
+
+    password = cfg.password()
+    managed = DynamicEmailConfiguration.objects.filter(is_platform_managed=True).first()
+    primary = DynamicEmailConfiguration.objects.filter(is_primary=True).first()
+    target = managed or primary
+    fields = {
+        "host": cfg.host,
+        "port": cfg.port,
+        "from_email": cfg.from_email,
+        "username": cfg.username,
+        "display_name": cfg.display_name or "",
+        "password": password,
+        "use_tls": cfg.use_tls,
+        "use_ssl": cfg.use_ssl,
+        "fail_silently": False,
+        "is_primary": True,
+        "is_platform_managed": True,
+        "use_dynamic_display_name": True,
+        "timeout": cfg.timeout,
+        "company_id": None,
+    }
+    if target is None:
+        # Avoid DynamicEmailConfiguration.save() sibling-delete quirks on company_id=None.
+        DynamicEmailConfiguration.objects.filter(company_id=None).delete()
+        DynamicEmailConfiguration.objects.filter(is_primary=True).update(is_primary=False)
+        DynamicEmailConfiguration.objects.create(**fields)
+        return
+    DynamicEmailConfiguration.objects.filter(is_primary=True).exclude(pk=target.pk).update(
+        is_primary=False
+    )
+    DynamicEmailConfiguration.objects.filter(pk=target.pk).update(**fields)
+
+
 def seed_tenant(tenant, payload):
     """Put the reference data every tenant needs into its database.
 
@@ -667,6 +743,10 @@ def _run_claimed(job):
             job.step = "migrate"
             migrate_tenant(job.tenant)
             _succeed(job)
+        elif job.kind == ProvisionJob.Kind.SEED_EMAIL:
+            job.step = "seed_email"
+            seed_platform_email(job.tenant)
+            _succeed(job)
         elif job.kind == ProvisionJob.Kind.RESTORE:
             _run_restore(job)
             _succeed(job)
@@ -722,6 +802,12 @@ def _fail(job, exc):
     if tenant.status in (Tenant.Status.PROVISIONING, Tenant.Status.DELETING):
         tenant.status = Tenant.Status.FAILED
         tenant.save(update_fields=["status"])
+    try:
+        from control.notify import notify_job_failed
+
+        notify_job_failed(job)
+    except Exception:  # noqa: BLE001
+        logger.exception("Operator notify after job fail skipped")
 
 
 def _step_validate(job):

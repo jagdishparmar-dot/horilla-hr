@@ -250,6 +250,17 @@ class SubscriptionForm(forms.Form):
         required=False,
         widget=forms.CheckboxSelectMultiple(attrs={"class": CHECKBOX_CLASS}),
     )
+    confirmed = forms.BooleanField(
+        label="I confirm this plan change",
+        required=False,
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
+    issue_invoice = forms.BooleanField(
+        label="Issue an open invoice now",
+        required=False,
+        initial=True,
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
 
     def __init__(self, *args, tenant, **kwargs):
         self.tenant = tenant
@@ -297,9 +308,45 @@ class SubscriptionForm(forms.Form):
 
 
 class DeleteConfirmForm(forms.Form):
+    backup_confirmed = forms.BooleanField(
+        label="Final backup is confirmed (or none needed)",
+        required=True,
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
+    customer_notified = forms.BooleanField(
+        label="Customer / workspace admin has been notified",
+        required=True,
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
+    suspend_acknowledged = forms.BooleanField(
+        label="Workspace will be suspended/deleted; I understand this is irreversible",
+        required=True,
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
     confirm_slug = forms.CharField(
         label="Type the slug to delete",
         widget=forms.TextInput(attrs={"class": INPUT_CLASS, "autocomplete": "off"}),
+    )
+
+
+class TenantNotesForm(forms.Form):
+    sales_owner = forms.CharField(
+        label="Sales owner",
+        required=False,
+        max_length=200,
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "Name or email"}),
+    )
+    tags = forms.CharField(
+        label="Tags",
+        required=False,
+        max_length=255,
+        help_text="Comma-separated (e.g. vip, churn-risk, enterprise).",
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS}),
+    )
+    internal_notes = forms.CharField(
+        label="Internal notes",
+        required=False,
+        widget=forms.Textarea(attrs={"class": INPUT_CLASS, "rows": 4}),
     )
 
 
@@ -335,10 +382,17 @@ class OperatorCreateForm(forms.Form):
         widget=forms.PasswordInput(attrs={"class": INPUT_CLASS, "autocomplete": "new-password"}),
     )
     is_staff = forms.BooleanField(
-        label="Can manage operators",
+        label="Staff (super)",
         required=False,
         initial=True,
-        help_text="Staff operators can create and deactivate other operators.",
+        help_text="Staff can purge, restore, manage catalog, billing ledger actions, and operators.",
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
+    is_support = forms.BooleanField(
+        label="Support",
+        required=False,
+        initial=False,
+        help_text="Support can view tenants and run soft ops (no purge/restore/catalog).",
         widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
     )
 
@@ -348,6 +402,93 @@ class OperatorCreateForm(forms.Form):
     def clean_password(self):
         email = (self.cleaned_data.get("email") or "").strip().lower()
         return validate_operator_password(self.cleaned_data["password"], email)
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("is_staff") and not cleaned.get("is_support"):
+            self.add_error("is_support", "Choose Staff and/or Support.")
+        return cleaned
+
+
+class PlatformEmailForm(forms.Form):
+    """Control-plane SMTP template pushed into tenant databases."""
+
+    enabled = forms.BooleanField(
+        label="Enabled",
+        required=False,
+        help_text="Turn on before seeding tenants.",
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
+    host = forms.CharField(
+        label="Email host",
+        max_length=256,
+        required=False,
+        widget=forms.TextInput(
+            attrs={"class": INPUT_CLASS, "placeholder": "smtp.example.com"}
+        ),
+    )
+    port = forms.IntegerField(
+        label="Port",
+        required=False,
+        min_value=1,
+        max_value=65535,
+        widget=forms.NumberInput(attrs={"class": INPUT_CLASS, "placeholder": "587"}),
+    )
+    from_email = forms.EmailField(
+        label="Default from email",
+        required=False,
+        widget=forms.EmailInput(attrs={"class": INPUT_CLASS}),
+    )
+    username = forms.CharField(
+        label="Username",
+        max_length=256,
+        required=False,
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "autocomplete": "off"}),
+    )
+    display_name = forms.CharField(
+        label="Display name",
+        max_length=256,
+        required=False,
+        widget=forms.TextInput(attrs={"class": INPUT_CLASS, "placeholder": "ClockMe"}),
+    )
+    password = forms.CharField(
+        label="Password",
+        required=False,
+        help_text="Leave blank to keep the current password.",
+        widget=forms.PasswordInput(
+            attrs={"class": INPUT_CLASS, "autocomplete": "new-password"},
+            render_value=False,
+        ),
+    )
+    use_tls = forms.BooleanField(
+        label="Use TLS",
+        required=False,
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
+    use_ssl = forms.BooleanField(
+        label="Use SSL",
+        required=False,
+        widget=forms.CheckboxInput(attrs={"class": CHECKBOX_CLASS}),
+    )
+    timeout = forms.IntegerField(
+        label="Timeout (seconds)",
+        required=False,
+        min_value=1,
+        max_value=300,
+        widget=forms.NumberInput(attrs={"class": INPUT_CLASS}),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("use_tls") and cleaned.get("use_ssl"):
+            raise forms.ValidationError(
+                "Use TLS and Use SSL are mutually exclusive."
+            )
+        if cleaned.get("enabled"):
+            for name in ("host", "port", "from_email", "username"):
+                if not cleaned.get(name):
+                    self.add_error(name, "Required when enabled.")
+        return cleaned
 
 
 class OperatorPasswordForm(forms.Form):
