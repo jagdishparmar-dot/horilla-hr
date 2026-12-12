@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -154,10 +155,12 @@ class _ServerUrlScreenState extends ConsumerState<ServerUrlScreen> {
                 autocorrect: false,
                 textCapitalization: TextCapitalization.none,
                 onFieldSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Server URL',
-                  hintText: 'https://hr.yourcompany.com or http://192.168.x.x:8000',
-                  prefixIcon: Padding(
+                  hintText: kDebugMode
+                      ? 'https://hr.yourcompany.com or http://192.168.x.x:8000'
+                      : 'https://hr.yourcompany.com',
+                  prefixIcon: const Padding(
                     padding: EdgeInsets.all(12),
                     child: HugeIcon(
                       icon: HugeIcons.strokeRoundedLink01,

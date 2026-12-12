@@ -38,6 +38,7 @@ class ProfileScreen extends ConsumerWidget {
     final bundle = bundleAsync.asData?.value;
 
     return MorePage(
+      protect: true,
       title: 'My Profile',
       backLabel: backLabel,
       actions: [

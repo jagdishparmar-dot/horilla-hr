@@ -320,7 +320,11 @@ bool _looksSensitive(String text) {
   if (lower.contains('bearer ') ||
       lower.contains('authorization:') ||
       lower.contains('refresh_token') ||
-      lower.contains('access_token')) {
+      lower.contains('access_token') ||
+      lower.contains('password=') ||
+      lower.contains('secret_key') ||
+      lower.contains('traceback') ||
+      lower.contains('exception value')) {
     return true;
   }
   // Compact JWT: header.payload.signature (base64url).

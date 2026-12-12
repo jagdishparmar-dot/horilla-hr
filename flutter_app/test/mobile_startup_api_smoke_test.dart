@@ -9,7 +9,7 @@
 ///   --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1 ^
 ///   --dart-define=TENANT_HOST=demo.localhost ^
 ///   --dart-define=TEST_USERNAME=demo@employee.com ^
-///   --dart-define=TEST_PASSWORD=Demo@12345
+///   --dart-define=TEST_PASSWORD=...
 /// ```
 library;
 
@@ -47,7 +47,7 @@ Future<void> _login(Dio dio) async {
     '/auth/login/',
     data: {'username': _username, 'password': _password},
   );
-  expect(response.statusCode, 200, reason: 'login failed: ${response.data}');
+  expect(response.statusCode, 200, reason: 'login failed');
   final data = response.data as Map<String, dynamic>;
   dio.options.headers['Authorization'] = 'Bearer ${data['access']}';
 }
@@ -61,9 +61,7 @@ void main() {
 
   setUpAll(() async {
     if (_username.isEmpty || _password.isEmpty) {
-      fail(
-        'Pass --dart-define=TEST_USERNAME and --dart-define=TEST_PASSWORD.',
-      );
+      fail('Pass --dart-define=TEST_USERNAME and --dart-define=TEST_PASSWORD.');
     }
     // ignore: avoid_print
     print('API_BASE_URL=${AppConfig.apiBaseUrl}');

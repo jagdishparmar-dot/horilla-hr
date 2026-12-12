@@ -9,10 +9,12 @@ The ClockMe server URL is entered in the app on first launch (and under
 **More → Server address**). A dart-define is not required for store builds.
 
 ```bash
-flutter build appbundle --release
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
 ```
 
 Upload `build/app/outputs/bundle/release/app-release.aab`.
+Archive `build/symbols` with the release. Do not commit it.
+Release builds require HTTPS. `android/key.properties` must point at the upload keystore; the build refuses to sign with the debug key.
 
 ## Signing
 

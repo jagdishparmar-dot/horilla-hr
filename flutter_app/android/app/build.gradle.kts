@@ -44,14 +44,34 @@ android {
 
     buildTypes {
         release {
-            signingConfig =
-                if (keystorePropertiesFile.exists()) {
-                    signingConfigs.getByName("release")
-                } else {
-                    signingConfigs.getByName("debug")
-                }
+            // Refuse debug-keystore fallback. assembleRelease / bundleRelease
+            // fail below when android/key.properties is absent.
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isDebuggable = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             ndk {
+                // Play Console native symbol upload. Not full debug info.
                 debugSymbolLevel = "SYMBOL_TABLE"
+            }
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "assembleRelease" || name == "bundleRelease") {
+        doFirst {
+            if (!keystorePropertiesFile.exists()) {
+                error(
+                    "Release builds require android/key.properties and a release " +
+                        "keystore. Debug signing is not used for release.",
+                )
             }
         }
     }

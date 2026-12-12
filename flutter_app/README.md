@@ -24,9 +24,10 @@ flutter run
 ### API base URL
 
 On first launch the app asks for your ClockMe server (for example
-`http://10.0.2.2:8000` on the Android emulator, or
-`https://hr.yourcompany.com`). It is saved on the device and can be changed
-later under **More → Server address**.
+`https://hr.yourcompany.com`). Debug builds also accept `http://` on loopback
+and private LAN hosts, such as `http://10.0.2.2:8000` on the Android emulator.
+Release and profile builds require HTTPS. The address is saved on the device
+and can be changed later under **More → Server address**.
 
 Live API tests / CLI tools can still pass a URL:
 
@@ -43,10 +44,10 @@ Application ID: **`com.codefest.clockme`**. Display name: **ClockMe**.
 The ClockMe URL is entered in the app, so a dart-define is not required for store builds:
 
 ```bash
-flutter build appbundle --release
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
 ```
 
-The signed AAB is `build/app/outputs/bundle/release/app-release.aab`. Upload that in Play Console (not an APK). HTTP company LAN hosts are allowed; prefer HTTPS in production.
+The signed AAB is `build/app/outputs/bundle/release/app-release.aab`. Upload that in Play Console (not an APK). Keep `build/symbols` private; it is how you deobfuscate Dart crashes and it is not inside the bundle. Release builds require HTTPS and `android/key.properties`. They are not signed with the debug keystore.
 
 Signing uses the existing keystore in `ClockMe-KeyStore-Details/` via `android/key.properties` (gitignored). Back the keystore and credentials up offline. If you lose the upload key, you cannot ship updates until Google resets it via Play App Signing.
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/security/protected_screen.dart';
 import '../home/home_provider.dart';
 import '../home/home_typography.dart';
 import 'more_models.dart';
@@ -163,197 +164,206 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: HomeType.of(context),
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          child: Material(
-            color: moreCanvas,
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Column(
-                children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 36,
-                    height: 5,
-                    decoration: BoxDecoration(
-                      color: const Color(0x33767680),
-                      borderRadius: BorderRadius.circular(99),
+    return ProtectedScreen(
+      blockWhenCompromised: true,
+      child: Theme(
+        data: HomeType.of(context),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.dark,
+            statusBarBrightness: Brightness.light,
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: Material(
+              color: moreCanvas,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 10),
+                    Container(
+                      width: 36,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: const Color(0x33767680),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    height: 48,
-                    child: Center(
-                      child: Text(
-                        'Edit Profile',
-                        textAlign: TextAlign.center,
-                        style: HomeType.headline(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: moreText,
+                    SizedBox(
+                      height: 48,
+                      child: Center(
+                        child: Text(
+                          'Edit Profile',
+                          textAlign: TextAlign.center,
+                          style: HomeType.headline(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            color: moreText,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: Form(
-                      key: _formKey,
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF0F3FF),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(top: 1),
-                                  child: HugeIcon(
-                                    icon: HugeIcons.strokeRoundedShield01,
-                                    color: moreBlue,
-                                    size: 18,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    'Name, email and employee ID are managed by HR and cannot be changed here.',
-                                    style: HomeType.body(
-                                      color: moreSecondary,
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: 12,
-                                      height: 1.4,
+                    Expanded(
+                      child: Form(
+                        key: _formKey,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(
+                                12,
+                                10,
+                                12,
+                                10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0F3FF),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 1),
+                                    child: HugeIcon(
+                                      icon: HugeIcons.strokeRoundedShield01,
+                                      color: moreBlue,
+                                      size: 18,
                                     ),
                                   ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'Name, email and employee ID are managed by HR and cannot be changed here.',
+                                      style: HomeType.body(
+                                        color: moreSecondary,
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 12,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            _Group(
+                              title: 'Contact',
+                              children: [
+                                _Field(
+                                  label: 'Mobile number',
+                                  controller: _phone,
+                                  keyboard: TextInputType.phone,
+                                  maxLength: 20,
+                                  validator: (v) {
+                                    final value = (v ?? '').trim();
+                                    if (value.isEmpty) {
+                                      return 'Mobile number is required';
+                                    }
+                                    if (!_phonePattern.hasMatch(value)) {
+                                      return 'Enter a valid number (7-20 digits, optional +)';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                                _Field(
+                                  label: 'Address',
+                                  controller: _address,
+                                  maxLength: 200,
+                                  maxLines: 3,
+                                  stacked: true,
+                                ),
+                                _Field(
+                                  label: 'City',
+                                  controller: _city,
+                                  maxLength: 30,
+                                ),
+                                _Field(
+                                  label: 'State',
+                                  controller: _state,
+                                  maxLength: 100,
+                                ),
+                                _Field(
+                                  label: 'Country',
+                                  controller: _country,
+                                  maxLength: 100,
+                                ),
+                                _Field(
+                                  label: 'Zip code',
+                                  controller: _zip,
+                                  maxLength: 20,
+                                  last: true,
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(height: 18),
-                          _Group(
-                            title: 'Contact',
-                            children: [
-                              _Field(
-                                label: 'Mobile number',
-                                controller: _phone,
-                                keyboard: TextInputType.phone,
-                                maxLength: 20,
-                                validator: (v) {
-                                  final value = (v ?? '').trim();
-                                  if (value.isEmpty) {
-                                    return 'Mobile number is required';
-                                  }
-                                  if (!_phonePattern.hasMatch(value)) {
-                                    return 'Enter a valid number (7-20 digits, optional +)';
-                                  }
-                                  return null;
-                                },
-                              ),
-                              _Field(
-                                label: 'Address',
-                                controller: _address,
-                                maxLength: 200,
-                                maxLines: 3,
-                                stacked: true,
-                              ),
-                              _Field(
-                                label: 'City',
-                                controller: _city,
-                                maxLength: 30,
-                              ),
-                              _Field(
-                                label: 'State',
-                                controller: _state,
-                                maxLength: 100,
-                              ),
-                              _Field(
-                                label: 'Country',
-                                controller: _country,
-                                maxLength: 100,
-                              ),
-                              _Field(
-                                label: 'Zip code',
-                                controller: _zip,
-                                maxLength: 20,
-                                last: true,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          _Group(
-                            title: 'Personal',
-                            children: [
-                              _TapRow(
-                                label: 'Date of birth',
-                                value: _dob == null
-                                    ? 'Select date'
-                                    : DateFormat('d MMMM yyyy').format(_dob!),
-                                placeholder: _dob == null,
-                                onTap: _pickDob,
-                              ),
-                              _DropdownRow(
-                                label: 'Gender',
-                                value: _gender,
-                                options: _genders,
-                                onChanged: (v) => setState(() => _gender = v),
-                              ),
-                              _DropdownRow(
-                                label: 'Marital status',
-                                value: _marital,
-                                options: _maritalStatuses,
-                                onChanged: (v) => setState(() => _marital = v),
-                                last: true,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-                          _Group(
-                            title: 'Emergency contact',
-                            children: [
-                              _Field(
-                                label: 'Name',
-                                controller: _emergencyName,
-                                maxLength: 20,
-                              ),
-                              _Field(
-                                label: 'Relation',
-                                controller: _emergencyRelation,
-                                maxLength: 20,
-                              ),
-                              _Field(
-                                label: 'Phone',
-                                controller: _emergencyPhone,
-                                keyboard: TextInputType.phone,
-                                maxLength: 15,
-                                last: true,
-                              ),
-                            ],
-                          ),
-                        ],
+                            const SizedBox(height: 18),
+                            _Group(
+                              title: 'Personal',
+                              children: [
+                                _TapRow(
+                                  label: 'Date of birth',
+                                  value: _dob == null
+                                      ? 'Select date'
+                                      : DateFormat('d MMMM yyyy').format(_dob!),
+                                  placeholder: _dob == null,
+                                  onTap: _pickDob,
+                                ),
+                                _DropdownRow(
+                                  label: 'Gender',
+                                  value: _gender,
+                                  options: _genders,
+                                  onChanged: (v) => setState(() => _gender = v),
+                                ),
+                                _DropdownRow(
+                                  label: 'Marital status',
+                                  value: _marital,
+                                  options: _maritalStatuses,
+                                  onChanged: (v) =>
+                                      setState(() => _marital = v),
+                                  last: true,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            _Group(
+                              title: 'Emergency contact',
+                              children: [
+                                _Field(
+                                  label: 'Name',
+                                  controller: _emergencyName,
+                                  maxLength: 20,
+                                ),
+                                _Field(
+                                  label: 'Relation',
+                                  controller: _emergencyRelation,
+                                  maxLength: 20,
+                                ),
+                                _Field(
+                                  label: 'Phone',
+                                  controller: _emergencyPhone,
+                                  keyboard: TextInputType.phone,
+                                  maxLength: 15,
+                                  last: true,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  _EditProfileActions(
-                    busy: _busy,
-                    onCancel: () => Navigator.of(context).maybePop(),
-                    onSave: _save,
-                  ),
-                ],
+                    _EditProfileActions(
+                      busy: _busy,
+                      onCancel: () => Navigator.of(context).maybePop(),
+                      onSave: _save,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

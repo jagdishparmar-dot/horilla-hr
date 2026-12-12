@@ -47,6 +47,7 @@ class _ExpenseClaimsScreenState extends ConsumerState<ExpenseClaimsScreen> {
     final async = ref.watch(expenseClaimsProvider);
 
     return MorePage(
+      protect: true,
       title: 'Expense claims',
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _fileClaim,
@@ -529,6 +530,7 @@ class _ClaimDetailScreenState extends ConsumerState<ClaimDetailScreen> {
   Widget build(BuildContext context) {
     final claim = widget.claim;
     return MorePage(
+      protect: true,
       title: 'Claim',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),

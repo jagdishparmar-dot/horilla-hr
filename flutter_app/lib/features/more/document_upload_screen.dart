@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../home/home_extra_sections.dart';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -453,6 +454,7 @@ class _UploadDocumentScreenState extends ConsumerState<UploadDocumentScreen> {
         }
       },
       child: MorePage(
+        protect: true,
         title: 'Upload document',
         body: Column(
           children: [
@@ -794,10 +796,7 @@ class _StatusPanel extends StatelessWidget {
     switch (phase) {
       case UploadPhase.done:
         color = homeGreenDeep;
-        leading = const Icon(
-          Icons.check_circle_rounded,
-          color: homeGreenDeep,
-        );
+        leading = const Icon(Icons.check_circle_rounded, color: homeGreenDeep);
       case UploadPhase.failed:
         color = homeRed;
         leading = Icon(

@@ -24,6 +24,7 @@ class DocumentsScreen extends ConsumerWidget {
     final hasDocuments = async.asData?.value.isNotEmpty ?? false;
 
     return MorePage(
+      protect: true,
       title: 'Documents',
       // With documents on screen the action floats, like the other More
       // lists. The empty state carries its own button instead.

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Debug only. Release and profile do not merge this source set. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <!-- Debug only. Release does not trust user-installed CAs or cleartext. -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
 </network-security-config>

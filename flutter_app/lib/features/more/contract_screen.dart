@@ -19,6 +19,7 @@ class ContractScreen extends ConsumerWidget {
     final async = ref.watch(contractsProvider);
 
     return MorePage(
+      protect: true,
       title: 'Pay',
       body: RefreshIndicator(
         onRefresh: () async {
@@ -36,7 +37,8 @@ class ContractScreen extends ConsumerWidget {
                 child: EmptyPanel(
                   icon: HugeIcons.strokeRoundedContracts,
                   title: 'No pay details yet',
-                  message: 'Your salary details will appear here once HR adds them.',
+                  message:
+                      'Your salary details will appear here once HR adds them.',
                   color: _tint,
                 ),
               );
@@ -119,10 +121,7 @@ class _ContractTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: homeGrey,
-                ),
+                const Icon(Icons.chevron_right_rounded, color: homeGrey),
               ],
             ),
           ),
@@ -171,6 +170,7 @@ class _ContractDetailScreenState extends ConsumerState<ContractDetailScreen> {
   Widget build(BuildContext context) {
     final item = widget.item;
     return MorePage(
+      protect: true,
       title: 'Pay',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),

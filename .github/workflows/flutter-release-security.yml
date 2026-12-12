@@ -1,0 +1,59 @@
+# Release-hardening gates for the ClockMe Flutter app.
+# A signed App Bundle is not built here: that requires the gitignored upload
+# keystore. Static checks fail the job when release config regresses.
+
+name: Flutter release security
+
+on:
+  push:
+    branches: [dev/v2.0, "2.0"]
+    paths:
+      - "flutter_app/**"
+      - ".github/workflows/flutter-release-security.yml"
+  pull_request:
+    branches: [dev/v2.0, "2.0"]
+    paths:
+      - "flutter_app/**"
+      - ".github/workflows/flutter-release-security.yml"
+  workflow_dispatch:
+
+jobs:
+  analyze-test-and-hardening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Unit and widget tests
+        run: |
+          mapfile -t tests < <(find test -name '*_test.dart' \
+            ! -name 'mobile_startup_api_smoke_test.dart' \
+            ! -name 'request_flow_api_test.dart' | sort)
+          flutter test "${tests[@]}"
+
+      - name: Pub vulnerability scan
+        run: python3 tool/osv_scan_pub.py
+
+      - name: Android hardening checks
+        run: python3 tool/check_android_hardening.py

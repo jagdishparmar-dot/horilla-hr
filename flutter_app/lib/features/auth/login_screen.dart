@@ -5,6 +5,7 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/branding.dart';
+import '../../core/security/protected_screen.dart';
 import '../../core/config.dart';
 import '../../core/server_url_provider.dart';
 import '../../core/theme.dart';
@@ -46,28 +47,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       parent: _enter,
       curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
     );
-    _brandSlide = Tween<Offset>(
-      begin: const Offset(0, 0.06),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _enter,
-        curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
-      ),
-    );
+    _brandSlide = Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _enter,
+            curve: const Interval(0.0, 0.55, curve: Curves.easeOutCubic),
+          ),
+        );
     _cardFade = CurvedAnimation(
       parent: _enter,
       curve: const Interval(0.22, 1.0, curve: Curves.easeOutCubic),
     );
-    _cardSlide = Tween<Offset>(
-      begin: const Offset(0, 0.05),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(
-        parent: _enter,
-        curve: const Interval(0.22, 1.0, curve: Curves.easeOutCubic),
-      ),
-    );
+    _cardSlide = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _enter,
+            curve: const Interval(0.22, 1.0, curve: Curves.easeOutCubic),
+          ),
+        );
     _enter.forward();
   }
 
@@ -121,71 +118,74 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
-    return Theme(
-      data: HomeType.of(context),
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark.copyWith(
-          statusBarColor: Colors.transparent,
-          systemNavigationBarColor: LoginUi.washBottom,
-          systemNavigationBarIconBrightness: Brightness.dark,
-        ),
-        child: Scaffold(
-          backgroundColor: LoginUi.canvas,
-          body: DecoratedBox(
-            decoration: const BoxDecoration(gradient: LoginUi.wash),
-            child: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(24, 8, 24, 28 + bottomInset),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight - 8,
-                      ),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 28),
-                          FadeTransition(
-                            opacity: _brandFade,
-                            child: SlideTransition(
-                              position: _brandSlide,
-                              child: const _BrandBlock(),
-                            ),
-                          ),
-                          if (serverHost.isNotEmpty) ...[
-                            const SizedBox(height: 20),
+    return ProtectedScreen(
+      blockWhenCompromised: true,
+      child: Theme(
+        data: HomeType.of(context),
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark.copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: LoginUi.washBottom,
+            systemNavigationBarIconBrightness: Brightness.dark,
+          ),
+          child: Scaffold(
+            backgroundColor: LoginUi.canvas,
+            body: DecoratedBox(
+              decoration: const BoxDecoration(gradient: LoginUi.wash),
+              child: SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(24, 8, 24, 28 + bottomInset),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight - 8,
+                        ),
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 28),
                             FadeTransition(
                               opacity: _brandFade,
-                              child: _ServerPill(
-                                host: serverHost,
-                                onTap: _openServerUrl,
+                              child: SlideTransition(
+                                position: _brandSlide,
+                                child: const _BrandBlock(),
+                              ),
+                            ),
+                            if (serverHost.isNotEmpty) ...[
+                              const SizedBox(height: 20),
+                              FadeTransition(
+                                opacity: _brandFade,
+                                child: _ServerPill(
+                                  host: serverHost,
+                                  onTap: _openServerUrl,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 28),
+                            FadeTransition(
+                              opacity: _cardFade,
+                              child: SlideTransition(
+                                position: _cardSlide,
+                                child: _LoginCard(
+                                  formKey: _formKey,
+                                  username: _username,
+                                  password: _password,
+                                  obscure: _obscure,
+                                  submitting: _submitting,
+                                  error: error,
+                                  onToggleObscure: () =>
+                                      setState(() => _obscure = !_obscure),
+                                  onSubmit: _submit,
+                                  onForgotPassword: _openForgotPassword,
+                                ),
                               ),
                             ),
                           ],
-                          const SizedBox(height: 28),
-                          FadeTransition(
-                            opacity: _cardFade,
-                            child: SlideTransition(
-                              position: _cardSlide,
-                              child: _LoginCard(
-                                formKey: _formKey,
-                                username: _username,
-                                password: _password,
-                                obscure: _obscure,
-                                submitting: _submitting,
-                                error: error,
-                                onToggleObscure: () =>
-                                    setState(() => _obscure = !_obscure),
-                                onSubmit: _submit,
-                                onForgotPassword: _openForgotPassword,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -386,6 +386,10 @@ class _LoginCard extends StatelessWidget {
                   controller: password,
                   enabled: !submitting,
                   obscureText: obscure,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  keyboardType: TextInputType.visiblePassword,
+                  spellCheckConfiguration: SpellCheckConfiguration.disabled(),
                   autofillHints: const [AutofillHints.password],
                   onFieldSubmitted: (_) => onSubmit(),
                   style: HomeType.body(

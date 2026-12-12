@@ -6,6 +6,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/dio_client.dart';
+import '../../core/security/protected_screen.dart';
 import '../../core/storage/token_storage.dart';
 import '../home/home_extra_sections.dart';
 import '../home/home_typography.dart';
@@ -43,6 +44,7 @@ class MorePage extends StatelessWidget {
     this.floatingActionButton,
     this.bottom,
     this.backLabel,
+    this.protect = false,
   });
 
   final String title;
@@ -52,13 +54,15 @@ class MorePage extends StatelessWidget {
   final PreferredSizeWidget? bottom;
   final String? backLabel;
 
+  /// Screenshot blocking, and a release-only debugger gate.
+  final bool protect;
+
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: HomeType.of(context).copyWith(
-        colorScheme: homeScheme,
-        scaffoldBackgroundColor: moreCanvas,
-      ),
+    final page = Theme(
+      data: HomeType.of(
+        context,
+      ).copyWith(colorScheme: homeScheme, scaffoldBackgroundColor: moreCanvas),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
@@ -118,6 +122,8 @@ class MorePage extends StatelessWidget {
         ),
       ),
     );
+    if (!protect) return page;
+    return ProtectedScreen(blockWhenCompromised: true, child: page);
   }
 }
 
@@ -156,9 +162,8 @@ class AsyncView<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return value.when(
       skipLoadingOnReload: true,
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: moreBlue),
-      ),
+      loading: () =>
+          const Center(child: CircularProgressIndicator(color: moreBlue)),
       error: (e, _) => CenteredScroll(
         child: ErrorPanel(message: cleanError(e), onRetry: onRetry),
       ),

@@ -57,6 +57,26 @@ void main() {
       );
     });
 
+    test('release policy rejects private cleartext and defaults to https', () {
+      expect(
+        () => ServerUrl.normalize(
+          'http://10.0.0.5:8000',
+          allowPrivateCleartext: false,
+        ),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            'Use https:// (secure connections only).',
+          ),
+        ),
+      );
+      expect(
+        ServerUrl.normalize('192.168.1.235:8000', allowPrivateCleartext: false),
+        'https://192.168.1.235:8000/api/v1',
+      );
+    });
+
     test('rejects http on a public host', () {
       expect(
         () => ServerUrl.normalize('http://hr.example.com'),

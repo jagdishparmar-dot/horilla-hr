@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// ClockMe API configuration.
 ///
 /// The live base URL is stored on device and applied at startup. CLI / live
@@ -46,11 +48,13 @@ class ServerUrl {
 
   static const apiSuffix = '/api/v1';
 
-  /// Returns a canonical `https://…/api/v1` URL, or `http://…/api/v1` for a
-  /// private LAN / loopback host (local `runserver` and company LAN).
+  /// Returns a canonical `https://…/api/v1` URL.
   ///
-  /// Throws [FormatException] with a short, user-facing [FormatException.message].
-  static String normalize(String raw) {
+  /// Cleartext is accepted only when [allowPrivateCleartext] is true, and
+  /// only for loopback or private LAN hosts. Release builds pass false via
+  /// [kDebugMode]. Throws [FormatException] with a short, user-facing message.
+  static String normalize(String raw, {bool? allowPrivateCleartext}) {
+    final allowHttp = allowPrivateCleartext ?? kDebugMode;
     var text = raw.trim();
     if (text.isEmpty) {
       throw const FormatException('Enter your server address.');
@@ -59,11 +63,12 @@ class ServerUrl {
 
     final hasScheme = text.contains('://');
     if (!hasScheme) {
-      // Private hosts default to http so `192.168.x.x:8000` works on a phone.
-      // Public hosts still get https.
+      // Debug builds default private hosts to http for a local runserver.
+      // Release and profile always default to https.
       final probe = Uri.tryParse('https://$text');
       final host = probe?.host ?? '';
-      text = _isPrivateOrLoopbackHost(host) ? 'http://$text' : 'https://$text';
+      final useHttp = allowHttp && _isPrivateOrLoopbackHost(host);
+      text = useHttp ? 'http://$text' : 'https://$text';
     }
 
     final uri = Uri.tryParse(text);
@@ -72,9 +77,10 @@ class ServerUrl {
     }
     final scheme = uri.scheme.toLowerCase();
     if (scheme != 'https' && scheme != 'http') {
-      throw const FormatException('Use https:// (or http:// on a local network).');
+      throw const FormatException('Use an https:// address.');
     }
-    if (scheme == 'http' && !_isPrivateOrLoopbackHost(uri.host)) {
+    if (scheme == 'http' &&
+        !(allowHttp && _isPrivateOrLoopbackHost(uri.host))) {
       throw const FormatException('Use https:// (secure connections only).');
     }
     if (uri.userInfo.isNotEmpty) {

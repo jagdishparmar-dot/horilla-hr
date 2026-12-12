@@ -168,6 +168,9 @@ CLAUDE.md
 /tmp/
 /_tmp_*
 
+# Local Dart/Flutter pub cache (e.g. same-drive Windows builds)
+.pub-cache/
+
 # Play Store captures from a signed-in device. They include employee data.
 /playstore/
 

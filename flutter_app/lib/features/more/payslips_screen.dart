@@ -20,6 +20,7 @@ class PayslipsScreen extends ConsumerWidget {
     final async = ref.watch(payslipsProvider);
 
     return MorePage(
+      protect: true,
       title: 'Payslips',
       body: RefreshIndicator(
         onRefresh: () async {
@@ -365,6 +366,7 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
     final otherEarnings = item.grossPay - item.basicPay - allowanceTotal;
 
     return MorePage(
+      protect: true,
       title: 'Payslip',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),

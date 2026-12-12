@@ -102,6 +102,7 @@ class _FileClaimScreenState extends ConsumerState<FileClaimScreen> {
     final dateLabel = DateFormat('d MMM yyyy').format(_date);
 
     return MorePage(
+      protect: true,
       title: 'File a claim',
       body: Column(
         children: [

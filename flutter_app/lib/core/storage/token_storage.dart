@@ -25,6 +25,7 @@ class TokenStorage {
   static const _accessKey = 'horilla_access';
   static const _refreshKey = 'horilla_refresh';
   static const _appLockKey = 'horilla_app_lock';
+  static const _pausedAtKey = 'horilla_session_paused_at';
   static const serverUrlKey = 'horilla_server_url';
 
   Future<void> saveTokens({
@@ -42,7 +43,19 @@ class TokenStorage {
   Future<void> clear() async {
     await _storage.delete(key: _accessKey);
     await _storage.delete(key: _refreshKey);
+    await _storage.delete(key: _pausedAtKey);
   }
+
+  Future<void> writeSessionPausedAt(DateTime time) =>
+      _storage.write(key: _pausedAtKey, value: time.toUtc().toIso8601String());
+
+  Future<DateTime?> readSessionPausedAt() async {
+    final raw = await _storage.read(key: _pausedAtKey);
+    if (raw == null || raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  Future<void> clearSessionPausedAt() => _storage.delete(key: _pausedAtKey);
 
   /// App lock is off unless the user has explicitly turned it on.
   Future<bool> readAppLock() async {

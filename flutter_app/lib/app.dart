@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/security/session_guard.dart';
 import 'core/server_url_provider.dart';
 import 'core/theme.dart';
 import 'features/auth/app_lock.dart';
@@ -51,7 +52,8 @@ class HorillaApp extends ConsumerWidget {
       title: 'ClockMe',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      home: home,
+      // Only after a server URL exists. Auth (and Dio) are not created before that.
+      home: server.isReady ? SessionGuard(child: home) : home,
     );
   }
 }
