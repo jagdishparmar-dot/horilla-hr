@@ -51,18 +51,18 @@ ThemeData buildAppTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: canvas,
-    fontFamily: 'Inter',
+    fontFamily: 'PlusJakartaSans',
     // Match horilla_mobile: skip ripple paint on every tap — feels snappier.
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     splashColor: Colors.transparent,
     textTheme: ThemeData.light().textTheme.apply(
-      fontFamily: 'Inter',
+      fontFamily: 'PlusJakartaSans',
       bodyColor: onSurface,
       displayColor: onSurface,
     ),
     primaryTextTheme: ThemeData.light().primaryTextTheme.apply(
-      fontFamily: 'Inter',
+      fontFamily: 'PlusJakartaSans',
       bodyColor: Colors.white,
       displayColor: Colors.white,
     ),

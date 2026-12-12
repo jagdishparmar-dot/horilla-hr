@@ -102,7 +102,7 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
                       child: Text(
                         holding ? widget.holdingLabel : widget.label,
                         style: TextStyle(
-                          fontFamily: 'Inter',
+                          fontFamily: 'PlusJakartaSans',
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                           color: t > 0.5 ? _surface : _ink,

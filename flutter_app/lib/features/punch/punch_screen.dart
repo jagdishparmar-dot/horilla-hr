@@ -127,7 +127,7 @@ class _PunchScreenState extends ConsumerState<PunchScreen> {
         title: Text(
           verb,
           style: const TextStyle(
-            fontFamily: 'Inter',
+            fontFamily: 'PlusJakartaSans',
             fontSize: 18,
             fontWeight: FontWeight.w700,
             color: _PunchColors.surface,
@@ -177,7 +177,7 @@ class _PunchScreenState extends ConsumerState<PunchScreen> {
                             'against your hour account. Biometric device '
                             'records reconcile with it later.',
                   style: const TextStyle(
-                    fontFamily: 'Inter',
+                    fontFamily: 'PlusJakartaSans',
                     fontSize: 12.5,
                     color: _PunchColors.onDark2,
                     height: 1.4,
@@ -210,7 +210,7 @@ class _PunchScreenState extends ConsumerState<PunchScreen> {
                       child: Text(
                         _submitting ? 'Recording…' : 'Check in',
                         style: const TextStyle(
-                          fontFamily: 'Inter',
+                          fontFamily: 'PlusJakartaSans',
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                         ),
@@ -229,7 +229,7 @@ class _PunchScreenState extends ConsumerState<PunchScreen> {
                     'Press and hold for a second — prevents accidental punches',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Inter',
+                      fontFamily: 'PlusJakartaSans',
                       fontSize: 12,
                       color: _PunchColors.onDark2,
                     ),
@@ -241,7 +241,7 @@ class _PunchScreenState extends ConsumerState<PunchScreen> {
                   child: const Text(
                     'Not now',
                     style: TextStyle(
-                      fontFamily: 'Inter',
+                      fontFamily: 'PlusJakartaSans',
                       fontSize: 14,
                       color: _PunchColors.onDark2,
                     ),
@@ -291,7 +291,7 @@ class _ConfirmedView extends StatelessWidget {
             Text(
               label,
               style: const TextStyle(
-                fontFamily: 'Inter',
+                fontFamily: 'PlusJakartaSans',
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
                 color: _PunchColors.surface,
@@ -301,7 +301,7 @@ class _ConfirmedView extends StatelessWidget {
             Text(
               'at $at',
               style: const TextStyle(
-                fontFamily: 'Inter',
+                fontFamily: 'PlusJakartaSans',
                 fontSize: 14,
                 color: _PunchColors.onDark2,
               ),
@@ -364,7 +364,7 @@ class _LocationPanel extends StatelessWidget {
                     '${_deg(p!.coordinates!.latitude, 'N', 'S')}, '
                     '${_deg(p.coordinates!.longitude, 'E', 'W')}',
                     style: const TextStyle(
-                      fontFamily: 'Inter',
+                      fontFamily: 'PlusJakartaSans',
                       fontSize: 11,
                       color: _PunchColors.onDark2,
                     ),
@@ -375,7 +375,7 @@ class _LocationPanel extends StatelessWidget {
                   headline,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontFamily: 'Inter',
+                    fontFamily: 'PlusJakartaSans',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: _PunchColors.surface,
@@ -509,7 +509,7 @@ class _Summary extends StatelessWidget {
                     child: Text(
                       rows[i].$1,
                       style: const TextStyle(
-                        fontFamily: 'Inter',
+                        fontFamily: 'PlusJakartaSans',
                         color: _PunchColors.onDark2,
                       ),
                     ),
@@ -522,7 +522,7 @@ class _Summary extends StatelessWidget {
                         rows[i].$2,
                         textAlign: TextAlign.end,
                         style: const TextStyle(
-                          fontFamily: 'Inter',
+                          fontFamily: 'PlusJakartaSans',
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: _PunchColors.surface,
@@ -563,7 +563,7 @@ class _Banner extends StatelessWidget {
         ),
         child: Text(
           text,
-          style: TextStyle(fontFamily: 'Inter', color: ink, height: 1.35),
+          style: TextStyle(fontFamily: 'PlusJakartaSans', color: ink, height: 1.35),
         ),
       ),
     );

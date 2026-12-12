@@ -136,9 +136,9 @@ class AttendancePalette {
   );
 }
 
-/// Inter for Attendance titles and body (MoneyTrack Plus Jakarta role).
+/// Plus Jakarta for Attendance titles and body (Horilla mobile UI face).
 abstract final class AttendanceType {
-  static const family = 'Inter';
+  static const family = 'PlusJakartaSans';
 
   static TextStyle headline({
     Color? color,

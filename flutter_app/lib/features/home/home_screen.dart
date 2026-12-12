@@ -963,7 +963,7 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
             child: Text(
               _fmt(_live),
               textAlign: TextAlign.center,
-              style: HomeType.headline(
+              style: HomeType.mono(
                 fontSize: 40,
                 fontWeight: FontWeight.w700,
                 color: homeBlack,

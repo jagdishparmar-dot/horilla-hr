@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// MoneyTrack-style home type: Inter for titles and body.
+/// Horilla mobile type: Plus Jakarta for titles/body, JetBrains for numbers.
 abstract final class HomeType {
-  static const headlineFamily = 'Inter';
-  static const bodyFamily = 'Inter';
+  static const headlineFamily = 'PlusJakartaSans';
+  static const bodyFamily = 'PlusJakartaSans';
+  static const monoFamily = 'JetBrainsMono';
 
   static TextStyle headline({
     TextStyle? textStyle,
@@ -40,6 +41,26 @@ abstract final class HomeType {
       fontWeight: fontWeight,
       letterSpacing: letterSpacing,
       height: height,
+    );
+  }
+
+  static TextStyle mono({
+    TextStyle? textStyle,
+    Color? color,
+    double? fontSize,
+    FontWeight? fontWeight,
+    double? letterSpacing,
+    double? height,
+    List<FontFeature>? fontFeatures,
+  }) {
+    return (textStyle ?? const TextStyle()).copyWith(
+      fontFamily: monoFamily,
+      color: color,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: height,
+      fontFeatures: fontFeatures,
     );
   }
 
