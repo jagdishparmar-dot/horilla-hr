@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'control/css/control.css' %}?v=20261119f">
-  <script src="{% static 'control/js/control.js' %}?v=20261119d" defer></script>
+  <link rel="stylesheet" href="{% static 'control/css/control.css' %}?v=20261212b">
+  <script src="{% static 'control/js/control.js' %}?v=20261212b" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -17,7 +17,11 @@
     <button type="button" class="control-backdrop" data-nav-backdrop hidden></button>
     <aside class="control-sidebar" data-sidebar>
       <div class="control-brand">
-        <span class="control-brand-name">ClockMe Control</span>
+        <span class="control-mark" aria-hidden="true">CM</span>
+        <div>
+          <span class="control-brand-name">ClockMe Control</span>
+          <p class="control-brand-sub">Operator console</p>
+        </div>
       </div>
 
       <nav class="control-side-nav" aria-label="Main">

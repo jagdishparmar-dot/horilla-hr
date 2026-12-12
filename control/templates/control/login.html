@@ -8,13 +8,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'control/css/control.css' %}?v=20261119b">
+  <link rel="stylesheet" href="{% static 'control/css/control.css' %}?v=20261212b">
 </head>
 <body>
   <div class="control-login">
     <section class="control-login-panel">
       <div>
-        <p class="font-display text-base font-bold tracking-tight text-white">ClockMe Control</p>
+        <div class="flex items-center gap-3">
+          <span class="control-mark" aria-hidden="true">CM</span>
+          <p class="font-display text-base font-bold tracking-tight text-white">ClockMe Control</p>
+        </div>
         <h1 class="control-title mt-8 max-w-md text-white">One console for every customer environment.</h1>
         <p class="mt-4 max-w-md text-sm text-slate-300">Provision a database, hand over the setup password, and watch jobs finish without opening a tenant session.</p>
       </div>
