@@ -200,8 +200,8 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Center(
-                      child: HugeIcon(
-                        icon: item.icon,
+                      child: Icon(
+                        item.materialIcon,
                         color: accent,
                         size: 22,
                       ),

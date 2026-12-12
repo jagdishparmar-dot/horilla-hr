@@ -52,6 +52,10 @@ ThemeData buildAppTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: canvas,
     fontFamily: 'Inter',
+    // Match horilla_mobile: skip ripple paint on every tap — feels snappier.
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.transparent,
+    splashColor: Colors.transparent,
     textTheme: ThemeData.light().textTheme.apply(
       fontFamily: 'Inter',
       bodyColor: onSurface,
@@ -73,6 +77,17 @@ ThemeData buildAppTheme() {
       elevation: 0,
       color: surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    // Fade is cheaper than the default M3 zoom transition.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FadeUpwardsPageTransitionsBuilder(),
+      },
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

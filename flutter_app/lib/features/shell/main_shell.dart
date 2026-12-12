@@ -24,11 +24,7 @@ class MainShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final index = ref.watch(shellIndexProvider);
     final visited = ref.watch(shellVisitedTabsProvider);
-    final homeAsync = ref.watch(mobileHomeProvider);
-    final unread = homeAsync.maybeWhen(
-      data: (h) => h.unreadNotifications,
-      orElse: () => 0,
-    );
+    final unread = ref.watch(unreadNotificationsProvider);
 
     // Lazy bodies: only build a tab the first time it is selected so cold
     // start does not fire Attendance / Requests / More / Notifications APIs.
@@ -47,9 +43,10 @@ class MainShell extends ConsumerWidget {
           final nextVisited = {...ref.read(shellVisitedTabsProvider), i};
           ref.read(shellVisitedTabsProvider.notifier).state = nextVisited;
           ref.read(shellIndexProvider.notifier).state = i;
+          // Soft-refresh attendance ranges only — do not invalidate home
+          // (that rebuilt every mounted tab that watches it).
           if (i == 1 && previous != 1) {
             invalidateAttendance(ref);
-            ref.invalidate(mobileHomeProvider);
           }
         },
       ),

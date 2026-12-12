@@ -60,6 +60,14 @@ class LeaveBalance {
     return value.toString();
   }
 
+  IconData get materialIcon => switch (kind) {
+    BalanceKind.annual => Icons.wb_sunny_outlined,
+    BalanceKind.permission => Icons.schedule_rounded,
+    BalanceKind.remote => Icons.home_outlined,
+    BalanceKind.casual => Icons.work_outline_rounded,
+    BalanceKind.other => Icons.calendar_today_outlined,
+  };
+
   List<List<dynamic>> get icon => switch (kind) {
     BalanceKind.annual => HugeIcons.strokeRoundedSun03,
     BalanceKind.permission => HugeIcons.strokeRoundedClock01,
@@ -292,6 +300,23 @@ class LeaveRequestItem {
       source == RequestSource.leave && status == RequestStatus.approved
       ? 'Request cancellation'
       : 'Cancel request';
+
+  IconData get materialIcon {
+    if (source == RequestSource.attendance) {
+      return Icons.event_available_outlined;
+    }
+    if (source == RequestSource.shift) return Icons.schedule_rounded;
+    if (source == RequestSource.allocation) return Icons.event_available_rounded;
+    if (source == RequestSource.asset) return Icons.computer_outlined;
+    return switch (kind) {
+      RequestKind.remote => Icons.home_outlined,
+      RequestKind.annual => Icons.wb_sunny_outlined,
+      RequestKind.early => Icons.schedule_rounded,
+      RequestKind.casual => Icons.work_outline_rounded,
+      RequestKind.permission => Icons.schedule_rounded,
+      RequestKind.other => Icons.description_outlined,
+    };
+  }
 
   List<List<dynamic>> get icon {
     if (source == RequestSource.attendance) {

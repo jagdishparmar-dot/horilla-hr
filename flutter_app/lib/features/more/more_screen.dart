@@ -17,10 +17,8 @@ import 'contract_screen.dart';
 import 'claims_screen.dart';
 import 'change_password_screen.dart';
 import '../directory/directory_screen.dart';
-import 'documents_repository.dart';
 import 'documents_screen.dart';
 import 'help_desk_screen.dart';
-import 'more_models.dart';
 import 'more_providers.dart';
 import 'more_widgets.dart';
 import 'payslips_screen.dart';
@@ -40,12 +38,8 @@ class MoreScreen extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(mobileHomeProvider);
-    ref.invalidate(payslipsProvider);
-    ref.invalidate(contractsProvider);
-    ref.invalidate(expenseClaimsProvider);
-    ref.invalidate(policiesProvider);
-    ref.invalidate(documentsProvider);
-    ref.invalidate(ticketsProvider);
+    // Detail endpoints load when those screens open — avoid refetching them
+    // on every More pull-to-refresh.
     try {
       await ref.read(mobileHomeProvider.future);
     } catch (_) {
@@ -155,24 +149,13 @@ class MoreScreen extends ConsumerWidget {
       if (ref.read(authProvider).status != AuthStatus.authenticated) return;
       ref.read(authProvider.notifier).updateFaceDetection(enabled: enabled);
     });
-    ref.watch(faceDetectionConfigProvider);
+    // One watch: kicks the fetch and feeds the tile; listen keeps session sync.
     final faceDetectionOn =
         ref.watch(authProvider).session?.faceDetectionEnabled == true ||
         (ref.watch(faceDetectionConfigProvider).asData?.value ?? false);
 
-    // Subtitles come from the same endpoints the detail screens use. A failed
-    // or still-loading call just falls back to the static description.
-    final payslips = ref.watch(payslipsProvider).asData?.value;
-    final contracts = ref.watch(contractsProvider).asData?.value;
-    final currentContract = preferredContract(contracts ?? const []);
-    final claims = ref.watch(expenseClaimsProvider).asData?.value;
-    final policies = ref.watch(policiesProvider).asData?.value;
-    final documents = ref.watch(documentsProvider).asData?.value;
-    final tickets = ref.watch(ticketsProvider).asData?.value;
-
-    final docsWaiting =
-        documents?.where((d) => d.document.canUpload).length ?? 0;
-    final openTickets = tickets?.where((t) => t.status.isOpen).length ?? 0;
+    // Static subtitles — detail screens own their own fetches. Watching every
+    // More tile endpoint here made the tab heavy and rebuilt the whole list.
     final appLock = ref.watch(appLockEnabledProvider);
     final serverDisplay = ServerUrl.display(
       ref.watch(serverUrlProvider).apiBaseUrl,
@@ -233,35 +216,28 @@ class MoreScreen extends ConsumerWidget {
                         const _SectionTitle('Team'),
                         _MenuGroup(
                           children: [
-                            _MenuTile(
-                              icon: HugeIcons.strokeRoundedUserGroup,
-                              color: const Color(0xFF2563EB),
-                              title: 'My Team',
-                              subtitle: () {
-                                final pending = ref
-                                    .watch(approvalsProvider)
-                                    .asData
-                                    ?.value
-                                    .items
-                                    .length;
-                                if (pending == null) {
-                                  return 'Reports, today and approvals';
-                                }
-                                if (pending == 0) {
-                                  return 'No approvals waiting';
-                                }
-                                return '$pending approval${pending == 1 ? '' : 's'} waiting';
-                              }(),
-                              badge: ref
-                                      .watch(approvalsProvider)
-                                      .asData
-                                      ?.value
-                                      .items
-                                      .length ??
-                                  0,
-                              showDivider: false,
-                              onTap: () =>
-                                  _open(context, const TeamScreen()),
+                            Builder(
+                              builder: (context) {
+                                final pending = ref.watch(
+                                  approvalsProvider.select(
+                                    (a) => a.asData?.value.items.length,
+                                  ),
+                                );
+                                return _MenuTile(
+                                  icon: HugeIcons.strokeRoundedUserGroup,
+                                  color: const Color(0xFF2563EB),
+                                  title: 'My Team',
+                                  subtitle: pending == null
+                                      ? 'Reports, today and approvals'
+                                      : pending == 0
+                                          ? 'No approvals waiting'
+                                          : '$pending approval${pending == 1 ? '' : 's'} waiting',
+                                  badge: pending ?? 0,
+                                  showDivider: false,
+                                  onTap: () =>
+                                      _open(context, const TeamScreen()),
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -273,33 +249,21 @@ class MoreScreen extends ConsumerWidget {
                             icon: HugeIcons.strokeRoundedInvoice03,
                             color: const Color(0xFF16A34A),
                             title: 'Payslips',
-                            subtitle: payslips == null
-                                ? 'Monthly salary breakdown'
-                                : payslips.isEmpty
-                                ? 'No payslips issued yet'
-                                : 'Latest: ${payslips.first.periodLabel}',
+                            subtitle: 'Monthly salary breakdown',
                             onTap: () => _open(context, const PayslipsScreen()),
                           ),
                           _MenuTile(
                             icon: HugeIcons.strokeRoundedContracts,
                             color: const Color(0xFF0F766E),
                             title: 'Pay',
-                            subtitle: contracts == null
-                                ? 'Salary, dates and pay file'
-                                : currentContract == null
-                                ? 'No pay details yet'
-                                : '${currentContract.statusLabel} · ${currentContract.payLabel}',
+                            subtitle: 'Salary, dates and pay file',
                             onTap: () => _open(context, const ContractScreen()),
                           ),
                           _MenuTile(
                             icon: HugeIcons.strokeRoundedReceipt,
                             color: const Color(0xFFD97706),
                             title: 'Expense claims',
-                            subtitle: claims == null
-                                ? 'Receipts and reimbursements'
-                                : claims.isEmpty
-                                ? 'No claims yet'
-                                : '${claims.first.statusLabel} · ${claims.first.title}',
+                            subtitle: 'Receipts and reimbursements',
                             onTap: () =>
                                 _open(context, const ExpenseClaimsScreen()),
                           ),
@@ -307,14 +271,7 @@ class MoreScreen extends ConsumerWidget {
                             icon: HugeIcons.strokeRoundedFolder01,
                             color: const Color(0xFF0EA5E9),
                             title: 'Documents',
-                            subtitle: documents == null
-                                ? 'Your files and requests from HR'
-                                : documents.isEmpty
-                                ? 'No documents yet'
-                                : docsWaiting > 0
-                                ? '$docsWaiting need${docsWaiting == 1 ? 's' : ''} your attention'
-                                : '${documents.length} on file',
-                            badge: docsWaiting,
+                            subtitle: 'Your files and requests from HR',
                             onTap: () =>
                                 _open(context, const DocumentsScreen()),
                           ),
@@ -344,11 +301,7 @@ class MoreScreen extends ConsumerWidget {
                             icon: HugeIcons.strokeRoundedShield01,
                             color: const Color(0xFF8B5CF6),
                             title: 'Company policies',
-                            subtitle: policies == null
-                                ? 'Guidelines shared with you'
-                                : policies.isEmpty
-                                ? 'No policies published'
-                                : '${policies.length} polic${policies.length == 1 ? 'y' : 'ies'} published',
+                            subtitle: 'Guidelines shared with you',
                             showDivider: false,
                             onTap: () => _open(context, const PoliciesScreen()),
                           ),
@@ -361,12 +314,7 @@ class MoreScreen extends ConsumerWidget {
                             icon: HugeIcons.strokeRoundedCustomerService01,
                             color: const Color(0xFF22B8E8),
                             title: 'Help desk',
-                            subtitle: tickets == null
-                                ? 'Raise tickets and read FAQs'
-                                : openTickets == 0
-                                ? 'No open tickets'
-                                : '$openTickets open ticket${openTickets == 1 ? '' : 's'}',
-                            badge: openTickets,
+                            subtitle: 'Raise tickets and read FAQs',
                             showDivider: false,
                             onTap: () => _open(context, const HelpDeskScreen()),
                           ),

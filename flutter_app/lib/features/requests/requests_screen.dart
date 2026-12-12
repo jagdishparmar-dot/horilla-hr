@@ -2,7 +2,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
@@ -42,7 +41,8 @@ class RequestsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final homeAsync = ref.watch(mobileHomeProvider);
+    // Header avatar only — do not block the list on a full home fetch.
+    final home = ref.watch(mobileHomeProvider).asData?.value;
     final balancesAsync = ref.watch(leaveBalancesProvider);
     final requestsAsync = ref.watch(leaveRequestsProvider);
     final typeFilter = ref.watch(requestListFilterProvider);
@@ -66,21 +66,22 @@ class RequestsScreen extends ConsumerWidget {
             label: 'New request',
             child: Material(
               color: homePrimary,
-              elevation: 3,
-              shadowColor: homePrimary.withValues(alpha: 0.35),
+              elevation: 2,
+              shadowColor: homePrimary.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(99),
               child: InkWell(
                 borderRadius: BorderRadius.circular(99),
+                splashFactory: NoSplash.splashFactory,
                 onTap: () => _openNew(context, ref),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 18, 12),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const HugeIcon(
-                        icon: HugeIcons.strokeRoundedFileAdd,
+                      const Icon(
+                        Icons.add_rounded,
                         color: homeOnPrimary,
-                        size: 18,
+                        size: 20,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -99,49 +100,27 @@ class RequestsScreen extends ConsumerWidget {
           ),
           body: SafeArea(
             bottom: false,
-            child: homeAsync.when(
-              skipLoadingOnReload: true,
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: homePrimary),
-              ),
-              error: (e, _) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(userFacingError(e), textAlign: TextAlign.center),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: () => ref.invalidate(mobileHomeProvider),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
+            child: RefreshIndicator(
+              onRefresh: () async {
+                invalidateRequests(ref);
+                await ref.read(leaveRequestsProvider.future);
+              },
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-              ),
-              data: (home) => RefreshIndicator(
-                onRefresh: () async {
-                  invalidateRequests(ref);
-                  ref.invalidate(mobileHomeProvider);
-                  await ref.read(leaveRequestsProvider.future);
-                },
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: _RequestsHeader(
-                          home: home,
-                          openCount: items
-                              ?.where((e) => _isOpen(e.status))
-                              .length,
-                        ),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: _RequestsHeader(
+                        home: home,
+                        openCount: items
+                            ?.where((e) => _isOpen(e.status))
+                            .length,
                       ),
                     ),
+                  ),
                     if (items != null && items.isNotEmpty)
                       SliverToBoxAdapter(
                         child: Padding(
@@ -164,7 +143,7 @@ class RequestsScreen extends ConsumerWidget {
                         padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
                         child: _SectionTitle(
                           title: 'Leave balance',
-                          icon: HugeIcons.strokeRoundedSun03,
+                          icon: Icons.wb_sunny_outlined,
                           color: homeGreen,
                         ),
                       ),
@@ -314,8 +293,7 @@ class RequestsScreen extends ConsumerWidget {
                         return [_groupedList(context, visible)];
                       },
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),
@@ -325,8 +303,10 @@ class RequestsScreen extends ConsumerWidget {
   }
 
   /// Requests grouped under month headings, newest first.
+  ///
+  /// Builds a flat index of heading/spacer/card slots, then paints with a
+  /// builder so off-screen cards are not all constructed up front.
   Widget _groupedList(BuildContext context, List<LeaveRequestItem> items) {
-    final rows = <Widget>[];
     String? currentGroup;
     final groupStarts = <int, String>{};
     final counts = <String, int>{};
@@ -338,59 +318,66 @@ class RequestsScreen extends ConsumerWidget {
         groupStarts[i] = key;
       }
     }
-    for (var i = 0; i < items.length; i++) {
-      final heading = groupStarts[i];
-      if (heading != null) {
-        rows.add(
-          Padding(
-            padding: EdgeInsets.fromLTRB(2, i == 0 ? 8 : 16, 2, 8),
-            child: Row(
-              children: [
-                Text(
-                  heading.toUpperCase(),
-                  style: HomeType.body(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 11,
-                    color: homeGrey,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0x0A000000),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '${counts[heading]}',
-                    style: HomeType.body(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 11,
-                      color: homeGrey,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      } else {
-        rows.add(const SizedBox(height: 8));
-      }
-      rows.add(
-        _RequestCard(
-          item: items[i],
-          onTap: () => showRequestDetailsSheet(context, item: items[i]),
-        ),
-      );
-    }
+
+    // Each request is two slots: heading|spacer, then the card.
+    final slotCount = items.length * 2;
+
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-      sliver: SliverList(delegate: SliverChildListDelegate(rows)),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate(
+          (context, slot) {
+            final i = slot ~/ 2;
+            final isHeaderSlot = slot.isEven;
+            if (isHeaderSlot) {
+              final heading = groupStarts[i];
+              if (heading == null) return const SizedBox(height: 8);
+              return Padding(
+                padding: EdgeInsets.fromLTRB(2, i == 0 ? 8 : 16, 2, 8),
+                child: Row(
+                  children: [
+                    Text(
+                      heading.toUpperCase(),
+                      style: HomeType.body(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
+                        color: homeGrey,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0x0A000000),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        '${counts[heading]}',
+                        style: HomeType.body(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 11,
+                          color: homeGrey,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final item = items[i];
+            return _RequestCard(
+              item: item,
+              onTap: () => showRequestDetailsSheet(context, item: item),
+            );
+          },
+          childCount: slotCount,
+          addAutomaticKeepAlives: false,
+        ),
+      ),
     );
   }
 }
@@ -399,7 +386,7 @@ class _SectionTitle extends StatelessWidget {
   const _SectionTitle({required this.title, this.icon, this.color});
 
   final String title;
-  final List<List<dynamic>>? icon;
+  final IconData? icon;
   final Color? color;
 
   @override
@@ -424,7 +411,7 @@ class _SectionTitle extends StatelessWidget {
               borderRadius: BorderRadius.circular(7),
             ),
             child: Center(
-              child: HugeIcon(icon: icon!, color: color!, size: 16),
+              child: Icon(icon, color: color, size: 16),
             ),
           ),
         ],
@@ -436,7 +423,7 @@ class _SectionTitle extends StatelessWidget {
 class _RequestsHeader extends StatelessWidget {
   const _RequestsHeader({required this.home, required this.openCount});
 
-  final MobileHome home;
+  final MobileHome? home;
   final int? openCount;
 
   String? _resolveAvatar(String? url) {
@@ -447,7 +434,7 @@ class _RequestsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = _resolveAvatar(home.avatarUrl);
+    final avatar = _resolveAvatar(home?.avatarUrl);
     final subtitle = switch (openCount) {
       null => 'Leave, attendance, and work changes',
       0 => 'Nothing waiting for approval',
@@ -500,8 +487,8 @@ class _RequestsHeader extends StatelessWidget {
                 : null,
             child: avatar == null
                 ? Text(
-                    home.firstName.isNotEmpty
-                        ? home.firstName[0].toUpperCase()
+                    (home?.firstName.isNotEmpty == true)
+                        ? home!.firstName[0].toUpperCase()
                         : '?',
                     style: HomeType.headline(
                       color: homeOnPrimary,
@@ -661,8 +648,8 @@ class _BalanceCard extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                   child: Center(
-                    child: HugeIcon(
-                      icon: balance.icon,
+                    child: Icon(
+                      balance.materialIcon,
                       color: accent,
                       size: 16,
                     ),
@@ -859,9 +846,9 @@ class _EmptyRequests extends StatelessWidget {
                 color: homePrimary.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: Center(
-                child: HugeIcon(
-                  icon: HugeIcons.strokeRoundedFile02,
+              child: const Center(
+                child: Icon(
+                  Icons.description_outlined,
                   color: homePrimary,
                   size: 28,
                 ),
@@ -930,8 +917,8 @@ class _NoMatches extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            HugeIcon(
-              icon: HugeIcons.strokeRoundedSearch01,
+            const Icon(
+              Icons.search_rounded,
               color: homeGrey,
               size: 36,
             ),
@@ -1008,8 +995,8 @@ class _RequestCard extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Center(
-                  child: HugeIcon(
-                    icon: item.icon,
+                  child: Icon(
+                    item.materialIcon,
                     color: item.accent,
                     size: 20,
                   ),

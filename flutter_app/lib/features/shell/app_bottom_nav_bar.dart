@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 import '../home/home_extra_sections.dart';
 
@@ -22,11 +21,23 @@ class AppBottomNavBar extends StatelessWidget {
   static const _barHeight = 64.0;
 
   static const _items = <_NavItem>[
-    _NavItem(label: 'Home', icon: HugeIcons.strokeRoundedHome01),
-    _NavItem(label: 'Attendance', icon: HugeIcons.strokeRoundedCalendar03),
-    _NavItem(label: 'Requests', icon: HugeIcons.strokeRoundedFile02),
-    _NavItem(label: 'Notifications', icon: HugeIcons.strokeRoundedNotification03),
-    _NavItem(label: 'More', icon: HugeIcons.strokeRoundedMenu01),
+    _NavItem(label: 'Home', icon: Icons.home_outlined, activeIcon: Icons.home_rounded),
+    _NavItem(
+      label: 'Attendance',
+      icon: Icons.calendar_today_outlined,
+      activeIcon: Icons.calendar_month_rounded,
+    ),
+    _NavItem(
+      label: 'Requests',
+      icon: Icons.description_outlined,
+      activeIcon: Icons.description_rounded,
+    ),
+    _NavItem(
+      label: 'Notifications',
+      icon: Icons.notifications_none_rounded,
+      activeIcon: Icons.notifications_rounded,
+    ),
+    _NavItem(label: 'More', icon: Icons.menu_rounded, activeIcon: Icons.menu_rounded),
   ];
 
   @override
@@ -35,8 +46,8 @@ class AppBottomNavBar extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      elevation: 8,
-      shadowColor: Colors.black.withValues(alpha: 0.08),
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.06),
       child: SizedBox(
         height: _barHeight + bottomInset,
         child: Padding(
@@ -50,47 +61,19 @@ class AppBottomNavBar extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   AnimatedPositioned(
-                    duration: const Duration(milliseconds: 280),
+                    duration: const Duration(milliseconds: 200),
                     curve: Curves.easeOutCubic,
-                    left: currentIndex * tabWidth + (tabWidth - indicatorWidth) / 2,
+                    left:
+                        currentIndex * tabWidth +
+                        (tabWidth - indicatorWidth) / 2,
                     top: 0,
                     width: indicatorWidth,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          height: _indicatorHeight,
-                          decoration: BoxDecoration(
-                            color: _active,
-                            borderRadius: BorderRadius.circular(2),
-                            boxShadow: [
-                              BoxShadow(
-                                color: _active.withValues(alpha: 0.45),
-                                blurRadius: 10,
-                                spreadRadius: 0.5,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IgnorePointer(
-                          child: Container(
-                            height: 28,
-                            decoration: BoxDecoration(
-                              gradient: RadialGradient(
-                                center: const Alignment(0, -0.85),
-                                radius: 0.95,
-                                colors: [
-                                  _active.withValues(alpha: 0.22),
-                                  _active.withValues(alpha: 0.06),
-                                  _active.withValues(alpha: 0),
-                                ],
-                                stops: const [0.0, 0.45, 1.0],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Container(
+                      height: _indicatorHeight,
+                      decoration: BoxDecoration(
+                        color: _active,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
                   Row(
@@ -117,10 +100,15 @@ class AppBottomNavBar extends StatelessWidget {
 }
 
 class _NavItem {
-  const _NavItem({required this.label, required this.icon});
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+  });
 
   final String label;
-  final List<List<dynamic>> icon;
+  final IconData icon;
+  final IconData activeIcon;
 }
 
 class _NavTab extends StatelessWidget {
@@ -141,11 +129,10 @@ class _NavTab extends StatelessWidget {
     final color =
         selected ? AppBottomNavBar._active : AppBottomNavBar._inactive;
 
-    Widget icon = HugeIcon(
-      icon: item.icon,
+    Widget icon = Icon(
+      selected ? item.activeIcon : item.icon,
       color: color,
       size: AppBottomNavBar._iconSize,
-      strokeWidth: selected ? 2.2 : 1.6,
     );
 
     if (badgeCount > 0) {
@@ -166,8 +153,9 @@ class _NavTab extends StatelessWidget {
       label: semanticLabel,
       child: InkWell(
         onTap: onTap,
-        splashColor: AppBottomNavBar._active.withValues(alpha: 0.08),
-        highlightColor: AppBottomNavBar._active.withValues(alpha: 0.04),
+        splashFactory: NoSplash.splashFactory,
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
         child: SizedBox(
           height: AppBottomNavBar._barHeight,
           child: Column(

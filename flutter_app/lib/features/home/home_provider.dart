@@ -12,6 +12,15 @@ final mobileHomeProvider = FutureProvider<MobileHome>((ref) async {
   return ref.watch(homeRepositoryProvider).fetchHome();
 });
 
+/// Badge-only slice so the shell does not rebuild on unrelated home fields.
+final unreadNotificationsProvider = Provider<int>((ref) {
+  return ref.watch(
+    mobileHomeProvider.select(
+      (async) => async.asData?.value.unreadNotifications ?? 0,
+    ),
+  );
+});
+
 final punchBusyProvider = StateProvider.autoDispose<bool>((ref) => false);
 
 /// Live distance from the fence returned by `GET /mobile/home/`.

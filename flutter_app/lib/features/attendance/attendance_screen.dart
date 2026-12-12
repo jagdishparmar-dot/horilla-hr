@@ -51,6 +51,7 @@ class AttendanceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final homeAsync = ref.watch(mobileHomeProvider);
+    final home = homeAsync.asData?.value;
 
     ref.listen(mobileHomeProvider, (prev, next) {
       final today = next.asData?.value.workSchedule?.companyToday;
@@ -99,39 +100,29 @@ class AttendanceScreen extends ConsumerWidget {
           backgroundColor: AttendancePalette.page,
           body: SafeArea(
             bottom: false,
-            child: Column(
-              children: [
-                Expanded(
-                  child: homeAsync.when(
-                    skipLoadingOnReload: true,
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(color: AttendancePalette.primary),
-                    ),
-                    error: (e, _) => Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              userFacingError(e),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 12),
-                            FilledButton(
-                              onPressed: () =>
-                                  ref.invalidate(mobileHomeProvider),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
+            child: homeAsync.hasError && home == null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            userFacingError(homeAsync.error!),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: () =>
+                                ref.invalidate(mobileHomeProvider),
+                            child: const Text('Retry'),
+                          ),
+                        ],
                       ),
                     ),
-                    data: (home) => _AttendancePager(home: home),
-                  ),
-                ),
-              ],
-            ),
+                  )
+                // Show attendance panes immediately; header fills when home arrives.
+                : _AttendancePager(home: home),
           ),
         ),
       ),
@@ -142,7 +133,7 @@ class AttendanceScreen extends ConsumerWidget {
 class _AttendancePager extends ConsumerStatefulWidget {
   const _AttendancePager({required this.home});
 
-  final MobileHome home;
+  final MobileHome? home;
 
   @override
   ConsumerState<_AttendancePager> createState() => _AttendancePagerState();
@@ -175,18 +166,13 @@ class _AttendancePagerState extends ConsumerState<_AttendancePager> {
         ),
         const SizedBox(height: 12),
         Expanded(
-          // IndexedStack (MoneyTrack-style): both panes stay mounted — no
-          // dispose/refetch flash when switching Summary ↔ Shift.
-          child: IndexedStack(
-            index: index,
-            sizing: StackFit.expand,
-            children: [
-              viewMode == AttendanceViewMode.list
+          // Only the active pane — keeping Summary + Shift mounted doubled
+          // provider watches and layout work while the tab stayed open.
+          child: index == 1
+              ? const _ShiftPane(key: ValueKey('shift'))
+              : (viewMode == AttendanceViewMode.list
                   ? const _ListPane(key: ValueKey('list'))
-                  : const _CalendarPane(key: ValueKey('calendar')),
-              const _ShiftPane(key: ValueKey('shift')),
-            ],
-          ),
+                  : const _CalendarPane(key: ValueKey('calendar'))),
         ),
       ],
     );
@@ -196,7 +182,7 @@ class _AttendancePagerState extends ConsumerState<_AttendancePager> {
 class _AttendanceHeader extends StatelessWidget {
   const _AttendanceHeader({required this.home});
 
-  final MobileHome home;
+  final MobileHome? home;
 
   String? _resolveAvatar(String? url) {
     if (url == null || url.isEmpty) return null;
@@ -206,8 +192,12 @@ class _AttendanceHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = _resolveAvatar(home.avatarUrl);
+    final avatar = _resolveAvatar(home?.avatarUrl);
     final dateLabel = DateFormat('EEEE, MMM d').format(DateTime.now());
+    final initial = home?.firstName;
+    final letter = (initial != null && initial.isNotEmpty)
+        ? initial[0].toUpperCase()
+        : '?';
 
     return Row(
       children: [
@@ -262,9 +252,7 @@ class _AttendanceHeader extends StatelessWidget {
                     : null,
                 child: avatar == null
                     ? Text(
-                        home.firstName.isNotEmpty
-                            ? home.firstName[0].toUpperCase()
-                            : '?',
+                        letter,
                         style: AttendanceType.headline(
                           color: AttendancePalette.primary,
                           fontWeight: FontWeight.w700,

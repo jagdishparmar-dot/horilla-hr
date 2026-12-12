@@ -43,13 +43,28 @@ abstract final class HomeType {
     );
   }
 
+  static ThemeData? _cached;
+  static int? _cacheKey;
+
+  /// Cached per brightness / primary / scaffold — avoids allocating ThemeData
+  /// on every Home / Requests / More rebuild.
   static ThemeData of(BuildContext context) {
     final base = Theme.of(context);
-    return ThemeData(
+    final key = Object.hash(
+      base.brightness,
+      base.colorScheme.primary,
+      base.scaffoldBackgroundColor,
+    );
+    if (_cached != null && _cacheKey == key) return _cached!;
+    _cacheKey = key;
+    return _cached = ThemeData(
       useMaterial3: true,
       colorScheme: base.colorScheme,
       scaffoldBackgroundColor: base.scaffoldBackgroundColor,
       fontFamily: bodyFamily,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       textTheme: base.textTheme.apply(fontFamily: bodyFamily),
       primaryTextTheme: base.primaryTextTheme.apply(fontFamily: bodyFamily),
       appBarTheme: base.appBarTheme,

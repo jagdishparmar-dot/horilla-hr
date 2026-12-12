@@ -114,26 +114,40 @@ class HomeIconBadge extends StatelessWidget {
 }
 
 /// Fades and slides a section in once, staggered by [index].
-class HomeReveal extends StatelessWidget {
+///
+/// After the first run the child is shown plain so home refreshes do not
+/// re-stagger the whole scroll view.
+class HomeReveal extends StatefulWidget {
   const HomeReveal({super.key, required this.index, required this.child});
 
   final int index;
   final Widget child;
 
   @override
+  State<HomeReveal> createState() => _HomeRevealState();
+}
+
+class _HomeRevealState extends State<HomeReveal> {
+  bool _done = false;
+
+  @override
   Widget build(BuildContext context) {
+    if (_done) return widget.child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 380 + index * 90),
+      duration: Duration(milliseconds: 280 + widget.index * 50),
       curve: Curves.easeOutCubic,
+      onEnd: () {
+        if (mounted && !_done) setState(() => _done = true);
+      },
       builder: (context, t, child) => Opacity(
         opacity: t.clamp(0.0, 1.0),
         child: Transform.translate(
-          offset: Offset(0, (1 - t) * 18),
+          offset: Offset(0, (1 - t) * 12),
           child: child,
         ),
       ),
-      child: child,
+      child: widget.child,
     );
   }
 }

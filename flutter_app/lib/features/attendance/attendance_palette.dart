@@ -174,12 +174,20 @@ abstract final class AttendanceType {
     );
   }
 
+  static ThemeData? _cached;
+
+  /// Stable theme — Attendance colors are constants, so one ThemeData is enough.
   static ThemeData of(BuildContext context) {
+    final existing = _cached;
+    if (existing != null) return existing;
     final base = Theme.of(context);
-    return ThemeData(
+    return _cached = ThemeData(
       useMaterial3: true,
       colorScheme: AttendancePalette.colorScheme,
       scaffoldBackgroundColor: AttendancePalette.page,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.transparent,
+      splashColor: Colors.transparent,
       textTheme: base.textTheme.apply(
         fontFamily: family,
         bodyColor: AttendancePalette.textPrimary,

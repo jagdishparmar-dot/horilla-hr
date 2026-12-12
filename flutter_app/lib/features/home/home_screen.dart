@@ -401,11 +401,7 @@ class _Header extends StatelessWidget {
                 width: 40,
                 height: 40,
                 child: Center(
-                  child: HugeIcon(
-                    icon: HugeIcons.strokeRoundedUser,
-                    color: homeBlack,
-                    size: 22,
-                  ),
+                  child: Icon(Icons.person_outline_rounded, color: homeBlack, size: 22),
                 ),
               ),
             ),
@@ -436,8 +432,8 @@ class _NotifyButton extends ConsumerWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              const HugeIcon(
-                icon: HugeIcons.strokeRoundedNotification03,
+              const Icon(
+                Icons.notifications_none_rounded,
                 color: homeBlack,
                 size: 22,
               ),
@@ -480,7 +476,7 @@ class _QuickActions extends ConsumerWidget {
             Expanded(
               child: _WalletAction(
                 label: 'ATTENDANCE',
-                icon: HugeIcons.strokeRoundedCalendarCheckIn01,
+                icon: Icons.calendar_month_rounded,
                 primary: true,
                 onTap: () => go(1),
               ),
@@ -489,7 +485,7 @@ class _QuickActions extends ConsumerWidget {
             Expanded(
               child: _WalletAction(
                 label: 'REQUESTS',
-                icon: HugeIcons.strokeRoundedFileAdd,
+                icon: Icons.note_add_outlined,
                 primary: false,
                 onTap: () => go(2),
               ),
@@ -502,7 +498,7 @@ class _QuickActions extends ConsumerWidget {
             Expanded(
               child: _WalletAction(
                 label: unread > 0 ? 'ALERTS (${unread > 9 ? '9+' : unread})' : 'ALERTS',
-                icon: HugeIcons.strokeRoundedNotification03,
+                icon: Icons.notifications_none_rounded,
                 primary: false,
                 onTap: () => go(3),
               ),
@@ -511,7 +507,7 @@ class _QuickActions extends ConsumerWidget {
             Expanded(
               child: _WalletAction(
                 label: 'PROFILE',
-                icon: HugeIcons.strokeRoundedUser,
+                icon: Icons.person_outline_rounded,
                 primary: false,
                 onTap: () => go(4),
               ),
@@ -532,7 +528,7 @@ class _WalletAction extends StatelessWidget {
   });
 
   final String label;
-  final List<List<dynamic>> icon;
+  final IconData icon;
   final bool primary;
   final VoidCallback onTap;
 
@@ -543,6 +539,7 @@ class _WalletAction extends StatelessWidget {
       label: label,
       child: InkWell(
         onTap: onTap,
+        splashFactory: NoSplash.splashFactory,
         borderRadius: BorderRadius.circular(100),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -560,8 +557,8 @@ class _WalletAction extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              HugeIcon(
-                icon: icon,
+              Icon(
+                icon,
                 size: 18,
                 color: primary ? homeOnPrimary : homePrimary,
               ),
@@ -640,10 +637,10 @@ class _PunchCta extends StatelessWidget {
                   ),
                 )
               else ...[
-                HugeIcon(
-                  icon: isClockedIn
-                      ? HugeIcons.strokeRoundedLogout01
-                      : HugeIcons.strokeRoundedLogin01,
+                Icon(
+                  isClockedIn
+                      ? Icons.logout_rounded
+                      : Icons.login_rounded,
                   color: homeOnPrimary,
                   size: 20,
                 ),
