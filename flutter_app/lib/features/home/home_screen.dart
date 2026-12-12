@@ -13,6 +13,7 @@ import '../../core/config.dart';
 import '../auth/auth_provider.dart';
 import '../more/profile_screen.dart';
 import '../punch/punch_screen.dart';
+import '../team/team_screen.dart';
 import '../../core/router/app_router.dart';
 import 'fence_status_line.dart';
 import 'home_extra_sections.dart';
@@ -461,7 +462,7 @@ class _NotifyButton extends ConsumerWidget {
   }
 }
 
-enum _QuickTone { brand, warning, info, success }
+enum _QuickTone { brand, warning, info, success, team }
 
 class _QuickActionItem {
   const _QuickActionItem({
@@ -487,17 +488,29 @@ class _QuickActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     void go(int i) => goShellTab(context, i);
     final unread = home.unreadNotifications;
+    final isManager = ref.watch(authProvider).session?.isManager == true;
     final alertsLabel = unread > 0
         ? 'Alerts (${unread > 9 ? '9+' : unread})'
         : 'Alerts';
 
-    final actions = [
+    final actions = <_QuickActionItem>[
       _QuickActionItem(
         icon: Icons.schedule_outlined,
         label: 'Attendance',
         tone: _QuickTone.warning,
         onTap: () => go(1),
       ),
+      if (isManager)
+        _QuickActionItem(
+          icon: Icons.group_outlined,
+          label: 'Team',
+          tone: _QuickTone.team,
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const TeamScreen()),
+            );
+          },
+        ),
       _QuickActionItem(
         icon: Icons.note_add_outlined,
         label: 'Requests',
@@ -533,19 +546,33 @@ class _QuickActions extends ConsumerWidget {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns = constraints.maxWidth < 344 ? 2 : 4;
-            const gap = 8.0;
-            final width =
-                (constraints.maxWidth - gap * (columns - 1)) / columns;
-            return Wrap(
-              spacing: gap,
-              runSpacing: 14,
+            // Fixed tile width + even spacing — avoids sparse full-width cells.
+            const tileWidth = 72.0;
+            final count = actions.length;
+            final maxPerRow = constraints.maxWidth < 340
+                ? 3
+                : (count <= 4 ? count.clamp(1, 4) : 5);
+            final rows = <List<_QuickActionItem>>[];
+            for (var i = 0; i < count; i += maxPerRow) {
+              final end = i + maxPerRow > count ? count : i + maxPerRow;
+              rows.add(actions.sublist(i, end));
+            }
+            return Column(
               children: [
-                for (final action in actions)
-                  SizedBox(
-                    width: width,
-                    child: _QuickActionTile(action: action),
+                for (var r = 0; r < rows.length; r++) ...[
+                  if (r > 0) const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final action in rows[r])
+                        SizedBox(
+                          width: tileWidth,
+                          child: _QuickActionTile(action: action),
+                        ),
+                    ],
                   ),
+                ],
               ],
             );
           },
@@ -565,6 +592,7 @@ class _QuickActionTile extends StatelessWidget {
     _QuickTone.warning => (homeAmberSoft, homeAmber),
     _QuickTone.info => (const Color(0xFFE6EEF5), const Color(0xFF2A5E8C)),
     _QuickTone.success => (homeGreenSoft, homeGreenDeep),
+    _QuickTone.team => (homePurpleSoft, homePurple),
   };
 
   @override
@@ -579,26 +607,27 @@ class _QuickActionTile extends StatelessWidget {
         splashFactory: NoSplash.splashFactory,
         borderRadius: BorderRadius.circular(16),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 62,
-              height: 62,
+              width: 58,
+              height: 58,
               decoration: BoxDecoration(
                 color: background,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(action.icon, size: 24, color: ink),
+              child: Icon(action.icon, size: 22, color: ink),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               action.label,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: HomeType.body(
-                fontSize: 11.5,
+                fontSize: 11,
                 fontWeight: FontWeight.w600,
-                height: 1.25,
+                height: 1.2,
                 color: homeBlack,
               ),
             ),
@@ -889,38 +918,61 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
           ),
         ),
         if (home.punches.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
             children: [
               Text(
-                "Today's punches",
-                style: HomeType.headline(
-                  color: homeBlack,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                "TODAY'S PUNCHES",
+                style: HomeType.mono(
+                  color: homeGrey,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
                 ),
               ),
               const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: homePrimarySoft,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  '${home.punches.length} '
-                  '${home.punches.length == 1 ? 'Punch' : 'Punches'}',
-                  style: HomeType.body(
-                    color: homePrimary,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Text(
+                '${home.punches.length}',
+                style: HomeType.mono(
+                  color: homeGrey,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          for (final punch in home.punches) _PunchLine(punch: punch),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: homeSurfaceFill,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFEDEDEB)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0A1C1C1C),
+                  offset: Offset(0, 1),
+                  blurRadius: 2,
+                ),
+                BoxShadow(
+                  color: Color(0x1A1C1C1C),
+                  offset: Offset(0, 8),
+                  blurRadius: 24,
+                  spreadRadius: -12,
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < home.punches.length; i++) ...[
+                  if (i > 0)
+                    const Divider(height: 1, color: Color(0xFFEFEFEE)),
+                  _PunchLine(punch: home.punches[i]),
+                ],
+              ],
+            ),
+          ),
         ],
         if (home.geofenceEnabled) ...[
           const SizedBox(height: 10),
@@ -936,60 +988,55 @@ class _PunchLine extends StatelessWidget {
 
   final HomePunch punch;
 
+  static String _hhmm(String? value) {
+    if (value == null || value.isEmpty) return '—';
+    final parts = value.split(':');
+    return parts.length >= 2 ? '${parts[0]}:${parts[1]}' : value;
+  }
+
+  String get _range {
+    final start = _hhmm(punch.clockIn);
+    final end = punch.open ? 'in progress' : _hhmm(punch.clockOut);
+    return '$start — $end';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: homeMutedFill,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            punch.open
-                ? Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: homeGreen,
-                      shape: BoxShape.circle,
-                    ),
-                  )
-                : const HugeIcon(
-                    icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-                    color: homeGrey,
-                    size: 14,
-                  ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                punch.rangeLabel,
-                style: HomeType.headline(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                  color: homeBlack,
-                ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: punch.open ? homeGreen : const Color(0xFFDEDEDC),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _range,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: HomeType.mono(
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: homeBlack,
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: punch.open ? homeGreenSoft : homeMutedFill,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Text(
-                punch.open ? 'In' : 'Done',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: punch.open ? homeGreen : homeGrey,
-                ),
-              ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            punch.open ? 'In' : 'Done',
+            style: HomeType.mono(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: punch.open ? homeGreenDeep : homeGrey,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -139,12 +139,45 @@ class _AttendancePager extends ConsumerStatefulWidget {
   ConsumerState<_AttendancePager> createState() => _AttendancePagerState();
 }
 
-class _AttendancePagerState extends ConsumerState<_AttendancePager> {
+class _AttendancePagerState extends ConsumerState<_AttendancePager>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial =
+        ref.read(attendanceSegmentProvider) == AttendanceSegment.shift ? 1 : 0;
+    _tabs = TabController(length: 2, vsync: this, initialIndex: initial);
+    _tabs.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (_tabs.indexIsChanging) return;
+    final next = _tabs.index == 1
+        ? AttendanceSegment.shift
+        : AttendanceSegment.summary;
+    if (ref.read(attendanceSegmentProvider) != next) {
+      ref.read(attendanceSegmentProvider.notifier).state = next;
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs.removeListener(_onTabChanged);
+    _tabs.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final segment = ref.watch(attendanceSegmentProvider);
-    final viewMode = ref.watch(attendanceViewModeProvider);
     final index = segment == AttendanceSegment.shift ? 1 : 0;
+    if (_tabs.index != index && !_tabs.indexIsChanging) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _tabs.index != index) _tabs.animateTo(index);
+      });
+    }
 
     return Column(
       children: [
@@ -152,29 +185,59 @@ class _AttendancePagerState extends ConsumerState<_AttendancePager> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: _AttendanceHeader(home: widget.home),
         ),
-        const SizedBox(height: 12),
+        // Same horizontal inset as the week/month date switcher below.
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: _SummaryShiftToggle(
-            segment: segment,
-            onChanged: (next) {
-              if (ref.read(attendanceSegmentProvider) != next) {
-                ref.read(attendanceSegmentProvider.notifier).state = next;
-              }
-            },
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: TabBar(
+            controller: _tabs,
+            labelColor: AttendancePalette.primary,
+            unselectedLabelColor: AttendancePalette.textMuted,
+            indicatorColor: AttendancePalette.primary,
+            indicatorSize: TabBarIndicatorSize.tab,
+            dividerColor: Colors.transparent,
+            labelPadding: EdgeInsets.zero,
+            labelStyle: TextStyle(
+              fontFamily: AttendanceType.family,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+            ),
+            unselectedLabelStyle: TextStyle(
+              fontFamily: AttendanceType.family,
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
+            tabs: const [
+              Tab(key: Key('attendance-summary-tab'), text: 'Summary'),
+              Tab(key: Key('attendance-shift-tab'), text: 'Shift'),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
         Expanded(
-          // Only the active pane — keeping Summary + Shift mounted doubled
-          // provider watches and layout work while the tab stayed open.
-          child: index == 1
-              ? const _ShiftPane(key: ValueKey('shift'))
-              : (viewMode == AttendanceViewMode.list
-                  ? const _ListPane(key: ValueKey('list'))
-                  : const _CalendarPane(key: ValueKey('calendar'))),
+          child: TabBarView(
+            controller: _tabs,
+            children: const [
+              _SummaryTab(key: ValueKey('summary')),
+              _ShiftPane(key: ValueKey('shift')),
+            ],
+          ),
         ),
       ],
+    );
+  }
+}
+
+/// Summary tab body — list or calendar; owns the date switcher + content.
+class _SummaryTab extends ConsumerWidget {
+  const _SummaryTab({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final viewMode = ref.watch(attendanceViewModeProvider);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: viewMode == AttendanceViewMode.list
+          ? const _ListPane(key: ValueKey('list'))
+          : const _CalendarPane(key: ValueKey('calendar')),
     );
   }
 }
@@ -281,122 +344,6 @@ class _AttendanceHeader extends StatelessWidget {
   }
 }
 
-/// MoneyTrack auth Login/Sign Up segmented tabs (not the capsule pill).
-class _SummaryShiftToggle extends StatelessWidget {
-  const _SummaryShiftToggle({required this.segment, required this.onChanged});
-
-  final AttendanceSegment segment;
-  final ValueChanged<AttendanceSegment> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      // 52 / pad 4 → 44px chips (tap-target floor).
-      height: 52,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: AttendancePalette.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          Expanded(
-            child: _AuthStyleTab(
-              key: const Key('attendance-summary-tab'),
-              label: 'Summary',
-              icon: HugeIcons.strokeRoundedAnalyticsUp,
-              selected: segment == AttendanceSegment.summary,
-              onTap: () => onChanged(AttendanceSegment.summary),
-            ),
-          ),
-          Expanded(
-            child: _AuthStyleTab(
-              key: const Key('attendance-shift-tab'),
-              label: 'Shift',
-              icon: HugeIcons.strokeRoundedClock01,
-              selected: segment == AttendanceSegment.shift,
-              onTap: () => onChanged(AttendanceSegment.shift),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AuthStyleTab extends StatelessWidget {
-  const _AuthStyleTab({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final List<List<dynamic>> icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? AttendancePalette.surface : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(20),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              HugeIcon(
-                icon: icon,
-                size: 18,
-                color: selected
-                    ? AttendancePalette.primary
-                    : AttendancePalette.textMuted,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: AttendanceType.family,
-                  fontSize: 14,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected
-                      ? AttendancePalette.primary
-                      : AttendancePalette.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Period totals — compact MoneyTrack strip + one metric row.
 class _ShiftPane extends ConsumerWidget {
   const _ShiftPane({super.key});
 
@@ -408,68 +355,72 @@ class _ShiftPane extends ConsumerWidget {
     final rangeLabel =
         '${DateFormat('dd MMM').format(weekStart)} – ${DateFormat('dd MMM yyyy').format(weekEnd)}';
 
-    return RefreshIndicator(
-      onRefresh: () => _refreshAttendance(ref),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: _PeriodNav(
-              label: rangeLabel,
-              onPrev: () {
-                ref.read(attendanceWeekStartProvider.notifier).state = weekStart
-                    .subtract(const Duration(days: 7));
-              },
-              onNext: () {
-                ref.read(attendanceWeekStartProvider.notifier).state = weekStart
-                    .add(const Duration(days: 7));
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: daysAsync.when(
-              skipLoadingOnReload: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => _AttendanceError(
-                message: userFacingError(e),
-                onRetry: () => invalidateAttendance(ref),
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: RefreshIndicator(
+        onRefresh: () => _refreshAttendance(ref),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _PeriodNav(
+                label: rangeLabel,
+                onPrev: () {
+                  ref.read(attendanceWeekStartProvider.notifier).state =
+                      weekStart.subtract(const Duration(days: 7));
+                },
+                onNext: () {
+                  ref.read(attendanceWeekStartProvider.notifier).state =
+                      weekStart.add(const Duration(days: 7));
+                },
               ),
-              data: (days) => ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                children: [
-                  Text(
-                    'This week',
-                    style: AttendanceType.headline(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: AttendancePalette.textMuted,
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: daysAsync.when(
+                skipLoadingOnReload: true,
+                loading: () =>
+                    const Center(child: CircularProgressIndicator()),
+                error: (e, _) => _AttendanceError(
+                  message: userFacingError(e),
+                  onRetry: () => invalidateAttendance(ref),
+                ),
+                data: (days) => ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                  children: [
+                    Text(
+                      'This week',
+                      style: AttendanceType.headline(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AttendancePalette.textMuted,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (days.isEmpty)
-                    const _EmptyActivityCard(
-                      message: 'No shift days for this week.',
-                    )
-                  else
-                    _ActivityLogCard(
-                      children: [
-                        for (var i = 0; i < days.length; i++) ...[
-                          if (i > 0)
-                            const Divider(
-                              height: 1,
-                              color: AttendancePalette.track,
-                            ),
-                          _ShiftActivityRow(day: days[i]),
+                    const SizedBox(height: 10),
+                    if (days.isEmpty)
+                      const _EmptyActivityCard(
+                        message: 'No shift days for this week.',
+                      )
+                    else
+                      _ActivityLogCard(
+                        children: [
+                          for (var i = 0; i < days.length; i++) ...[
+                            if (i > 0)
+                              const Divider(
+                                height: 1,
+                                color: AttendancePalette.track,
+                              ),
+                            _ShiftActivityRow(day: days[i]),
+                          ],
                         ],
-                      ],
-                    ),
-                ],
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

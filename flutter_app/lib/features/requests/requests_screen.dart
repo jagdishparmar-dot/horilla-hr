@@ -15,7 +15,29 @@ import 'new_request_sheet.dart';
 import 'request_details_sheet.dart';
 import 'requests_provider.dart';
 
-/// Material 3 card matching Home / Attendance.
+/// Soft Horilla-style surface used by request cards and empty panels.
+BoxDecoration _requestCardDecoration({bool lift = true}) {
+  return BoxDecoration(
+    color: homeSurfaceFill,
+    borderRadius: BorderRadius.circular(22),
+    border: Border.all(color: const Color(0xFFEDEDEB)),
+    boxShadow: lift
+        ? const [
+            BoxShadow(
+              color: Color(0x0A1C1C1C),
+              offset: Offset(0, 1),
+              blurRadius: 2,
+            ),
+            BoxShadow(
+              color: Color(0x1A1C1C1C),
+              offset: Offset(0, 8),
+              blurRadius: 24,
+              spreadRadius: -12,
+            ),
+          ]
+        : null,
+  );
+}
 
 (Color, Color) _statusTone(RequestStatus status) => switch (status) {
   RequestStatus.pending ||
@@ -333,35 +355,25 @@ class RequestsScreen extends ConsumerWidget {
               final heading = groupStarts[i];
               if (heading == null) return const SizedBox(height: 8);
               return Padding(
-                padding: EdgeInsets.fromLTRB(2, i == 0 ? 8 : 16, 2, 8),
+                padding: EdgeInsets.fromLTRB(2, i == 0 ? 8 : 20, 2, 10),
                 child: Row(
                   children: [
                     Text(
                       heading.toUpperCase(),
-                      style: HomeType.body(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11,
+                      style: HomeType.mono(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 10,
                         color: homeGrey,
-                        letterSpacing: 0.6,
+                        letterSpacing: 1.1,
                       ),
                     ),
                     const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0x0A000000),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        '${counts[heading]}',
-                        style: HomeType.body(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 11,
-                          color: homeGrey,
-                        ),
+                    Text(
+                      '${counts[heading]}',
+                      style: HomeType.mono(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
+                        color: homeGrey,
                       ),
                     ),
                   ],
@@ -394,11 +406,12 @@ class _SectionTitle extends StatelessWidget {
     return Row(
       children: [
         Text(
-          title,
-          style: HomeType.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: homeBlack,
+          title.toUpperCase(),
+          style: HomeType.mono(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.1,
+            color: homeGrey,
           ),
         ),
         if (icon != null && color != null) ...[
@@ -407,8 +420,8 @@ class _SectionTitle extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: color!.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(7),
+              color: color!.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Center(
               child: Icon(icon, color: color, size: 16),
@@ -442,7 +455,6 @@ class _RequestsHeader extends StatelessWidget {
       final n => '$n requests waiting for approval',
     };
 
-    // MoneyTrack Transaction History title row.
     return Row(
       children: [
         Expanded(
@@ -452,10 +464,11 @@ class _RequestsHeader extends StatelessWidget {
               Text(
                 'Requests',
                 style: HomeType.headline(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
                   color: homeBlack,
-                  letterSpacing: -0.3,
+                  letterSpacing: -0.5,
+                  height: 1.2,
                 ),
               ),
               const SizedBox(height: 4),
@@ -463,41 +476,31 @@ class _RequestsHeader extends StatelessWidget {
                 subtitle,
                 style: HomeType.body(
                   fontSize: 12,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w400,
                   color: homeGrey,
                 ),
               ),
             ],
           ),
         ),
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: homePrimary.withValues(alpha: 0.3),
-              width: 2,
-            ),
-          ),
-          child: CircleAvatar(
-            backgroundColor: homePrimary,
-            backgroundImage: avatar != null
-                ? CachedNetworkImageProvider(avatar)
-                : null,
-            child: avatar == null
-                ? Text(
-                    (home?.firstName.isNotEmpty == true)
-                        ? home!.firstName[0].toUpperCase()
-                        : '?',
-                    style: HomeType.headline(
-                      color: homeOnPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  )
-                : null,
-          ),
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: homePrimarySoft,
+          backgroundImage: avatar != null
+              ? CachedNetworkImageProvider(avatar)
+              : null,
+          child: avatar == null
+              ? Text(
+                  (home?.firstName.isNotEmpty == true)
+                      ? home!.firstName[0].toUpperCase()
+                      : '?',
+                  style: HomeType.headline(
+                    color: homePrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                )
+              : null,
         ),
       ],
     );
@@ -536,7 +539,6 @@ class _StatusSummary extends StatelessWidget {
       ),
     ];
 
-    // MoneyTrack TransactionFilterWidget-style chips.
     return SizedBox(
       height: 36,
       child: ListView.separated(
@@ -550,15 +552,10 @@ class _StatusSummary extends StatelessWidget {
             onTap: () => onSelected(status),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: active ? homePrimarySoft : homeMutedFill,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: active
-                      ? homePrimary.withValues(alpha: 0.35)
-                      : Colors.transparent,
-                ),
+                color: active ? homePrimarySoft : const Color(0xFFF2F2F1),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -567,16 +564,16 @@ class _StatusSummary extends StatelessWidget {
                     label,
                     style: HomeType.body(
                       fontSize: 12,
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                      color: active ? homePrimary : homeGrey,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      color: active ? homePrimary : homeBlack,
                     ),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     '$n',
-                    style: HomeType.body(
+                    style: HomeType.mono(
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: active ? homePrimary : homeGrey,
                     ),
                   ),
@@ -622,17 +619,7 @@ class _BalanceCard extends StatelessWidget {
       width: 140,
       height: _balanceCardHeight,
       child: Container(
-        decoration: BoxDecoration(
-          color: homeSurfaceFill,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: homeShadow.withValues(alpha: 0.05),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        decoration: _requestCardDecoration(),
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.1,
           child: Padding(
@@ -645,7 +632,7 @@ class _BalanceCard extends StatelessWidget {
                   height: 32,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
                     child: Icon(
@@ -670,8 +657,8 @@ class _BalanceCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   balance.availableFigure,
-                  style: HomeType.headline(
-                    fontWeight: FontWeight.w700,
+                  style: HomeType.mono(
+                    fontWeight: FontWeight.w800,
                     fontSize: 22,
                     height: 1,
                     color: homeBlack,
@@ -683,7 +670,7 @@ class _BalanceCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: HomeType.body(
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                     fontSize: 11,
                     height: 1.2,
                     color: homeGrey,
@@ -704,7 +691,7 @@ class _BalanceCard extends StatelessWidget {
                   '${balance.usedLine}  ${balance.totalLine}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: HomeType.body(
+                  style: HomeType.mono(
                     fontSize: 10,
                     height: 1.2,
                     fontWeight: FontWeight.w500,
@@ -788,13 +775,8 @@ class _FilterBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: active ? homePrimarySoft : homeMutedFill,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: active
-                      ? homePrimary.withValues(alpha: 0.3)
-                      : Colors.transparent,
-                ),
+                color: active ? homePrimarySoft : const Color(0xFFF2F2F1),
+                borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -802,16 +784,16 @@ class _FilterBar extends StatelessWidget {
                   Text(
                     label,
                     style: HomeType.body(
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                       fontSize: 12,
-                      color: active ? homePrimary : homeGrey,
+                      color: active ? homePrimary : homeBlack,
                     ),
                   ),
                   const SizedBox(width: 5),
                   Text(
                     '$count',
-                    style: HomeType.body(
-                      fontWeight: FontWeight.w600,
+                    style: HomeType.mono(
+                      fontWeight: FontWeight.w700,
                       fontSize: 11,
                       color: active ? homePrimary : homeGrey,
                     ),
@@ -833,48 +815,37 @@ class _EmptyRequests extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 96),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+        decoration: _requestCardDecoration(lift: false),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: homePrimary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18),
+            Text(
+              'NOTHING YET',
+              style: HomeType.mono(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+                color: homeGrey,
               ),
-              child: const Center(
-                child: Icon(
-                  Icons.description_outlined,
-                  color: homePrimary,
-                  size: 28,
-                ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Leave, permission, remote work, attendance fixes and shift '
+              'changes you file will show up here.',
+              style: HomeType.body(
+                color: homeBlack,
+                fontWeight: FontWeight.w400,
+                fontSize: 13,
+                height: 1.5,
               ),
             ),
             const SizedBox(height: 14),
-            Text(
-              'No requests yet',
-              style: HomeType.headline(
-                fontWeight: FontWeight.w700,
-                fontSize: 18,
-                color: homeBlack,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Leave, permission, remote work, attendance fixes and shift changes you file will show up here.',
-              textAlign: TextAlign.center,
-              style: HomeType.body(
-                color: homeGrey,
-                fontWeight: FontWeight.w500,
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 16),
             FilledButton(
               onPressed: onAdd,
               style: FilledButton.styleFrom(
@@ -885,13 +856,13 @@ class _EmptyRequests extends StatelessWidget {
                   vertical: 12,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(99),
+                  borderRadius: BorderRadius.circular(18),
                 ),
               ),
               child: Text(
                 'Add new request',
                 style: HomeType.headline(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   fontSize: 14,
                   color: homeOnPrimary,
                 ),
@@ -911,34 +882,47 @@ class _NoMatches extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 96),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+        decoration: _requestCardDecoration(lift: false),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.search_rounded,
-              color: homeGrey,
-              size: 36,
-            ),
-            const SizedBox(height: 12),
             Text(
-              'Nothing matches these filters',
-              textAlign: TextAlign.center,
-              style: HomeType.headline(
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
+              'NO MATCHES',
+              style: HomeType.mono(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.1,
+                color: homeGrey,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Nothing matches these filters.',
+              style: HomeType.body(
                 color: homeBlack,
+                fontWeight: FontWeight.w400,
+                fontSize: 13,
+                height: 1.5,
               ),
             ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: onClear,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               child: Text(
                 'Clear filters',
                 style: HomeType.body(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                   color: homePrimary,
                 ),
               ),
@@ -974,99 +958,103 @@ class _RequestCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final status = item.status;
     final (fg, tint) = _statusTone(status);
+    final meta = [
+      item.categoryLabel,
+      item.durationLabel,
+      _dateLabel,
+    ].where((e) => e.trim().isNotEmpty).join(' · ');
 
-    // MoneyTrack TransactionItem-style row.
     return Material(
-      color: homeSurfaceFill,
-      borderRadius: BorderRadius.circular(20),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         splashColor: homePrimary.withValues(alpha: 0.06),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: item.accent.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Icon(
-                    item.materialIcon,
-                    color: item.accent,
-                    size: 20,
+        child: Ink(
+          decoration: _requestCardDecoration(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: item.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      item.materialIcon,
+                      color: item.accent,
+                      size: 20,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: HomeType.headline(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: homeBlack,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.categoryLabel.toUpperCase(),
+                        style: HomeType.mono(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                          color: homeGrey,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${item.categoryLabel} · ${item.durationLabel}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: HomeType.body(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: homeGrey,
+                      const SizedBox(height: 4),
+                      Text(
+                        item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: HomeType.headline(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: homeBlack,
+                        ),
                       ),
-                    ),
-                  ],
+                      if (meta.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          meta,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: HomeType.body(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            color: homeGrey,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tint,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      status.label,
-                      style: HomeType.body(
-                        color: fg,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 10,
-                      ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tint,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    status.label,
+                    style: HomeType.mono(
+                      color: fg,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 10,
+                      letterSpacing: 0.4,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _dateLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: HomeType.body(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w400,
-                      color: homeGrey,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

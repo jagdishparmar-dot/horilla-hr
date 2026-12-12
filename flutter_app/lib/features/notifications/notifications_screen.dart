@@ -18,24 +18,42 @@ const _iosBlue = homePrimary;
 const _iosRed = homeRed;
 const _iosFill = homeMutedFill;
 
-BoxDecoration _iosCard({double radius = 16}) {
-  return homeSurface(radius: radius);
+const _readDot = Color(0xFFDEDEDC);
+const _cardBorder = Color(0xFFEDEDEB);
+const _cardBorderMuted = Color(0xFFEFEFEE);
+
+BoxDecoration _notifCard({required bool unread}) {
+  return BoxDecoration(
+    color: homeSurfaceFill,
+    borderRadius: BorderRadius.circular(22),
+    border: Border.all(color: unread ? _cardBorder : _cardBorderMuted),
+    boxShadow: unread
+        ? const [
+            BoxShadow(
+              color: Color(0x0A1C1C1C),
+              offset: Offset(0, 1),
+              blurRadius: 2,
+            ),
+            BoxShadow(
+              color: Color(0x1A1C1C1C),
+              offset: Offset(0, 8),
+              blurRadius: 24,
+              spreadRadius: -12,
+            ),
+          ]
+        : null,
+  );
 }
 
-String _relativeTime(DateTime timestamp) {
-  final now = DateTime.now();
-  final diff = now.difference(timestamp);
-  if (diff.inMinutes < 1) return 'Now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-  if (diff.inHours < 24 &&
-      timestamp.day == now.day &&
-      timestamp.month == now.month &&
-      timestamp.year == now.year) {
-    return '${diff.inHours}h ago';
+bool _isSameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+String _notifTimeLabel(DateTime timestamp) {
+  final local = timestamp.toLocal();
+  if (_isSameDay(local, DateTime.now())) {
+    return DateFormat('HH:mm').format(local);
   }
-  if (diff.inHours < 48) return '1d ago';
-  if (diff.inDays < 7) return '${diff.inDays}d ago';
-  return DateFormat('MMM d').format(timestamp);
+  return DateFormat('d MMM').format(local);
 }
 
 class NotificationsScreen extends ConsumerWidget {
@@ -150,39 +168,39 @@ class NotificationsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
                   child: Row(
                     children: [
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Notifications',
-                              style: HomeType.headline(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                                color: _iosText,
-                                letterSpacing: -0.4,
-                                height: 1.1,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              unread == 0
-                                  ? "You're all caught up"
-                                  : unread == 1
-                                  ? '1 unread notification'
-                                  : '$unread unread notifications',
-                              style: HomeType.body(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: unread == 0 ? _iosMuted : _iosBlue,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          'Notifications',
+                          style: HomeType.headline(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: _iosText,
+                            letterSpacing: -0.5,
+                            height: 1.2,
+                          ),
                         ),
                       ),
+                      if (unread > 0)
+                        TextButton(
+                          onPressed: () => _markAll(context, ref, items),
+                          style: TextButton.styleFrom(
+                            foregroundColor: _iosBlue,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 44),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            'Mark read',
+                            style: HomeType.body(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              color: _iosBlue,
+                            ),
+                          ),
+                        ),
                       PopupMenuButton<String>(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -213,16 +231,6 @@ class NotificationsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (unread > 0)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: _MarkAllButton(
-                        onTap: () => _markAll(context, ref, items),
-                      ),
-                    ),
-                  ),
                 if (items.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   _FilterBar(
@@ -302,7 +310,6 @@ class NotificationsScreen extends ConsumerWidget {
                                   children: [
                                     _SectionHeader(
                                       label: section.label,
-                                      count: section.items.length,
                                       first: sectionIndex == 0,
                                     ),
                                     for (
@@ -345,39 +352,6 @@ class NotificationsScreen extends ConsumerWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _MarkAllButton extends StatelessWidget {
-  const _MarkAllButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const HugeIcon(
-            icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-            color: _iosBlue,
-            size: 16,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            'Mark all read',
-            style: HomeType.headline(
-              color: _iosBlue,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -492,39 +466,24 @@ class _FilterBar extends StatelessWidget {
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.label,
-    required this.count,
     required this.first,
   });
 
   final String label;
-  final int count;
   final bool first;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(4, first ? 6 : 16, 4, 10),
-      child: Row(
-        children: [
-          Text(
-            label.toUpperCase(),
-            style: HomeType.headline(
-              fontWeight: FontWeight.w700,
-              fontSize: 11,
-              color: _iosMuted,
-              letterSpacing: 0.6,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            '$count',
-            style: HomeType.body(
-              fontWeight: FontWeight.w500,
-              fontSize: 11,
-              color: _iosMuted,
-            ),
-          ),
-        ],
+      padding: EdgeInsets.fromLTRB(4, first ? 6 : 20, 4, 10),
+      child: Text(
+        label.toUpperCase(),
+        style: HomeType.mono(
+          fontWeight: FontWeight.w700,
+          fontSize: 10,
+          color: _iosMuted,
+          letterSpacing: 1.1,
+        ),
       ),
     );
   }
@@ -552,7 +511,7 @@ class _SwipeToDelete extends StatelessWidget {
         padding: const EdgeInsets.only(right: 22),
         decoration: BoxDecoration(
           color: _iosRed,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(22),
         ),
         child: const HugeIcon(
           icon: HugeIcons.strokeRoundedDelete02,
@@ -579,55 +538,47 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filtered = hasAny && filter != NotificationFilter.all;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+        decoration: _notifCard(unread: false),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: _iosBlue.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Center(
-                child: HugeIcon(
-                  icon: filtered
-                      ? HugeIcons.strokeRoundedSearch01
-                      : HugeIcons.strokeRoundedNotification03,
-                  color: _iosBlue,
-                  size: 28,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
             Text(
-              filtered ? 'Nothing here' : 'No notifications yet',
-              style: HomeType.headline(
+              filtered ? 'Nothing here' : 'Nothing new',
+              style: HomeType.mono(
+                fontSize: 10,
                 fontWeight: FontWeight.w700,
-                fontSize: 17,
-                color: _iosText,
+                letterSpacing: 1.1,
+                color: _iosMuted,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               filtered
                   ? 'No notifications match this filter.'
-                  : 'Approvals, reminders and announcements will appear here.',
-              textAlign: TextAlign.center,
+                  : "You'll hear about leave decisions, requests and "
+                        'announcements here.',
               style: HomeType.body(
-                color: _iosMuted,
-                fontWeight: FontWeight.w500,
+                color: _iosText,
+                fontWeight: FontWeight.w400,
                 fontSize: 13,
-                height: 1.4,
+                height: 1.5,
               ),
             ),
             if (filtered) ...[
               const SizedBox(height: 8),
               TextButton(
                 onPressed: onClear,
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 child: Text(
                   'Show all',
                   style: HomeType.body(
@@ -653,122 +604,76 @@ class _NotificationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unread = item.unread;
-    final accent = item.accent;
+    final body = item.body;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          decoration: _iosCard(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: unread ? 0.15 : 0.10),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: HugeIcon(
-                      icon: item.icon,
-                      color: unread ? accent : _iosSecondary,
-                      size: 20,
+    return Semantics(
+      button: true,
+      label: unread ? 'Unread: ${item.title}' : item.title,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Ink(
+            decoration: _notifCard(unread: unread),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 6),
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: unread ? _iosBlue : _readDot,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: HomeType.headline(
-                                fontWeight: unread
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                fontSize: 14,
-                                height: 1.25,
-                                color: _iosText,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _relativeTime(item.timestamp),
-                                style: HomeType.body(
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 11,
-                                  color: _iosMuted,
-                                ),
-                              ),
-                              if (unread) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: const BoxDecoration(
-                                    color: _iosBlue,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ),
-                      if (item.body.isNotEmpty) ...[
-                        const SizedBox(height: 4),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          item.body,
+                          item.title,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: HomeType.body(
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
-                            height: 1.35,
-                            color: _iosMuted,
+                            fontSize: 14,
+                            height: 1.4,
+                            color: unread ? _iosText : _iosSecondary,
+                            fontWeight:
+                                unread ? FontWeight.w700 : FontWeight.w500,
                           ),
                         ),
+                        if (body.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: HomeType.body(
+                              fontWeight: FontWeight.w400,
+                              fontSize: 12.5,
+                              height: 1.35,
+                              color: _iosMuted,
+                            ),
+                          ),
+                        ],
                       ],
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: item.category.color.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          item.category.label,
-                          style: HomeType.headline(
-                            color: item.category.color,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  Text(
+                    _notifTimeLabel(item.timestamp),
+                    style: HomeType.mono(
+                      fontSize: 11,
+                      color: _iosMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -867,8 +772,8 @@ class _NotificationSheet extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(16, 0, 16, 24 + bottom),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                decoration: _iosCard(radius: 13),
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                decoration: _notifCard(unread: item.unread),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -894,23 +799,12 @@ class _NotificationSheet extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        const HugeIcon(
-                          icon: HugeIcons.strokeRoundedClock01,
-                          color: _iosMuted,
-                          size: 15,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          _relativeTime(item.timestamp),
-                          style: HomeType.body(
-                            color: _iosMuted,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      when,
+                      style: HomeType.mono(
+                        color: _iosMuted,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),

@@ -198,11 +198,11 @@ class MoreScreen extends ConsumerWidget {
                         child: Text(
                           'More',
                           style: HomeType.headline(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
                             color: moreText,
-                            letterSpacing: -0.4,
-                            height: 1.1,
+                            letterSpacing: -0.5,
+                            height: 1.2,
                           ),
                         ),
                       ),
@@ -402,9 +402,12 @@ class _AppVersionFooter extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 20, 8, 4),
       child: Text(
-        label,
+        label.startsWith('ClockMe') ? label : 'ClockMe · $label',
         textAlign: TextAlign.center,
-        style: HomeType.body(fontSize: 12, color: moreMuted),
+        style: HomeType.mono(
+          fontSize: 11,
+          color: moreMuted,
+        ),
       ),
     );
   }
@@ -418,59 +421,16 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Text(
-        text,
-        style: HomeType.body(
-          fontWeight: FontWeight.w600,
-          fontSize: 13,
+        text.toUpperCase(),
+        style: HomeType.mono(
+          fontWeight: FontWeight.w700,
+          fontSize: 10,
+          letterSpacing: 1.0,
           color: moreMuted,
         ),
       ),
-    );
-  }
-}
-
-class _OnlineAvatar extends StatelessWidget {
-  const _OnlineAvatar({
-    required this.name,
-    required this.url,
-    required this.radius,
-  });
-
-  final String name;
-  final String? url;
-  final double radius;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Material(
-          color: homeSurfaceFill,
-          elevation: 1,
-          shadowColor: homeShadow.withValues(alpha: 0.16),
-          shape: const CircleBorder(),
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: EmployeeAvatar(name: name, url: url, radius: radius),
-          ),
-        ),
-        Positioned(
-          right: 1,
-          bottom: 1,
-          child: Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              color: moreGreen,
-              shape: BoxShape.circle,
-              border: Border.all(color: homeSurfaceFill, width: 2),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -484,32 +444,29 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = home.roleLine;
-    return Container(
-      decoration: BoxDecoration(
-        color: homeSurfaceFill,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: homeShadow.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final badge = home.displayBadgeId.trim();
+    final meta = [
+      if (role.isNotEmpty) role,
+      if (badge.isNotEmpty) badge,
+    ].join(' · ');
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onViewProfile,
+        borderRadius: BorderRadius.circular(22),
+        child: Ink(
+          decoration: _moreCardDecoration,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
               children: [
-                _OnlineAvatar(
+                EmployeeAvatar(
                   name: home.employeeName,
                   url: home.avatarUrl,
                   radius: 28,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -520,81 +477,59 @@ class _ProfileCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: HomeType.headline(
                           color: moreText,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          letterSpacing: -0.3,
                         ),
                       ),
-                      if (role.isNotEmpty) ...[
-                        const SizedBox(height: 2),
+                      if (meta.isNotEmpty) ...[
+                        const SizedBox(height: 4),
                         Text(
-                          role,
+                          meta,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: HomeType.body(
                             color: moreMuted,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            fontSize: 12.5,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: morePrimarySoft,
-                          borderRadius: BorderRadius.circular(100),
-                        ),
-                        child: Text(
-                          home.displayBadgeId,
-                          style: HomeType.body(
-                            color: homeOnPrimaryContainer,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: moreMuted,
+                ),
               ],
             ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: Semantics(
-                button: true,
-                label: 'View profile',
-                child: FilledButton(
-                  onPressed: onViewProfile,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: moreBlue,
-                    foregroundColor: moreOnPrimary,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                  ),
-                  child: Text(
-                    'View profile',
-                    style: HomeType.headline(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: moreOnPrimary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
+
+BoxDecoration get _moreCardDecoration => BoxDecoration(
+  color: homeSurfaceFill,
+  borderRadius: BorderRadius.circular(22),
+  border: Border.all(color: const Color(0xFFEDEDEB)),
+  boxShadow: const [
+    BoxShadow(
+      color: Color(0x0A1C1C1C),
+      offset: Offset(0, 1),
+      blurRadius: 2,
+    ),
+    BoxShadow(
+      color: Color(0x1A1C1C1C),
+      offset: Offset(0, 8),
+      blurRadius: 24,
+      spreadRadius: -12,
+    ),
+  ],
+);
 
 class _MenuGroup extends StatelessWidget {
   const _MenuGroup({required this.children});
@@ -604,17 +539,7 @@ class _MenuGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: homeSurfaceFill,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: homeShadow.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: _moreCardDecoration,
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),
     );
@@ -636,36 +561,39 @@ class _AppLockTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SwitchListTile(
-          contentPadding: const EdgeInsets.fromLTRB(14, 4, 10, 4),
-          secondary: const _TintIcon(
-            icon: HugeIcons.strokeRoundedFingerPrint,
-            color: moreBlue,
-          ),
-          title: Text(
-            'App lock',
-            style: HomeType.headline(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: moreText,
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: SwitchListTile(
+            contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+            secondary: const _TintIcon(
+              icon: HugeIcons.strokeRoundedFingerPrint,
+              color: moreBlue,
             ),
-          ),
-          subtitle: Text(
-            'Ask for fingerprint, face, or PIN',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: HomeType.body(
-              color: moreMuted,
-              fontWeight: FontWeight.w400,
-              fontSize: 12,
+            title: Text(
+              'App lock',
+              style: HomeType.body(
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+                color: moreText,
+              ),
             ),
+            subtitle: Text(
+              'Ask for fingerprint, face, or PIN',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: HomeType.body(
+                color: moreMuted,
+                fontWeight: FontWeight.w400,
+                fontSize: 12,
+              ),
+            ),
+            value: enabled,
+            onChanged: loaded ? onChanged : null,
+            activeThumbColor: moreOnPrimary,
+            activeTrackColor: moreGreen,
           ),
-          value: enabled,
-          onChanged: loaded ? onChanged : null,
-          activeThumbColor: moreOnPrimary,
-          activeTrackColor: moreGreen,
         ),
-        const Divider(height: 1, indent: 66, color: moreHairline),
+        const Divider(height: 1, color: Color(0xFFEFEFEE)),
       ],
     );
   }
@@ -696,66 +624,83 @@ class _MenuTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        ListTile(
-          onTap: onTap,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 4,
-          ),
-          leading: _TintIcon(icon: icon, color: color),
-          title: Text(
-            title,
-            style: HomeType.headline(
-              fontWeight: FontWeight.w600,
-              fontSize: 14,
-              color: destructive ? moreRed : moreText,
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    _TintIcon(icon: icon, color: color),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: HomeType.body(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              color: destructive ? moreRed : moreText,
+                            ),
+                          ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: HomeType.body(
+                                color: moreMuted,
+                                fontWeight: FontWeight.w400,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (badge > 0) ...[
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: moreBlue,
+                          borderRadius: BorderRadius.circular(100),
+                        ),
+                        child: Text(
+                          '$badge',
+                          style: HomeType.headline(
+                            color: moreOnPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (!destructive)
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: moreMuted,
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
-          subtitle: subtitle == null
-              ? null
-              : Text(
-                  subtitle!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: HomeType.body(
-                    color: moreMuted,
-                    fontWeight: FontWeight.w400,
-                    fontSize: 12,
-                  ),
-                ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (badge > 0)
-                Container(
-                  margin: const EdgeInsets.only(right: 6),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: moreBlue,
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Text(
-                    '$badge',
-                    style: HomeType.headline(
-                      color: moreOnPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-              if (!destructive)
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: moreMuted,
-                ),
-            ],
-          ),
         ),
-        if (showDivider)
-          const Divider(height: 1, indent: 66, color: moreHairline),
+        if (showDivider) const Divider(height: 1, color: Color(0xFFEFEFEE)),
       ],
     );
   }
@@ -770,11 +715,11 @@ class _TintIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Center(
         child: HugeIcon(icon: icon, color: color, size: 18),
