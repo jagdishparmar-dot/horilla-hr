@@ -1,50 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../attendance/attendance_provider.dart';
-import '../attendance/attendance_screen.dart';
 import '../home/home_provider.dart';
-import '../home/home_screen.dart';
-import '../more/more_screen.dart';
-import '../notifications/notifications_screen.dart';
-import '../requests/requests_screen.dart';
 import 'app_bottom_nav_bar.dart';
 
+/// Mirrors the active shell branch for logout reset and older callers.
 final shellIndexProvider = StateProvider<int>((ref) => 0);
 
-/// Tabs that have been opened at least once this session (Home starts built).
+/// Kept so existing logout code can clear it; branch stacks replace visit tracking.
 final shellVisitedTabsProvider = StateProvider<Set<int>>((ref) => {0});
 
+/// Chrome around go_router's five tab branches (per-tab Navigator stacks).
 class MainShell extends ConsumerWidget {
-  const MainShell({super.key});
+  const MainShell({super.key, required this.navigationShell});
 
-  static const _pageCount = 5;
+  final StatefulNavigationShell navigationShell;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final index = ref.watch(shellIndexProvider);
-    final visited = ref.watch(shellVisitedTabsProvider);
+    final index = navigationShell.currentIndex;
     final unread = ref.watch(unreadNotificationsProvider);
 
-    // Lazy bodies: only build a tab the first time it is selected so cold
-    // start does not fire Attendance / Requests / More / Notifications APIs.
-    final pages = <Widget>[
-      for (var i = 0; i < _pageCount; i++)
-        visited.contains(i) ? _pageAt(i) : const SizedBox.shrink(),
-    ];
+    if (ref.read(shellIndexProvider) != index) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (ref.read(shellIndexProvider) != index) {
+          ref.read(shellIndexProvider.notifier).state = index;
+        }
+      });
+    }
 
     return Scaffold(
-      body: IndexedStack(index: index, children: pages),
+      body: navigationShell,
       bottomNavigationBar: AppBottomNavBar(
         currentIndex: index,
         unreadNotifications: unread,
         onTap: (i) {
-          final previous = ref.read(shellIndexProvider);
-          final nextVisited = {...ref.read(shellVisitedTabsProvider), i};
-          ref.read(shellVisitedTabsProvider.notifier).state = nextVisited;
-          ref.read(shellIndexProvider.notifier).state = i;
-          // Soft-refresh attendance ranges only — do not invalidate home
-          // (that rebuilt every mounted tab that watches it).
+          final previous = navigationShell.currentIndex;
+          navigationShell.goBranch(
+            i,
+            // Re-tapping the active tab pops to its root.
+            initialLocation: i == previous,
+          );
           if (i == 1 && previous != 1) {
             invalidateAttendance(ref);
           }
@@ -52,12 +50,4 @@ class MainShell extends ConsumerWidget {
       ),
     );
   }
-
-  Widget _pageAt(int i) => switch (i) {
-    0 => const HomeScreen(),
-    1 => const AttendanceScreen(),
-    2 => const RequestsScreen(),
-    3 => const NotificationsScreen(),
-    _ => const MoreScreen(),
-  };
 }

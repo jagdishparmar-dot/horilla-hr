@@ -11,7 +11,7 @@ import '../../core/config.dart';
 import '../auth/auth_provider.dart';
 import '../more/profile_screen.dart';
 import '../punch/punch_screen.dart';
-import '../shell/main_shell.dart';
+import '../../core/router/app_router.dart';
 import 'fence_status_line.dart';
 import 'home_extra_sections.dart';
 import 'home_provider.dart';
@@ -425,7 +425,7 @@ class _NotifyButton extends ConsumerWidget {
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => ref.read(shellIndexProvider.notifier).state = 3,
+        onTap: () => goShellTab(context, 3),
         child: SizedBox(
           width: 40,
           height: 40,
@@ -467,7 +467,7 @@ class _QuickActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    void go(int i) => ref.read(shellIndexProvider.notifier).state = i;
+    void go(int i) => goShellTab(context, i);
     final unread = home.unreadNotifications;
     return Column(
       children: [

@@ -9,7 +9,7 @@ import '../attendance/attendance_provider.dart';
 import '../attendance/models.dart';
 import '../requests/models.dart';
 import '../requests/request_details_sheet.dart';
-import '../shell/main_shell.dart';
+import '../../core/router/app_router.dart';
 import 'announcements_screen.dart';
 import 'home_typography.dart';
 import 'models.dart';
@@ -620,7 +620,7 @@ class _HomeWorkScheduleSectionState
                     : weekStartOf(
                         widget.schedule?.companyToday ?? DateTime.now(),
                       );
-                ref.read(shellIndexProvider.notifier).state = 1;
+                goShellTab(context, 1);
               },
               style: OutlinedButton.styleFrom(
                 foregroundColor: homePrimary,
@@ -850,7 +850,7 @@ class HomeRecentRequestsSection extends ConsumerWidget {
         HomeSectionTitle(
           title: 'Recent Requests',
           actionLabel: 'View all',
-          onAction: () => ref.read(shellIndexProvider.notifier).state = 2,
+          onAction: () => goShellTab(context, 2),
         ),
         const SizedBox(height: 12),
         if (preview.isEmpty)
