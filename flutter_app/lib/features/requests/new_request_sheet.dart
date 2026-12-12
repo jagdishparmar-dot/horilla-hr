@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import 'allocation_request_screen.dart';
+import 'asset_request_screen.dart';
 import 'attendance_correction_screen.dart';
 import 'leave_request_screen.dart';
 import 'permission_request_screen.dart';
-import 'remote_work_request_screen.dart';
 import 'shift_request_screen.dart';
 import '../home/home_extra_sections.dart';
 import '../home/home_typography.dart';
@@ -12,9 +13,11 @@ import '../home/home_typography.dart';
 enum NewRequestType {
   leave,
   permission,
-  remoteWork,
+  allocation,
+  asset,
   attendanceCorrection,
   shift,
+  workType,
 }
 
 Future<bool?> showNewRequestSheet(BuildContext context) async {
@@ -39,15 +42,23 @@ Future<bool?> showNewRequestSheet(BuildContext context) async {
     NewRequestType.permission => Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const PermissionRequestScreen()),
     ),
-    NewRequestType.remoteWork => Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const RemoteWorkRequestScreen()),
+    NewRequestType.allocation => Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AllocationRequestScreen()),
+    ),
+    NewRequestType.asset => Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AssetRequestScreen()),
     ),
     NewRequestType.attendanceCorrection => Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => const AttendanceCorrectionScreen()),
     ),
-    NewRequestType.shift => Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => const ShiftRequestScreen())),
+    NewRequestType.shift => Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const ShiftRequestScreen()),
+    ),
+    NewRequestType.workType => Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const ShiftRequestScreen(forShift: false),
+      ),
+    ),
   };
 }
 
@@ -72,11 +83,18 @@ class _NewRequestSheet extends StatelessWidget {
         color: const Color(0xFFF59E0B),
       ),
       _Option(
-        type: NewRequestType.remoteWork,
-        title: 'Remote Work',
-        subtitle: 'Request to work remotely',
-        icon: HugeIcons.strokeRoundedHome01,
-        color: const Color(0xFF22B8E8),
+        type: NewRequestType.allocation,
+        title: 'Extra leave days',
+        subtitle: 'Ask HR to add days to your balance',
+        icon: HugeIcons.strokeRoundedCalendarAdd01,
+        color: const Color(0xFF0F766E),
+      ),
+      _Option(
+        type: NewRequestType.asset,
+        title: 'Asset',
+        subtitle: 'Laptop, monitor, and other equipment',
+        icon: HugeIcons.strokeRoundedComputer,
+        color: const Color(0xFF0EA5E9),
       ),
       _Option(
         type: NewRequestType.attendanceCorrection,
@@ -87,8 +105,8 @@ class _NewRequestSheet extends StatelessWidget {
       ),
       _Option(
         type: NewRequestType.shift,
-        title: 'Shift Change',
-        subtitle: 'Ask to work a different shift',
+        title: 'Shift / work type',
+        subtitle: 'Swap shift or change work type',
         icon: HugeIcons.strokeRoundedTimer02,
         color: const Color(0xFF6366F1),
       ),
@@ -120,25 +138,10 @@ class _NewRequestSheet extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 2),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'What would you like to request?',
-                style: HomeType.body(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: homeGrey,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             for (final option in options) ...[
-              _OptionTile(
-                option: option,
-                onTap: () => Navigator.of(context).pop(option.type),
-              ),
-              if (option != options.last) const SizedBox(height: 10),
+              _OptionTile(option: option),
+              const SizedBox(height: 8),
             ],
           ],
         ),
@@ -164,35 +167,34 @@ class _Option {
 }
 
 class _OptionTile extends StatelessWidget {
-  const _OptionTile({required this.option, required this.onTap});
+  const _OptionTile({required this.option});
 
   final _Option option;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: homeCanvas,
+      color: homeMutedFill,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        onTap: onTap,
         borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.of(context).pop(option.type),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           child: Row(
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
-                  color: option.color.withValues(alpha: 0.14),
+                  color: option.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
                   child: HugeIcon(
                     icon: option.icon,
                     color: option.color,
-                    size: 22,
+                    size: 20,
                   ),
                 ),
               ),
@@ -204,8 +206,8 @@ class _OptionTile extends StatelessWidget {
                     Text(
                       option.title,
                       style: HomeType.headline(
-                        fontWeight: FontWeight.w800,
                         fontSize: 15,
+                        fontWeight: FontWeight.w700,
                         color: homeBlack,
                       ),
                     ),
@@ -213,9 +215,9 @@ class _OptionTile extends StatelessWidget {
                     Text(
                       option.subtitle,
                       style: HomeType.body(
-                        fontSize: 12,
-                        color: homeGrey,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w500,
+                        color: homeGrey,
                       ),
                     ),
                   ],

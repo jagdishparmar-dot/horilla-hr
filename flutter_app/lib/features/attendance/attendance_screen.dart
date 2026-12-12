@@ -9,6 +9,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/config.dart';
 import '../home/home_provider.dart';
 import '../home/models.dart';
+import '../requests/attendance_correction_screen.dart';
 import 'attendance_mapper.dart';
 import 'attendance_palette.dart';
 import 'attendance_provider.dart';
@@ -34,6 +35,15 @@ BoxDecoration _m3Card({
 Color _accentOf(AttendanceStatus status) => AttendancePalette.accent(status);
 
 Color _tintOf(AttendanceStatus status) => AttendancePalette.pill(status);
+
+Future<void> _openCorrection(BuildContext context, AttendanceDay day) async {
+  if (day.isDayOff) return;
+  await Navigator.of(context).push<bool>(
+    MaterialPageRoute(
+      builder: (_) => AttendanceCorrectionScreen(initialDate: day.date),
+    ),
+  );
+}
 
 class AttendanceScreen extends ConsumerWidget {
   const AttendanceScreen({super.key});
@@ -830,7 +840,11 @@ class _ListPane extends ConsumerWidget {
                       ),
                     );
                   }
-                  return _AttendanceDayCard(day: days[index - 1]);
+                  final day = days[index - 1];
+                  return _AttendanceDayCard(
+                    day: day,
+                    onTap: () => _openCorrection(context, day),
+                  );
                 },
               ),
             ),
@@ -1063,9 +1077,10 @@ Future<void> _refreshAttendance(WidgetRef ref) async {
 }
 
 class _AttendanceDayCard extends StatelessWidget {
-  const _AttendanceDayCard({required this.day});
+  const _AttendanceDayCard({required this.day, this.onTap});
 
   final AttendanceDay day;
+  final VoidCallback? onTap;
 
   String get _emptyLabel => switch (day.status) {
     AttendanceStatus.absent => 'No punches recorded',
@@ -1105,75 +1120,83 @@ class _AttendanceDayCard extends StatelessWidget {
     final accent = _accentOf(day.status);
 
     // MoneyTrack TransactionItem-style row.
-    return Container(
-      decoration: _m3Card(
-        borderColor: day.isToday
-            ? AttendancePalette.primary
-            : Colors.transparent,
-        borderWidth: day.isToday ? 1.5 : 0,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        child: Row(
-          children: [
-            _DateTile(day: day),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AttendanceType.headline(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: AttendancePalette.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AttendanceType.body(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                      color: AttendancePalette.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AttendancePalette.cardRadius),
+        child: Container(
+          decoration: _m3Card(
+            borderColor: day.isToday
+                ? AttendancePalette.primary
+                : Colors.transparent,
+            borderWidth: day.isToday ? 1.5 : 0,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            child: Row(
               children: [
-                Text(
-                  _trailingPrimary,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AttendanceType.headline(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: accent,
+                _DateTile(day: day),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AttendanceType.headline(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: AttendancePalette.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AttendanceType.body(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: AttendancePalette.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                if (day.statusLine.isNotEmpty && day.workedLabel != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    day.statusLine,
-                    style: AttendanceType.body(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AttendancePalette.textMuted,
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      _trailingPrimary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AttendanceType.headline(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: accent,
+                      ),
                     ),
-                  ),
-                ],
+                    if (day.statusLine.isNotEmpty &&
+                        day.workedLabel != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        day.statusLine,
+                        style: AttendanceType.body(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: AttendancePalette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1544,6 +1567,14 @@ class _SelectedDayCard extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => _openCorrection(context, day),
+                  child: const Text('Request correction'),
+                ),
               ),
             ],
           ],

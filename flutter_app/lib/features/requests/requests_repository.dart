@@ -4,8 +4,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/api/dio_client.dart';
 import '../../core/api/paginated_fetch.dart';
+import 'leave_apply_models.dart';
 import 'models.dart';
 
 final requestsRepositoryProvider = Provider<RequestsRepository>((ref) {
@@ -58,20 +60,76 @@ class RequestsRepository {
     required String description,
     String startBreakdown = 'full_day',
     String endBreakdown = 'full_day',
+    String? attachmentPath,
+    String? attachmentName,
   }) async {
     try {
-      final response = await _dio.post(
-        '/leave/user-request/',
-        data: {
-          'leave_type_id': leaveTypeId,
-          'start_date': _dateFmt.format(startDate),
-          'end_date': _dateFmt.format(endDate),
-          'start_date_breakdown': startBreakdown,
-          'end_date_breakdown': endBreakdown,
-          'description': description,
-        },
-      );
+      final fields = <String, dynamic>{
+        'leave_type_id': leaveTypeId,
+        'start_date': _dateFmt.format(startDate),
+        'end_date': _dateFmt.format(endDate),
+        'start_date_breakdown': startBreakdown,
+        'end_date_breakdown': endBreakdown,
+        'description': description,
+      };
+      final Object data;
+      if (attachmentPath == null || attachmentPath.isEmpty) {
+        data = fields;
+      } else {
+        data = FormData.fromMap({
+          ...fields,
+          'attachment': await MultipartFile.fromFile(
+            attachmentPath,
+            filename: attachmentName ?? attachmentPath.split(RegExp(r'[\\/]')).last,
+          ),
+        });
+      }
+      final response = await _dio.post('/leave/user-request/', data: data);
       return mapLeaveRequest(Map<String, dynamic>.from(response.data as Map));
+    } on DioException catch (e) {
+      throwApi(e);
+    }
+  }
+
+  /// Upcoming holidays for the apply calendar. Soft-fails (empty) on 403/404.
+  Future<List<Holiday>> fetchHolidays() async {
+    try {
+      final response = await _dio.get('/leave/holiday/');
+      final raw = switch (response.data) {
+        final Map map => map['results'],
+        final List list => list,
+        _ => null,
+      };
+      if (raw is! List) return const [];
+      final today = DateTime.now();
+      final cutoff = DateTime(today.year, today.month, today.day);
+      return raw
+          .map(Holiday.fromJson)
+          .whereType<Holiday>()
+          .where((h) => !h.startDate.isBefore(cutoff))
+          .toList()
+        ..sort((a, b) => a.startDate.compareTo(b.startDate));
+    } on DioException {
+      return const [];
+    }
+  }
+
+  /// Server verdict for these dates; null when the endpoint is missing/fails.
+  Future<LeaveForecast?> fetchLeaveForecast(LeaveForecastQuery query) async {
+    try {
+      final response = await _dio.get(
+        '/leave/forecast/',
+        queryParameters: query.toParams(),
+      );
+      return LeaveForecast.fromJson(response.data);
+    } on DioException {
+      return null;
+    }
+  }
+
+  Future<void> withdrawLeaveRequest(int id) async {
+    try {
+      await _dio.delete('/leave/user-request/$id/');
     } on DioException catch (e) {
       throwApi(e);
     }
@@ -105,6 +163,13 @@ class RequestsRepository {
           employeeId,
         ).then((rows) => rows.map(mapAllocationRequest).toList()),
       ),
+      _safeList(
+        () => _fetchOwned(
+          '/asset/asset-requests/',
+          employeeId,
+          ownerKey: 'requested_employee_id',
+        ).then((rows) => rows.map(mapAssetRequest).toList()),
+      ),
     ]);
     final items = <LeaveRequestItem>[
       ...leave,
@@ -112,6 +177,7 @@ class RequestsRepository {
       ...extras[1],
       ...extras[2],
       ...extras[3],
+      ...extras[4],
     ];
     items.sort((a, b) {
       final byDate = b.startDate.compareTo(a.startDate);
@@ -142,18 +208,23 @@ class RequestsRepository {
   Future<void> createWorkTypeRequest({
     required int workTypeId,
     required DateTime startDate,
-    required DateTime endDate,
+    DateTime? endDate,
     required String description,
+    bool isPermanent = false,
+    int? employeeId,
   }) async {
     try {
       await _dio.post(
         '/base/worktype-requests/',
         data: {
+          'employee_id': ?employeeId,
           'work_type_id': workTypeId,
           'requested_date': _dateFmt.format(startDate),
-          'requested_till': _dateFmt.format(endDate),
+          if (isPermanent)
+            'is_permanent_work_type': true
+          else if (endDate != null)
+            'requested_till': _dateFmt.format(endDate),
           'description': description,
-          'is_permanent_work_type': false,
         },
       );
     } on DioException catch (e) {
@@ -164,18 +235,78 @@ class RequestsRepository {
   Future<void> createShiftRequest({
     required int shiftId,
     required DateTime startDate,
-    required DateTime endDate,
+    DateTime? endDate,
     required String description,
+    bool isPermanent = false,
+    int? employeeId,
   }) async {
     try {
       await _dio.post(
         '/base/shift-requests/',
         data: {
+          'employee_id': ?employeeId,
           'shift_id': shiftId,
           'requested_date': _dateFmt.format(startDate),
-          'requested_till': _dateFmt.format(endDate),
+          if (isPermanent)
+            'is_permanent_shift': true
+          else if (endDate != null)
+            'requested_till': _dateFmt.format(endDate),
           'description': description,
-          'is_permanent_shift': false,
+        },
+      );
+    } on DioException catch (e) {
+      throwApi(e);
+    }
+  }
+
+  Future<List<AssetCategoryOption>> fetchAssetCategories() async {
+    try {
+      final response = await _dio.get('/asset/asset-categories/');
+      final raw = switch (response.data) {
+        final Map map => map['results'],
+        final List list => list,
+        _ => null,
+      };
+      if (raw is! List) return const [];
+      return raw.map(AssetCategoryOption.fromJson).whereType<AssetCategoryOption>().toList();
+    } on DioException catch (e) {
+      throwApi(e);
+    }
+  }
+
+  Future<void> createAssetRequest({
+    required int categoryId,
+    required String description,
+    required int employeeId,
+  }) async {
+    try {
+      await _dio.post(
+        '/asset/asset-requests/',
+        data: {
+          'asset_category_id': categoryId,
+          'requested_employee_id': employeeId,
+          'description': description,
+        },
+      );
+    } on DioException catch (e) {
+      throwApi(e);
+    }
+  }
+
+  Future<void> createAllocationRequest({
+    required int leaveTypeId,
+    required num days,
+    required String description,
+    required int employeeId,
+  }) async {
+    try {
+      await _dio.post(
+        '/leave/user-allocation-request/',
+        data: {
+          'employee_id': employeeId,
+          'leave_type_id': leaveTypeId,
+          'requested_days': days,
+          'description': description,
         },
       );
     } on DioException catch (e) {
@@ -229,6 +360,8 @@ class RequestsRepository {
           );
         case RequestSource.allocation:
           await _dio.delete('/leave/user-allocation-request/${item.id}/');
+        case RequestSource.asset:
+          throw ApiException("Asset requests can't be withdrawn from the app.");
       }
     } on DioException catch (e) {
       throwApi(e);
@@ -237,10 +370,11 @@ class RequestsRepository {
 
   Future<List<Map<String, dynamic>>> _fetchOwned(
     String path,
-    int? employeeId,
-  ) async {
+    int? employeeId, {
+    String ownerKey = 'employee_id',
+  }) async {
     return (await fetchAllPages(_dio, path))
-        .where((row) => _ownedBy(row, employeeId))
+        .where((row) => _ownedBy(row, employeeId, ownerKey: ownerKey))
         .toList();
   }
 
@@ -280,9 +414,13 @@ class RequestsRepository {
   }
 }
 
-bool _ownedBy(Map<String, dynamic> json, int? employeeId) {
+bool _ownedBy(
+  Map<String, dynamic> json,
+  int? employeeId, {
+  String ownerKey = 'employee_id',
+}) {
   if (employeeId == null) return false;
-  final raw = json['employee_id'];
+  final raw = json[ownerKey] ?? json['employee_id'];
   if (raw is int) return raw == employeeId;
   if (raw is String) return int.tryParse(raw) == employeeId;
   if (raw is Map) return raw['id'] == employeeId;
@@ -331,6 +469,13 @@ LeaveBalance mapLeaveBalance(Map<String, dynamic> json) {
   final total = json['total_leave_days'] as num? ?? (available + carry);
   final used = json['leave_taken'] as num? ?? 0;
 
+  final requireAttachment = typeMap?['require_attachment'];
+  final bool? requiresAttachment = switch (requireAttachment) {
+    'yes' => true,
+    'no' => false,
+    _ => null,
+  };
+
   return LeaveBalance(
     id: json['id'] as int? ?? leaveTypeId,
     leaveTypeId: leaveTypeId,
@@ -340,6 +485,7 @@ LeaveBalance mapLeaveBalance(Map<String, dynamic> json) {
     total: total,
     unit: _inferUnit(name, typeMap?['period_in'] as String?),
     kind: _inferBalanceKind(name),
+    requiresAttachment: requiresAttachment,
   );
 }
 
@@ -354,6 +500,27 @@ Map<String, dynamic> allocationUpdateBody({
     'requested_days': days,
     'description': description,
   };
+}
+
+LeaveRequestItem mapAssetRequest(Map<String, dynamic> json) {
+  final description = json['description']?.toString().trim();
+  final day = _parseDay(json['asset_request_date'] ?? json['created_at']);
+  final statusRaw = (json['asset_request_status'] as String? ?? 'requested')
+      .toLowerCase();
+  return LeaveRequestItem(
+    id: json['id'] as int? ?? 0,
+    title: description == null || description.isEmpty
+        ? 'Asset request'
+        : description,
+    status: RequestStatusX.fromApi(statusRaw),
+    requestedDays: 0,
+    startDate: day,
+    endDate: day,
+    kind: RequestKind.other,
+    reason: description,
+    source: RequestSource.asset,
+    durationOverride: 'Asset',
+  );
 }
 
 LeaveRequestItem mapAllocationRequest(Map<String, dynamic> json) {

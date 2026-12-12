@@ -14,6 +14,7 @@ class LeaveBalance {
     required this.total,
     required this.unit,
     required this.kind,
+    this.requiresAttachment,
   });
 
   final int id;
@@ -24,6 +25,10 @@ class LeaveBalance {
   final num total;
   final BalanceUnit unit;
   final BalanceKind kind;
+
+  /// Whether the server wants a file with this type. Null when the server does
+  /// not say (older Horilla), in which case the file stays optional.
+  final bool? requiresAttachment;
 
   String get availableLabel {
     final value = _fmt(available);
@@ -131,7 +136,7 @@ extension RequestStatusX on RequestStatus {
 }
 
 /// Which Horilla record a row came from. Cancel and detail calls follow this.
-enum RequestSource { leave, attendance, workType, shift, allocation }
+enum RequestSource { leave, attendance, workType, shift, allocation, asset }
 
 enum RequestListFilter { all, leave, permission, remote, attendance, shift }
 
@@ -140,6 +145,33 @@ class LookupItem {
 
   final int id;
   final String name;
+}
+
+/// Category from `GET /asset/asset-categories/`.
+class AssetCategoryOption {
+  const AssetCategoryOption({
+    required this.id,
+    required this.name,
+    required this.available,
+  });
+
+  final int id;
+  final String name;
+  final int available;
+
+  static AssetCategoryOption? fromJson(Object? value) {
+    if (value is! Map) return null;
+    final map = Map<String, dynamic>.from(value);
+    final id = map['id'];
+    final name = map['asset_category_name'];
+    if (id is! int || name is! String || name.isEmpty) return null;
+    final count = map['asset_count'];
+    return AssetCategoryOption(
+      id: id,
+      name: name,
+      available: count is int ? count : 0,
+    );
+  }
 }
 
 enum RequestKind { remote, annual, early, casual, permission, other }
@@ -212,6 +244,7 @@ class LeaveRequestItem {
     RequestSource.attendance => 'Attendance',
     RequestSource.shift => 'Shift',
     RequestSource.allocation => 'Extra leave',
+    RequestSource.asset => 'Asset',
     RequestSource.workType =>
       kind == RequestKind.remote ? 'Remote work' : 'Work type',
     RequestSource.leave => switch (kind) {
@@ -242,6 +275,7 @@ class LeaveRequestItem {
 
   /// Pending rows can be withdrawn. An approved leave can ask to be cancelled.
   bool get canCancel {
+    if (source == RequestSource.asset) return false;
     if (status == RequestStatus.rejected ||
         status == RequestStatus.cancelled ||
         status == RequestStatus.cancelRequested) {
@@ -269,6 +303,9 @@ class LeaveRequestItem {
     if (source == RequestSource.allocation) {
       return HugeIcons.strokeRoundedCalendarAdd01;
     }
+    if (source == RequestSource.asset) {
+      return HugeIcons.strokeRoundedComputer;
+    }
     return switch (kind) {
       RequestKind.remote => HugeIcons.strokeRoundedHome01,
       RequestKind.annual => HugeIcons.strokeRoundedSun03,
@@ -283,6 +320,7 @@ class LeaveRequestItem {
     if (source == RequestSource.attendance) return const Color(0xFF8B5CF6);
     if (source == RequestSource.shift) return homePrimary;
     if (source == RequestSource.allocation) return const Color(0xFF0F766E);
+    if (source == RequestSource.asset) return const Color(0xFF0EA5E9);
     return switch (kind) {
       RequestKind.remote => const Color(0xFF22B8E8),
       RequestKind.annual => const Color(0xFF22C55E),

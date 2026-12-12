@@ -12,7 +12,11 @@ import 'request_form_widgets.dart';
 import 'requests_provider.dart';
 
 class AttendanceCorrectionScreen extends ConsumerStatefulWidget {
-  const AttendanceCorrectionScreen({super.key});
+  const AttendanceCorrectionScreen({super.key, this.initialDate});
+
+  /// When set (e.g. from an attendance day row), the date is locked and
+  /// existing punches for that day are loaded immediately.
+  final DateTime? initialDate;
 
   @override
   ConsumerState<AttendanceCorrectionScreen> createState() =>
@@ -32,10 +36,19 @@ class _AttendanceCorrectionScreenState
   AttendanceRecord? _existing;
   final _reasonController = TextEditingController();
 
+  bool get _dateLocked => widget.initialDate != null;
+
   @override
   void initState() {
     super.initState();
     _reasonController.addListener(() => setState(() {}));
+    final initial = widget.initialDate;
+    if (initial != null) {
+      _date = DateTime(initial.year, initial.month, initial.day);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _date != null) _loadExistingForDate(_date!);
+      });
+    }
   }
 
   @override
@@ -258,7 +271,7 @@ class _AttendanceCorrectionScreenState
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
-                    onTap: _loadingDay ? null : _pickDate,
+                    onTap: _loadingDay || _dateLocked ? null : _pickDate,
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -290,7 +303,7 @@ class _AttendanceCorrectionScreenState
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          else
+                          else if (!_dateLocked)
                             HugeIcon(
                               icon: HugeIcons.strokeRoundedCalendar03,
                               color: homePrimary,
@@ -301,6 +314,17 @@ class _AttendanceCorrectionScreenState
                     ),
                   ),
                 ),
+                if (_dateLocked) ...[
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Opened from this attendance day',
+                    style: TextStyle(
+                      color: homeGrey,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
                 if (_existing != null) ...[
                   const SizedBox(height: 8),
                   Text(

@@ -10,6 +10,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/config.dart';
 import '../auth/auth_provider.dart';
 import '../more/profile_screen.dart';
+import '../punch/punch_screen.dart';
 import '../shell/main_shell.dart';
 import 'fence_status_line.dart';
 import 'home_extra_sections.dart';
@@ -799,20 +800,18 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
   }
 
   Future<void> _onPunch() async {
-    final err = await ref.read(punchActionProvider).togglePunch(widget.home);
-    if (!mounted) return;
-    if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
-    } else {
-      final msg = widget.home.isClockedIn ? 'Checked out' : 'Checked in';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-    }
+    // Opens the mobile-style confirm screen (location → face → hold/tap).
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        fullscreenDialog: true,
+        builder: (_) => PunchScreen(home: widget.home),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final home = widget.home;
-    final busy = ref.watch(punchBusyProvider);
     final onSite = home.isClockedIn;
     final location = (home.geofenceName ?? '').trim();
     final goal = _shiftGoal(home);
@@ -1017,8 +1016,8 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
           const SizedBox(height: 16),
           _PunchCta(
             isClockedIn: home.isClockedIn,
-            busy: busy,
-            onPressed: busy ? null : _onPunch,
+            busy: false,
+            onPressed: _onPunch,
           ),
           const SizedBox(height: 12),
           Row(

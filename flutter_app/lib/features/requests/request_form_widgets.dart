@@ -187,6 +187,106 @@ class RequestFormFooter extends StatelessWidget {
   }
 }
 
+/// Borderless multiline field inside a card — mobile AppCard + EyebrowLabel.
+///
+/// Resets the app [InputDecorationTheme] (`filled` + outline borders) so the
+/// text lines up with the eyebrow and the card padding stays even.
+class RequestInsetTextField extends StatelessWidget {
+  const RequestInsetTextField({
+    super.key,
+    required this.label,
+    required this.controller,
+    required this.hintText,
+    this.errorText,
+    this.minLines = 2,
+    this.maxLines = 5,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String hintText;
+  final String? errorText;
+  final int minLines;
+  final int maxLines;
+
+  static const _fieldDecoration = InputDecoration(
+    isDense: true,
+    filled: false,
+    fillColor: Colors.transparent,
+    border: InputBorder.none,
+    enabledBorder: InputBorder.none,
+    focusedBorder: InputBorder.none,
+    errorBorder: InputBorder.none,
+    focusedErrorBorder: InputBorder.none,
+    disabledBorder: InputBorder.none,
+    contentPadding: EdgeInsets.zero,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final hasError = errorText != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: homeSurfaceFill,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: hasError ? homeRed : homeLine),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: homeGrey,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: controller,
+                minLines: minLines,
+                maxLines: maxLines,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                  color: homeBlack,
+                ),
+                decoration: _fieldDecoration.copyWith(
+                  hintText: hintText,
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF9CA3AF),
+                    fontWeight: FontWeight.w500,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (hasError) ...[
+          const SizedBox(height: 6),
+          Text(
+            errorText!,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: homeRed,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _CalendarPickerDialog extends StatefulWidget {
   const _CalendarPickerDialog({required this.initialDate});
 

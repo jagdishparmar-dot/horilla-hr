@@ -19,6 +19,18 @@ class HorillaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final server = ref.watch(serverUrlProvider);
 
+    // Must not mutate providers during build — reset tabs after logout via listen.
+    ref.listen(authProvider, (previous, next) {
+      if (next.status != AuthStatus.unauthenticated) return;
+      if (previous?.status == AuthStatus.unauthenticated) return;
+      if (ref.exists(shellIndexProvider)) {
+        ref.read(shellIndexProvider.notifier).state = 0;
+      }
+      if (ref.exists(shellVisitedTabsProvider)) {
+        ref.read(shellVisitedTabsProvider.notifier).state = {0};
+      }
+    });
+
     Widget home;
     if (!server.loaded) {
       home = const SplashScreen();
@@ -32,13 +44,6 @@ class HorillaApp extends ConsumerWidget {
         case AuthStatus.unknown:
           home = const SplashScreen();
         case AuthStatus.unauthenticated:
-          // Drop shell tab memory so the next sign-in starts on Home only.
-          if (ref.exists(shellIndexProvider)) {
-            ref.read(shellIndexProvider.notifier).state = 0;
-          }
-          if (ref.exists(shellVisitedTabsProvider)) {
-            ref.read(shellVisitedTabsProvider.notifier).state = {0};
-          }
           home = const LoginScreen();
         case AuthStatus.authenticated:
           // Warm /mobile/home/ while app-lock resolves so Home is not a second

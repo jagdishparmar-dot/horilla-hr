@@ -41,8 +41,29 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       final has = await _repo.hasSession();
       if (!mounted || state.status != AuthStatus.unknown) return;
+      if (!has) {
+        state = const AuthState(status: AuthStatus.unauthenticated);
+        return;
+      }
+      var session = await _repo.restoreSession();
+      if (session == null) {
+        // Older installs only stored tokens — refill capabilities once.
+        try {
+          final caps = await _repo.fetchCapabilities();
+          session = AuthSession(
+            employeeId: 0,
+            fullName: 'Employee',
+            capabilities: caps,
+          );
+          await _repo.persistSession(session);
+        } catch (_) {
+          session = null;
+        }
+      }
+      if (!mounted || state.status != AuthStatus.unknown) return;
       state = AuthState(
-        status: has ? AuthStatus.authenticated : AuthStatus.unauthenticated,
+        status: AuthStatus.authenticated,
+        session: session,
       );
     } catch (_) {
       if (!mounted || state.status != AuthStatus.unknown) return;
@@ -91,6 +112,68 @@ class AuthNotifier extends StateNotifier<AuthState> {
     await _repo.clearLocalSession();
     if (!mounted) return;
     state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  /// After a successful face enrolment upload — marks the session as enrolled.
+  Future<void> markFaceEnrolled() async {
+    final current = state.session;
+    if (!mounted || current == null) return;
+    final next = current.copyWith(
+      faceDetectionImageUrl: 'enrolled',
+    );
+    await _repo.persistSession(next);
+    if (!mounted) return;
+    state = state.copyWith(session: next);
+  }
+
+  /// Sync company face-detection toggle into the persisted session.
+  Future<void> updateFaceDetection({
+    required bool enabled,
+    String? imageUrl,
+  }) async {
+    final current = state.session;
+    if (!mounted || current == null) return;
+    final next = current.copyWith(
+      faceDetectionEnabled: enabled,
+      faceDetectionImageUrl: imageUrl,
+    );
+    if (next.faceDetectionEnabled == current.faceDetectionEnabled &&
+        next.faceDetectionImageUrl == current.faceDetectionImageUrl) {
+      return;
+    }
+    await _repo.persistSession(next);
+    if (!mounted) return;
+    state = state.copyWith(session: next);
+  }
+
+  /// Fills employee id/name from `/mobile/home/` when the snapshot is incomplete.
+  Future<void> enrichFromHome({
+    required int employeeId,
+    String? fullName,
+    String? avatarUrl,
+  }) async {
+    final current = state.session;
+    if (!mounted || current == null || employeeId <= 0) return;
+    if (current.employeeId > 0 &&
+        (fullName == null || fullName.isEmpty) &&
+        avatarUrl == null) {
+      return;
+    }
+    final next = current.copyWith(
+      employeeId: current.employeeId > 0 ? current.employeeId : employeeId,
+      fullName: (fullName != null && fullName.isNotEmpty)
+          ? fullName
+          : current.fullName,
+      avatarUrl: avatarUrl ?? current.avatarUrl,
+    );
+    if (next.employeeId == current.employeeId &&
+        next.fullName == current.fullName &&
+        next.avatarUrl == current.avatarUrl) {
+      return;
+    }
+    await _repo.persistSession(next);
+    if (!mounted) return;
+    state = state.copyWith(session: next);
   }
 }
 

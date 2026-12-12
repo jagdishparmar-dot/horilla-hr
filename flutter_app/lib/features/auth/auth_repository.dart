@@ -47,6 +47,7 @@ class AuthRepository {
       }
       final session = AuthSession.fromLoginJson(json);
       await _storage.saveTokens(access: access, refresh: refresh);
+      await _storage.saveSessionSnapshot(session.toStorageJson());
       return session;
     } on DioException catch (e) {
       throwApi(e);
@@ -60,6 +61,34 @@ class AuthRepository {
         access.isNotEmpty &&
         refresh != null &&
         refresh.isNotEmpty;
+  }
+
+  /// Tokens plus the last login snapshot (role, employee id). Null if signed out.
+  Future<AuthSession?> restoreSession() async {
+    if (!await hasSession()) return null;
+    final snap = await _storage.readSessionSnapshot();
+    if (snap == null) return null;
+    return AuthSession.fromStorageJson(snap);
+  }
+
+  Future<void> persistSession(AuthSession session) =>
+      _storage.saveSessionSnapshot(session.toStorageJson());
+
+  /// Refills role/permissions when the snapshot is missing (older installs).
+  Future<Capabilities> fetchCapabilities() async {
+    try {
+      final response = await _dio.get('/base/capabilities/');
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        return Capabilities.fromJson(data);
+      }
+      if (data is Map) {
+        return Capabilities.fromJson(Map<String, dynamic>.from(data));
+      }
+      return Capabilities.empty;
+    } on DioException catch (e) {
+      throwApi(e);
+    }
   }
 
   Future<void> logout() async {

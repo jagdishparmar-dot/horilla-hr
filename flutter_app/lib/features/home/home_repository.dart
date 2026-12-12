@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../core/api/api_exception.dart';
 import '../../core/api/dio_client.dart';
 import 'models.dart';
 
@@ -23,21 +24,53 @@ class HomeRepository {
     }
   }
 
-  Future<void> clockIn({required bool sendLocation}) async {
-    await _punch('/attendance/clock-in/', sendLocation: sendLocation);
+  Future<void> clockIn({
+    required bool sendLocation,
+    double? latitude,
+    double? longitude,
+  }) async {
+    await _punch(
+      '/attendance/clock-in/',
+      sendLocation: sendLocation,
+      latitude: latitude,
+      longitude: longitude,
+    );
   }
 
-  Future<void> clockOut({required bool sendLocation}) async {
-    await _punch('/attendance/clock-out/', sendLocation: sendLocation);
+  Future<void> clockOut({
+    required bool sendLocation,
+    double? latitude,
+    double? longitude,
+  }) async {
+    await _punch(
+      '/attendance/clock-out/',
+      sendLocation: sendLocation,
+      latitude: latitude,
+      longitude: longitude,
+    );
   }
 
-  Future<void> _punch(String path, {required bool sendLocation}) async {
+  Future<void> _punch(
+    String path, {
+    required bool sendLocation,
+    double? latitude,
+    double? longitude,
+  }) async {
     Map<String, dynamic> body = {};
-    if (sendLocation) {
+    if (latitude != null && longitude != null) {
+      body = {'latitude': latitude, 'longitude': longitude};
+    } else if (sendLocation) {
       body = await _currentLocationBody();
     }
     try {
-      await _dio.post(path, data: body);
+      final response = await _dio.post(path, data: body);
+      final data = response.data;
+      if (data is Map) {
+        final error = data['error'];
+        if (error is String && error.trim().isNotEmpty) {
+          throw ApiException(error.trim());
+        }
+      }
     } on DioException catch (e) {
       throwApi(e);
     }

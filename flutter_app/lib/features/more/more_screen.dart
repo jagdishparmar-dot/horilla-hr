@@ -26,6 +26,10 @@ import 'more_widgets.dart';
 import 'payslips_screen.dart';
 import 'policies_screen.dart';
 import 'profile_screen.dart';
+import '../approvals/approvals_controller.dart';
+import '../facedetection/face_enrolment_screen.dart';
+import '../facedetection/facedetection_repository.dart';
+import '../team/team_screen.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -130,6 +134,32 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final homeAsync = ref.watch(mobileHomeProvider);
 
+    ref.listen(mobileHomeProvider, (prev, next) {
+      final home = next.asData?.value;
+      final id = home?.employeeId;
+      if (id == null || id <= 0) return;
+      if (ref.read(authProvider).status != AuthStatus.authenticated) return;
+      ref
+          .read(authProvider.notifier)
+          .enrichFromHome(
+            employeeId: id,
+            fullName: home?.employeeName,
+            avatarUrl: home?.avatarUrl,
+          );
+    });
+
+    // Refresh company face-detection toggle (login snapshot can be stale).
+    ref.listen(faceDetectionConfigProvider, (prev, next) {
+      final enabled = next.asData?.value;
+      if (enabled == null) return;
+      if (ref.read(authProvider).status != AuthStatus.authenticated) return;
+      ref.read(authProvider.notifier).updateFaceDetection(enabled: enabled);
+    });
+    ref.watch(faceDetectionConfigProvider);
+    final faceDetectionOn =
+        ref.watch(authProvider).session?.faceDetectionEnabled == true ||
+        (ref.watch(faceDetectionConfigProvider).asData?.value ?? false);
+
     // Subtitles come from the same endpoints the detail screens use. A failed
     // or still-loading call just falls back to the static description.
     final payslips = ref.watch(payslipsProvider).asData?.value;
@@ -198,6 +228,44 @@ class MoreScreen extends ConsumerWidget {
                         onViewProfile: () =>
                             _open(context, const ProfileScreen()),
                       ),
+                      if (ref.watch(authProvider).session?.isManager ==
+                          true) ...[
+                        const _SectionTitle('Team'),
+                        _MenuGroup(
+                          children: [
+                            _MenuTile(
+                              icon: HugeIcons.strokeRoundedUserGroup,
+                              color: const Color(0xFF2563EB),
+                              title: 'My Team',
+                              subtitle: () {
+                                final pending = ref
+                                    .watch(approvalsProvider)
+                                    .asData
+                                    ?.value
+                                    .items
+                                    .length;
+                                if (pending == null) {
+                                  return 'Reports, today and approvals';
+                                }
+                                if (pending == 0) {
+                                  return 'No approvals waiting';
+                                }
+                                return '$pending approval${pending == 1 ? '' : 's'} waiting';
+                              }(),
+                              badge: ref
+                                      .watch(approvalsProvider)
+                                      .asData
+                                      ?.value
+                                      .items
+                                      .length ??
+                                  0,
+                              showDivider: false,
+                              onTap: () =>
+                                  _open(context, const TeamScreen()),
+                            ),
+                          ],
+                        ),
+                      ],
                       const _SectionTitle('My work'),
                       _MenuGroup(
                         children: [
@@ -307,6 +375,26 @@ class MoreScreen extends ConsumerWidget {
                       const _SectionTitle('Account'),
                       _MenuGroup(
                         children: [
+                          if (faceDetectionOn)
+                            _MenuTile(
+                              icon: HugeIcons.strokeRoundedFaceId,
+                              color: const Color(0xFF7C3AED),
+                              title: 'Face enrolment',
+                              subtitle: () {
+                                final url = ref
+                                    .watch(authProvider)
+                                    .session
+                                    ?.faceDetectionImageUrl;
+                                if (url != null && url.isNotEmpty) {
+                                  return 'Reference photo on file · tap to update';
+                                }
+                                return 'Save a reference photo for HR';
+                              }(),
+                              onTap: () => _open(
+                                context,
+                                const FaceEnrolmentScreen(),
+                              ),
+                            ),
                           _AppLockTile(
                             enabled: appLock.enabled,
                             loaded: appLock.loaded,

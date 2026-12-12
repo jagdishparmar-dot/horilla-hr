@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -26,6 +28,7 @@ class TokenStorage {
   static const _refreshKey = 'horilla_refresh';
   static const _appLockKey = 'horilla_app_lock';
   static const _pausedAtKey = 'horilla_session_paused_at';
+  static const _sessionKey = 'horilla_session_snapshot';
   static const serverUrlKey = 'horilla_server_url';
 
   Future<void> saveTokens({
@@ -40,10 +43,28 @@ class TokenStorage {
 
   Future<String?> readRefresh() => _storage.read(key: _refreshKey);
 
+  Future<void> saveSessionSnapshot(Map<String, dynamic> json) async {
+    await _storage.write(key: _sessionKey, value: jsonEncode(json));
+  }
+
+  Future<Map<String, dynamic>?> readSessionSnapshot() async {
+    final raw = await _storage.read(key: _sessionKey);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> clearSessionSnapshot() => _storage.delete(key: _sessionKey);
+
   Future<void> clear() async {
     await _storage.delete(key: _accessKey);
     await _storage.delete(key: _refreshKey);
     await _storage.delete(key: _pausedAtKey);
+    await _storage.delete(key: _sessionKey);
   }
 
   Future<void> writeSessionPausedAt(DateTime time) =>
