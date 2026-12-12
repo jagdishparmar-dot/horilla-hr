@@ -8,6 +8,7 @@ import 'features/auth/auth_provider.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/server_url_screen.dart';
 import 'features/auth/splash_screen.dart';
+import 'features/home/home_provider.dart';
 import 'features/shell/main_shell.dart';
 
 class HorillaApp extends ConsumerWidget {
@@ -30,8 +31,18 @@ class HorillaApp extends ConsumerWidget {
         case AuthStatus.unknown:
           home = const SplashScreen();
         case AuthStatus.unauthenticated:
+          // Drop shell tab memory so the next sign-in starts on Home only.
+          if (ref.exists(shellIndexProvider)) {
+            ref.read(shellIndexProvider.notifier).state = 0;
+          }
+          if (ref.exists(shellVisitedTabsProvider)) {
+            ref.read(shellVisitedTabsProvider.notifier).state = {0};
+          }
           home = const LoginScreen();
         case AuthStatus.authenticated:
+          // Warm /mobile/home/ while app-lock resolves so Home is not a second
+          // cold wait after the splash hand-off.
+          ref.watch(mobileHomeProvider);
           home = const AppLockGate(child: MainShell());
       }
     }

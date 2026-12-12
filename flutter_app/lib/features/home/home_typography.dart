@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// ClockMe home type: Geist headlines, Inter body — same pairing as the Stitch screen.
+/// MoneyTrack-style home type: Inter for titles and body.
 abstract final class HomeType {
-  static const headlineFamily = 'Geist';
+  static const headlineFamily = 'Inter';
   static const bodyFamily = 'Inter';
 
   static TextStyle headline({

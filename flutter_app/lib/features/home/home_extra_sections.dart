@@ -5,7 +5,6 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/config.dart';
-import '../../core/theme.dart';
 import '../attendance/attendance_provider.dart';
 import '../attendance/models.dart';
 import '../requests/models.dart';
@@ -15,50 +14,49 @@ import 'announcements_screen.dart';
 import 'home_typography.dart';
 import 'models.dart';
 
-/// Material 3 home tokens. Surfaces from seed; primary kept as ClockMe blue.
-const Color homePrimary = AppColors.navBlue;
+/// MoneyTrack-aligned home tokens (shared look with Attendance).
+const Color homePrimary = Color(0xFF1B4FD8);
 const Color homeOnPrimary = Color(0xFFFFFFFF);
-const Color homePrimarySoft = Color(0xFFDBE1FF);
-const Color homeOnPrimaryContainer = Color(0xFF334479);
-const Color homeCanvas = Color(0xFFFAF8FF);
+const Color homePrimarySoft = Color(0xFFDDE5FF);
+const Color homeOnPrimaryContainer = Color(0xFF0D2A7A);
+const Color homeCanvas = Color(0xFFF0F2FA);
 const Color homeSurfaceFill = Color(0xFFFFFFFF);
-const Color homeMutedFill = Color(0xFFE9E7EF);
-const Color homeBlack = Color(0xFF1A1B21);
-const Color homeGrey = Color(0xFF45464F);
-const Color homeSecondary = Color(0xFF45464F);
+const Color homeMutedFill = Color(0xFFF5F7FF);
+const Color homeBlack = Color(0xFF0F172A);
+const Color homeGrey = Color(0xFF64748B);
+const Color homeSecondary = Color(0xFF475569);
 const Color homeWhite = Color(0xFFFFFFFF);
-const Color homeLine = Color(0xFFC6C6D0);
-const Color homeRed = Color(0xFFBA1A1A);
-const Color homeRedSoft = Color(0xFFFFDAD6);
+const Color homeLine = Color(0xFFCBD5E1);
+const Color homeRed = Color(0xFFDC2626);
+const Color homeRedSoft = Color(0xFFFEE2E2);
 const Color homeOnError = Color(0xFFFFFFFF);
 const Color homeShadow = Color(0xFF000000);
 
 /// Fixed semantic accents for status / quick actions.
-const Color homeGreen = Color(0xFF34C759);
-const Color homeGreenDeep = Color(0xFF248A3D);
-const Color homeGreenSoft = Color(0xFFD4F5E2);
-const Color homeAmber = Color(0xFFC97000);
-const Color homeYellow = Color(0xFFFF9500);
-const Color homeAmberSoft = Color(0xFFFFE8B0);
-const Color homePurple = Color(0xFF8B5CF6);
-const Color homePurpleSoft = Color(0xFFEDE4FF);
+const Color homeGreen = Color(0xFF0EA472);
+const Color homeGreenDeep = Color(0xFF047857);
+const Color homeGreenSoft = Color(0xFFD1FAE5);
+const Color homeAmber = Color(0xFFD97706);
+const Color homeYellow = Color(0xFFF59E0B);
+const Color homeAmberSoft = Color(0xFFFEF3C7);
+const Color homePurple = Color(0xFF6D28D9);
+const Color homePurpleSoft = Color(0xFFEDE9FE);
 
-final ColorScheme homeScheme = ColorScheme.fromSeed(
-  seedColor: AppColors.navBlue,
-  brightness: Brightness.light,
-).copyWith(
+final ColorScheme homeScheme = ColorScheme.light(
   primary: homePrimary,
   onPrimary: homeOnPrimary,
   primaryContainer: homePrimarySoft,
   onPrimaryContainer: homeOnPrimaryContainer,
-  surface: homeCanvas,
-  surfaceContainerLowest: homeSurfaceFill,
-  surfaceContainerHigh: homeMutedFill,
+  secondary: homeGreen,
+  onSecondary: homeOnPrimary,
+  surface: homeSurfaceFill,
   onSurface: homeBlack,
+  surfaceContainerHighest: homeMutedFill,
   onSurfaceVariant: homeGrey,
   error: homeRed,
   errorContainer: homeRedSoft,
   onError: homeOnError,
+  outline: homeLine,
   outlineVariant: homeLine,
 );
 

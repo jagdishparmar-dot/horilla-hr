@@ -46,7 +46,8 @@ class ServerUrl {
 
   static const apiSuffix = '/api/v1';
 
-  /// Returns a canonical `https://host[:port]/api/v1` URL.
+  /// Returns a canonical `https://…/api/v1` URL, or `http://…/api/v1` for a
+  /// private LAN / loopback host (local `runserver` and company LAN).
   ///
   /// Throws [FormatException] with a short, user-facing [FormatException.message].
   static String normalize(String raw) {
@@ -55,15 +56,25 @@ class ServerUrl {
       throw const FormatException('Enter your server address.');
     }
     text = text.replaceAll(RegExp(r'\s+'), '');
-    if (!text.contains('://')) {
-      text = 'https://$text';
+
+    final hasScheme = text.contains('://');
+    if (!hasScheme) {
+      // Private hosts default to http so `192.168.x.x:8000` works on a phone.
+      // Public hosts still get https.
+      final probe = Uri.tryParse('https://$text');
+      final host = probe?.host ?? '';
+      text = _isPrivateOrLoopbackHost(host) ? 'http://$text' : 'https://$text';
     }
 
     final uri = Uri.tryParse(text);
     if (uri == null || uri.host.isEmpty) {
       throw const FormatException('That does not look like a valid address.');
     }
-    if (uri.scheme != 'https') {
+    final scheme = uri.scheme.toLowerCase();
+    if (scheme != 'https' && scheme != 'http') {
+      throw const FormatException('Use https:// (or http:// on a local network).');
+    }
+    if (scheme == 'http' && !_isPrivateOrLoopbackHost(uri.host)) {
       throw const FormatException('Use https:// (secure connections only).');
     }
     if (uri.userInfo.isNotEmpty) {
@@ -79,11 +90,36 @@ class ServerUrl {
     }
 
     return Uri(
-      scheme: uri.scheme.toLowerCase(),
+      scheme: scheme,
       host: uri.host.toLowerCase(),
       port: uri.hasPort ? uri.port : null,
       path: path,
     ).toString();
+  }
+
+  /// Loopback, `*.localhost` (RFC 6761), Android emulator host-loopback,
+  /// and RFC1918 private IPv4.
+  static bool _isPrivateOrLoopbackHost(String host) {
+    final h = host.toLowerCase();
+    if (h == 'localhost' ||
+        h.endsWith('.localhost') ||
+        h == '127.0.0.1' ||
+        h == '::1' ||
+        h == '10.0.2.2') {
+      return true;
+    }
+    final parts = h.split('.');
+    if (parts.length != 4) return false;
+    final nums = <int>[];
+    for (final part in parts) {
+      final n = int.tryParse(part);
+      if (n == null || n < 0 || n > 255) return false;
+      nums.add(n);
+    }
+    if (nums[0] == 10) return true;
+    if (nums[0] == 192 && nums[1] == 168) return true;
+    if (nums[0] == 172 && nums[1] >= 16 && nums[1] <= 31) return true;
+    return false;
   }
 
   static bool isValid(String raw) {

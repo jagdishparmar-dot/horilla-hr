@@ -156,7 +156,7 @@ class _ServerUrlScreenState extends ConsumerState<ServerUrlScreen> {
                 onFieldSubmitted: (_) => _submit(),
                 decoration: const InputDecoration(
                   labelText: 'Server URL',
-                  hintText: 'https://hr.yourcompany.com',
+                  hintText: 'https://hr.yourcompany.com or http://192.168.x.x:8000',
                   prefixIcon: Padding(
                     padding: EdgeInsets.all(12),
                     child: HugeIcon(

@@ -10,6 +10,7 @@ import 'allocation_edit_screen.dart';
 import 'requests_provider.dart';
 import 'requests_repository.dart';
 import '../home/home_extra_sections.dart';
+import '../home/home_typography.dart';
 
 Future<void> showRequestDetailsSheet(
   BuildContext context, {
@@ -158,112 +159,104 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
     final status = item.status;
     final accent = item.accent;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.88,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_loading) const LinearProgressIndicator(minHeight: 2),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 14, 8, 20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(accent, Colors.black, 0.08)!,
-                  Color.lerp(accent, const Color(0xFF9B5CFF), 0.45)!,
+    return Theme(
+      data: HomeType.of(context),
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_loading)
+              const LinearProgressIndicator(
+                minHeight: 2,
+                color: homePrimary,
+                backgroundColor: homePrimarySoft,
+              ),
+            const SizedBox(height: 10),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: homeMutedFill,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: HugeIcon(
+                        icon: item.icon,
+                        color: accent,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.categoryLabel,
+                          style: HomeType.body(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: homeGrey,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: HomeType.headline(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                            color: homeBlack,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const HugeIcon(
+                      icon: HugeIcons.strokeRoundedCancel01,
+                      color: homeGrey,
+                      size: 22,
+                    ),
+                  ),
                 ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: HugeIcon(
-                          icon: item.icon,
-                          color: accent,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.categoryLabel.toUpperCase(),
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.8,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 20,
-                              height: 1.15,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Container(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
                     color: status.pillBackground,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(100),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -285,167 +278,168 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, 20 + bottom),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _InfoTile(
-                          icon: HugeIcons.strokeRoundedClock01,
-                          label: 'Duration',
-                          value: item.durationLabel,
-                          color: const Color(0xFF2F6BFF),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        flex: 2,
-                        child: _InfoTile(
-                          icon: HugeIcons.strokeRoundedCalendar03,
-                          label: _singleDay ? 'Date' : 'Dates',
-                          value: _dateRange,
-                          color: const Color(0xFF8B5CF6),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _SectionLabel(
-                    icon: HugeIcons.strokeRoundedNote01,
-                    text: 'Request reason',
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF6F7FB),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(
-                      item.reason?.isNotEmpty == true
-                          ? item.reason!
-                          : 'No reason provided.',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: item.reason?.isNotEmpty == true
-                            ? homeBlack
-                            : homeGrey,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: status.softBackground,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
+            Flexible(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottom),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        HugeIcon(
-                          icon: _statusIcon,
-                          color: status.color,
-                          size: 20,
+                        Expanded(
+                          child: _InfoTile(
+                            icon: HugeIcons.strokeRoundedClock01,
+                            label: 'Duration',
+                            value: item.durationLabel,
+                            color: homePrimary,
+                          ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            _statusNote,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
-                              color: status.color,
-                            ),
+                          flex: 2,
+                          child: _InfoTile(
+                            icon: HugeIcons.strokeRoundedCalendar03,
+                            label: _singleDay ? 'Date' : 'Dates',
+                            value: _dateRange,
+                            color: homePrimary,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  if (status == RequestStatus.rejected &&
-                      item.rejectionReason != null &&
-                      item.rejectionReason!.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     _SectionLabel(
-                      icon: HugeIcons.strokeRoundedAlert02,
-                      text: 'Rejection reason',
-                      color: homeRed,
+                      icon: HugeIcons.strokeRoundedNote01,
+                      text: 'Request reason',
                     ),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFDECEE),
+                        color: homeCanvas,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        item.rejectionReason!,
-                        style: const TextStyle(
+                        item.reason?.isNotEmpty == true
+                            ? item.reason!
+                            : 'No reason provided.',
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
-                          color: homeBlack,
+                          color: item.reason?.isNotEmpty == true
+                              ? homeBlack
+                              : homeGrey,
                           height: 1.4,
                         ),
                       ),
                     ),
-                  ],
-                  if (item.canEdit) ...[
-                    const SizedBox(height: 22),
-                    SizedBox(
+                    const SizedBox(height: 16),
+                    Container(
                       width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _edit,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: homePrimary,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: status.softBackground,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          HugeIcon(
+                            icon: _statusIcon,
+                            color: status.color,
+                            size: 20,
                           ),
-                        ),
-                        child: const Text(
-                          'Edit',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _statusNote,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                                color: status.color,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                  if (item.canCancel) ...[
-                    const SizedBox(height: 22),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: _cancelling ? null : _cancel,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: homeRed,
-                          side: const BorderSide(color: homeRed),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
+                    if (status == RequestStatus.rejected &&
+                        item.rejectionReason != null &&
+                        item.rejectionReason!.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      _SectionLabel(
+                        icon: HugeIcons.strokeRoundedAlert02,
+                        text: 'Rejection reason',
+                        color: homeRed,
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFDECEE),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(
-                          _cancelling ? 'Working…' : item.cancelActionLabel,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+                          item.rejectionReason!,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: homeBlack,
+                            height: 1.4,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
+                    if (item.canEdit) ...[
+                      const SizedBox(height: 22),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: _edit,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: homePrimary,
+                            foregroundColor: homeOnPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(100),
+                            ),
+                          ),
+                          child: const Text(
+                            'Edit',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (item.canCancel) ...[
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: _cancelling ? null : _cancel,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: homeRed,
+                            side: const BorderSide(color: homeRed),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(100),
+                            ),
+                          ),
+                          child: Text(
+                            _cancelling ? 'Working…' : item.cancelActionLabel,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

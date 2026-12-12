@@ -222,7 +222,8 @@ class _AttendanceCorrectionScreenState
     return Scaffold(
       backgroundColor: homeCanvas,
       appBar: AppBar(
-        backgroundColor: homeCanvas,
+        backgroundColor: homeSurfaceFill,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
@@ -232,9 +233,9 @@ class _AttendanceCorrectionScreenState
         title: const Text(
           'Attendance Correction',
           style: TextStyle(
-            color: homePrimary,
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
+            color: homeBlack,
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
           ),
         ),
       ),

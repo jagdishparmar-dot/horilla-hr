@@ -6,7 +6,9 @@ import '../attendance/attendance_provider.dart';
 import 'home_repository.dart';
 import 'models.dart';
 
-final mobileHomeProvider = FutureProvider.autoDispose<MobileHome>((ref) async {
+/// Session-scoped home payload. Kept alive so tab switches and shell rebuilds
+/// do not drop the last successful response or refetch unnecessarily.
+final mobileHomeProvider = FutureProvider<MobileHome>((ref) async {
   return ref.watch(homeRepositoryProvider).fetchHome();
 });
 

@@ -76,6 +76,18 @@ class MobileHome {
     final geofence = json['geofence'] as Map<String, dynamic>? ?? {};
     final schedule = json['work_schedule'] as Map<String, dynamic>?;
     final announcement = json['announcement'] as Map<String, dynamic>?;
+    // Server: `location_required` is whether a mobile punch must send GPS.
+    // `enabled` is only the company default fence (kept for older app builds).
+    // Prefer the first `geofences[]` entry for the UI pin when the default
+    // fence block has no name/coords (site-only employees after GeoLocation).
+    final sites = (geofence['geofences'] as List<dynamic>? ?? [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    final primarySite = sites.isEmpty ? null : sites.first;
+    final locationRequired = geofence.containsKey('location_required')
+        ? geofence['location_required'] as bool? ?? false
+        : geofence['enabled'] as bool? ?? false;
 
     return MobileHome(
       employeeId: employee['id'] as int?,
@@ -95,11 +107,15 @@ class MobileHome {
       worked: today['worked'] as String? ?? '00:00:00',
       breakTime: today['break'] as String? ?? '00:00:00',
       overtime: today['overtime'] as String? ?? '00:00:00',
-      geofenceEnabled: geofence['enabled'] as bool? ?? false,
-      geofenceName: geofence['name'] as String?,
-      geofenceLatitude: _asDouble(geofence['latitude']),
-      geofenceLongitude: _asDouble(geofence['longitude']),
-      geofenceRadiusMeters: _asInt(geofence['radius_in_meters']),
+      geofenceEnabled: locationRequired,
+      geofenceName: (geofence['name'] as String?) ??
+          (primarySite?['name'] as String?),
+      geofenceLatitude: _asDouble(geofence['latitude']) ??
+          _asDouble(primarySite?['latitude']),
+      geofenceLongitude: _asDouble(geofence['longitude']) ??
+          _asDouble(primarySite?['longitude']),
+      geofenceRadiusMeters: _asInt(geofence['radius_in_meters']) ??
+          _asInt(primarySite?['radius_in_meters']),
       unreadNotifications: json['unread_notifications'] as int? ?? 0,
       workSchedule: schedule == null
           ? null

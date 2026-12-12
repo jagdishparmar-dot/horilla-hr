@@ -10,7 +10,7 @@ import 'package:horilla_employee/features/home/models.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('summary and shift swipe, and the controls are easy to tap', (
+  testWidgets('summary and shift tabs switch without losing content', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -43,7 +43,9 @@ void main() {
       greaterThanOrEqualTo(44),
     );
     expect(
-      tester.getSize(find.byKey(const Key('attendance-view-switch'))).shortestSide,
+      tester
+          .getSize(find.byKey(const Key('attendance-view-switch')))
+          .shortestSide,
       greaterThanOrEqualTo(44),
     );
 
@@ -55,15 +57,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(_visibleRange(tester), isNot(before));
 
-    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.tap(find.byKey(const Key('attendance-shift-tab')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 200));
 
+    // IndexedStack keeps Summary mounted but off-stage; hero is not visible.
     expect(find.text('Total worked'), findsNothing);
 
     await tester.tap(find.byKey(const Key('attendance-summary-tab')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 200));
 
     expect(find.text('Total worked'), findsOneWidget);
   });

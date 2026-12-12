@@ -382,14 +382,13 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
       child: Text(
-        text.toUpperCase(),
-        style: HomeType.headline(
+        text,
+        style: HomeType.body(
           fontWeight: FontWeight.w600,
-          fontSize: 11,
+          fontSize: 13,
           color: moreMuted,
-          letterSpacing: 0.6,
         ),
       ),
     );
@@ -449,11 +448,18 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = home.roleLine;
-    return Material(
-      color: homeSurfaceFill,
-      elevation: 1,
-      shadowColor: homeShadow.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(16),
+    return Container(
+      decoration: BoxDecoration(
+        color: homeSurfaceFill,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: homeShadow.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
@@ -503,7 +509,7 @@ class _ProfileCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: morePrimarySoft,
-                          borderRadius: BorderRadius.circular(99),
+                          borderRadius: BorderRadius.circular(100),
                         ),
                         child: Text(
                           home.displayBadgeId,
@@ -530,17 +536,16 @@ class _ProfileCard extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: moreBlue,
                     foregroundColor: moreOnPrimary,
-                    elevation: 1,
-                    shadowColor: homeShadow.withValues(alpha: 0.2),
+                    elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(99),
+                      borderRadius: BorderRadius.circular(100),
                     ),
                   ),
                   child: Text(
                     'View profile',
                     style: HomeType.headline(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       fontSize: 14,
                       color: moreOnPrimary,
                     ),
@@ -562,11 +567,18 @@ class _MenuGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: homeSurfaceFill,
-      elevation: 1,
-      shadowColor: homeShadow.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(16),
+    return Container(
+      decoration: BoxDecoration(
+        color: homeSurfaceFill,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: homeShadow.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       clipBehavior: Clip.antiAlias,
       child: Column(children: children),
     );
@@ -598,7 +610,7 @@ class _AppLockTile extends StatelessWidget {
             'App lock',
             style: HomeType.headline(
               fontWeight: FontWeight.w600,
-              fontSize: 15,
+              fontSize: 14,
               color: moreText,
             ),
           ),
@@ -608,7 +620,7 @@ class _AppLockTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: HomeType.body(
               color: moreMuted,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w400,
               fontSize: 12,
             ),
           ),
@@ -617,7 +629,7 @@ class _AppLockTile extends StatelessWidget {
           activeThumbColor: moreOnPrimary,
           activeTrackColor: moreGreen,
         ),
-        const Divider(height: 1, indent: 62, color: moreHairline),
+        const Divider(height: 1, indent: 66, color: moreHairline),
       ],
     );
   }
@@ -652,14 +664,14 @@ class _MenuTile extends StatelessWidget {
           onTap: onTap,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
-            vertical: 2,
+            vertical: 4,
           ),
           leading: _TintIcon(icon: icon, color: color),
           title: Text(
             title,
             style: HomeType.headline(
               fontWeight: FontWeight.w600,
-              fontSize: 15,
+              fontSize: 14,
               color: destructive ? moreRed : moreText,
             ),
           ),
@@ -671,7 +683,7 @@ class _MenuTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: HomeType.body(
                     color: moreMuted,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                     fontSize: 12,
                   ),
                 ),
@@ -687,7 +699,7 @@ class _MenuTile extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: moreBlue,
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.circular(100),
                   ),
                   child: Text(
                     '$badge',
@@ -701,13 +713,13 @@ class _MenuTile extends StatelessWidget {
               if (!destructive)
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: moreHairline,
+                  color: moreMuted,
                 ),
             ],
           ),
         ),
         if (showDivider)
-          const Divider(height: 1, indent: 62, color: moreHairline),
+          const Divider(height: 1, indent: 66, color: moreHairline),
       ],
     );
   }
@@ -722,11 +734,11 @@ class _TintIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 36,
-      height: 36,
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(9),
+        color: color.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
       ),
       child: Center(
         child: HugeIcon(icon: icon, color: color, size: 18),

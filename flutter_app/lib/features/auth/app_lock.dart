@@ -6,6 +6,7 @@ import '../../core/api/dio_client.dart';
 import '../../core/branding.dart';
 import '../../core/storage/token_storage.dart';
 import '../../core/theme.dart';
+import 'splash_screen.dart';
 
 class AppLockState {
   const AppLockState({required this.loaded, required this.enabled});
@@ -138,10 +139,8 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
     final lock = ref.watch(appLockEnabledProvider);
     final unlocked = ref.watch(appLockSessionProvider);
     if (!lock.loaded) {
-      return const Scaffold(
-        backgroundColor: Brand.splash,
-        body: Center(child: CircularProgressIndicator(color: Colors.white)),
-      );
+      // Same plate as splash — avoid a third spinner between splash and Home.
+      return const SplashScreen();
     }
     if (!lock.enabled || unlocked) return widget.child;
     return _LockScreen(busy: _prompting, onUnlock: _unlock);

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../directory/directory_models.dart';
 import '../directory/directory_repository.dart';
+import '../home/home_extra_sections.dart';
 import '../home/home_provider.dart';
 import '../home/home_typography.dart';
 import '../home/models.dart';
@@ -117,8 +118,18 @@ class _Hero extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-      decoration: cardDecoration(),
+      padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+      decoration: BoxDecoration(
+        color: homeSurfaceFill,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: homeShadow.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: Column(
         children: [
           Stack(
@@ -127,15 +138,9 @@ class _Hero extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: morePrimarySoft,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 6,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
+                  border: Border.all(color: Colors.white, width: 2),
                 ),
                 child: EmployeeAvatar(
                   name: name,
@@ -158,7 +163,7 @@ class _Hero extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             name,
             textAlign: TextAlign.center,
@@ -184,14 +189,14 @@ class _Hero extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              color: moreCanvas,
-              borderRadius: BorderRadius.circular(99),
+              color: morePrimarySoft,
+              borderRadius: BorderRadius.circular(100),
             ),
             child: Text(
               badge,
               style: HomeType.body(
-                color: moreSecondary,
-                fontWeight: FontWeight.w500,
+                color: homeOnPrimaryContainer,
+                fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
             ),
@@ -202,7 +207,7 @@ class _Hero extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
               decoration: BoxDecoration(
                 color: moreCanvas,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Row(
                 children: [
@@ -264,37 +269,37 @@ class _Sections extends StatelessWidget {
         icon: HugeIcons.strokeRoundedBirthdayCake,
         label: 'Date of birth',
         value: p.dob == null ? null : dateFmt.format(p.dob!),
-        color: const Color(0xFFEC4899),
+        color: homeAmber,
       ),
       InfoRow(
         icon: HugeIcons.strokeRoundedUser,
         label: 'Gender',
         value: humanize(p.gender),
-        color: const Color(0xFF8B5CF6),
+        color: moreBlue,
       ),
       InfoRow(
         icon: HugeIcons.strokeRoundedFavourite,
         label: 'Marital status',
         value: humanize(p.maritalStatus),
-        color: const Color(0xFFEF4444),
+        color: moreRed,
       ),
       InfoRow(
         icon: HugeIcons.strokeRoundedBaby01,
         label: 'Children',
         value: p.children?.toString(),
-        color: const Color(0xFF22B8E8),
+        color: const Color(0xFF0EA5E9),
       ),
       InfoRow(
         icon: HugeIcons.strokeRoundedMortarboard01,
         label: 'Qualification',
         value: p.qualification,
-        color: const Color(0xFFF59E0B),
+        color: homeAmber,
       ),
       InfoRow(
         icon: HugeIcons.strokeRoundedBriefcase01,
         label: 'Experience',
         value: p.experience == null ? null : '${p.experience} years',
-        color: const Color(0xFF16A34A),
+        color: moreGreen,
         last: true,
       ),
     ];
@@ -313,13 +318,13 @@ class _Sections extends StatelessWidget {
               icon: HugeIcons.strokeRoundedSmartPhone01,
               label: 'Mobile',
               value: p.phone,
-              color: const Color(0xFF16A34A),
+              color: moreGreen,
             ),
             InfoRow(
               icon: HugeIcons.strokeRoundedLocation01,
               label: 'Address',
               value: p.fullAddress,
-              color: const Color(0xFFF59E0B),
+              color: homeAmber,
               last: true,
             ),
             if (contactEmail == null &&
@@ -342,37 +347,37 @@ class _Sections extends StatelessWidget {
                 icon: HugeIcons.strokeRoundedBriefcase01,
                 label: 'Position',
                 value: w.jobPosition,
-                color: const Color(0xFF8B5CF6),
+                color: moreBlue,
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedUserGroup,
                 label: 'Department',
                 value: w.department,
-                color: const Color(0xFF22B8E8),
+                color: const Color(0xFF0EA5E9),
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedUserStar01,
                 label: 'Reports to',
                 value: w.managerName,
-                color: const Color(0xFFEC4899),
+                color: const Color(0xFF0F766E),
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedId,
                 label: 'Employment type',
                 value: w.employeeType,
-                color: const Color(0xFFF59E0B),
+                color: homeAmber,
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedHome01,
                 label: 'Work type',
                 value: w.workType,
-                color: const Color(0xFF16A34A),
+                color: moreGreen,
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedLocation01,
                 label: 'Location',
                 value: w.location,
-                color: const Color(0xFFEF4444),
+                color: moreRed,
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedMail01,
@@ -383,7 +388,7 @@ class _Sections extends StatelessWidget {
                 icon: HugeIcons.strokeRoundedCall,
                 label: 'Work phone',
                 value: w.workPhone,
-                color: const Color(0xFF16A34A),
+                color: moreGreen,
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedCalendar03,
@@ -391,7 +396,7 @@ class _Sections extends StatelessWidget {
                 value: w.dateJoining == null
                     ? null
                     : dateFmt.format(w.dateJoining!),
-                color: const Color(0xFF8B5CF6),
+                color: moreBlue,
                 last: true,
               ),
             ],
@@ -409,19 +414,19 @@ class _Sections extends StatelessWidget {
                 icon: HugeIcons.strokeRoundedUser,
                 label: 'Name',
                 value: p.emergencyContactName,
-                color: const Color(0xFFEF4444),
+                color: moreRed,
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedFavourite,
                 label: 'Relation',
                 value: p.emergencyContactRelation,
-                color: const Color(0xFFEC4899),
+                color: homeAmber,
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedCall,
                 label: 'Phone',
                 value: p.emergencyContact,
-                color: const Color(0xFF16A34A),
+                color: moreGreen,
                 last: true,
               ),
             ],
@@ -442,13 +447,13 @@ class _Sections extends StatelessWidget {
                 icon: HugeIcons.strokeRoundedCreditCard,
                 label: 'Account',
                 value: bank.maskedAccount,
-                color: const Color(0xFF8B5CF6),
+                color: moreBlue,
               ),
               InfoRow(
                 icon: HugeIcons.strokeRoundedLocation01,
                 label: 'Branch',
                 value: bank.branch,
-                color: const Color(0xFFF59E0B),
+                color: homeAmber,
                 last: true,
               ),
             ],
@@ -500,19 +505,19 @@ class _WorkSiteCard extends ConsumerWidget {
             icon: HugeIcons.strokeRoundedLocation01,
             label: site.kind == 'site' ? 'Assigned site' : 'Location',
             value: site.name,
-            color: const Color(0xFFEF4444),
+            color: moreRed,
           ),
           InfoRow(
             icon: HugeIcons.strokeRoundedBuilding01,
             label: 'Company',
             value: site.company,
-            color: const Color(0xFFF97316),
+            color: homeAmber,
           ),
           InfoRow(
             icon: HugeIcons.strokeRoundedMapPinpoint01,
             label: 'Work location',
             value: site.location,
-            color: const Color(0xFFF59E0B),
+            color: moreBlue,
           ),
           InfoRow(
             icon: HugeIcons.strokeRoundedGps01,
@@ -534,10 +539,10 @@ class _WorkSiteCard extends ConsumerWidget {
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: moreBlue,
-                    side: const BorderSide(color: moreHairline),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    side: BorderSide(color: moreBlue.withValues(alpha: 0.35)),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(100),
                     ),
                   ),
                   icon: const HugeIcon(
@@ -548,7 +553,7 @@ class _WorkSiteCard extends ConsumerWidget {
                   label: Text(
                     'Open in maps',
                     style: HomeType.headline(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       fontSize: 13,
                       color: moreBlue,
                     ),

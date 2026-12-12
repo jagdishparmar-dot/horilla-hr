@@ -26,17 +26,11 @@ import 'requests_provider.dart';
   RequestStatus.cancelled => (homeGrey, homeMutedFill),
 };
 
-Color _statusAccent(RequestStatus status) => switch (status) {
-  RequestStatus.pending || RequestStatus.cancelRequested => homeYellow,
-  RequestStatus.approved => homeGreen,
-  RequestStatus.rejected => homeRed,
-  RequestStatus.cancelled => homeGrey,
-};
-
 bool _isOpen(RequestStatus s) =>
     s == RequestStatus.pending || s == RequestStatus.cancelRequested;
 
-const _balanceCardHeight = 164.0;
+/// Icon + labels + progress must fit with padding and mild text scaling.
+const _balanceCardHeight = 156.0;
 
 class RequestsScreen extends ConsumerWidget {
   const RequestsScreen({super.key});
@@ -461,6 +455,7 @@ class _RequestsHeader extends StatelessWidget {
       final n => '$n requests waiting for approval',
     };
 
+    // MoneyTrack Transaction History title row.
     return Row(
       children: [
         Expanded(
@@ -470,14 +465,13 @@ class _RequestsHeader extends StatelessWidget {
               Text(
                 'Requests',
                 style: HomeType.headline(
-                  fontSize: 28,
+                  fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: homeBlack,
-                  letterSpacing: -0.4,
-                  height: 1.1,
+                  letterSpacing: -0.3,
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 4),
               Text(
                 subtitle,
                 style: HomeType.body(
@@ -489,56 +483,34 @@ class _RequestsHeader extends StatelessWidget {
             ],
           ),
         ),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white,
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 6,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: CircleAvatar(
-                backgroundColor: homePrimarySoft,
-                backgroundImage: avatar != null
-                    ? CachedNetworkImageProvider(avatar)
-                    : null,
-                child: avatar == null
-                    ? Text(
-                        home.firstName.isNotEmpty
-                            ? home.firstName[0].toUpperCase()
-                            : '?',
-                        style: HomeType.headline(
-                          color: homePrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      )
-                    : null,
-              ),
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: homePrimary.withValues(alpha: 0.3),
+              width: 2,
             ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: homeGreen,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-              ),
-            ),
-          ],
+          ),
+          child: CircleAvatar(
+            backgroundColor: homePrimary,
+            backgroundImage: avatar != null
+                ? CachedNetworkImageProvider(avatar)
+                : null,
+            child: avatar == null
+                ? Text(
+                    home.firstName.isNotEmpty
+                        ? home.firstName[0].toUpperCase()
+                        : '?',
+                    style: HomeType.headline(
+                      color: homeOnPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
+                : null,
+          ),
         ),
       ],
     );
@@ -562,119 +534,70 @@ class _StatusSummary extends StatelessWidget {
     int count(bool Function(RequestStatus) test) =>
         items.where((e) => test(e.status)).length;
 
-    final entries = <(RequestStatus, int, List<List<dynamic>>)>[
-      (RequestStatus.pending, count(_isOpen), HugeIcons.strokeRoundedTimer02),
+    final chips = <(RequestStatus?, String, int)>[
+      (null, 'All', items.length),
+      (RequestStatus.pending, 'Pending', count(_isOpen)),
       (
         RequestStatus.approved,
+        'Approved',
         count((s) => s == RequestStatus.approved),
-        HugeIcons.strokeRoundedCheckmarkCircle02,
       ),
       (
         RequestStatus.rejected,
+        'Rejected',
         count((s) => s == RequestStatus.rejected),
-        HugeIcons.strokeRoundedCancelCircle,
       ),
     ];
 
-    return Row(
-      children: [
-        for (var i = 0; i < entries.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(
-            child: _StatusTile(
-              status: entries[i].$1,
-              count: entries[i].$2,
-              icon: entries[i].$3,
-              active: selected == entries[i].$1,
-              onTap: () =>
-                  onSelected(selected == entries[i].$1 ? null : entries[i].$1),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _StatusTile extends StatelessWidget {
-  const _StatusTile({
-    required this.status,
-    required this.count,
-    required this.icon,
-    required this.active,
-    required this.onTap,
-  });
-
-  final RequestStatus status;
-  final int count;
-  final List<List<dynamic>> icon;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = _statusAccent(status);
-    final tint = _statusTone(status).$2;
-    return Material(
-      color: homeSurfaceFill,
-      elevation: active ? 2 : 1,
-      shadowColor: homeShadow.withValues(alpha: 0.18),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: active ? accent : Colors.transparent,
-          width: active ? 1.5 : 0,
-        ),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+    // MoneyTrack TransactionFilterWidget-style chips.
+    return SizedBox(
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: chips.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final (status, label, n) = chips[i];
+          final active = selected == status;
+          return GestureDetector(
+            onTap: () => onSelected(status),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: active ? homePrimarySoft : homeMutedFill,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: active
+                      ? homePrimary.withValues(alpha: 0.35)
+                      : Colors.transparent,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Text(
-                      status.label.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: HomeType.body(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: homeGrey,
-                        letterSpacing: 0.5,
-                      ),
+                  Text(
+                    label,
+                    style: HomeType.body(
+                      fontSize: 12,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                      color: active ? homePrimary : homeGrey,
                     ),
                   ),
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: tint,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Center(
-                      child: HugeIcon(icon: icon, color: accent, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    '$n',
+                    style: HomeType.body(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: active ? homePrimary : homeGrey,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                '$count',
-                style: HomeType.headline(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 20,
-                  height: 1,
-                  color: homeBlack,
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -709,13 +632,20 @@ class _BalanceCard extends StatelessWidget {
     final fraction = total <= 0 ? 0.0 : (used / total).clamp(0.0, 1.0);
 
     return SizedBox(
-      width: 148,
+      width: 140,
       height: _balanceCardHeight,
-      child: Material(
-        color: homeSurfaceFill,
-        elevation: 1,
-        shadowColor: homeShadow.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: homeSurfaceFill,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: homeShadow.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.1,
           child: Padding(
@@ -727,8 +657,8 @@ class _BalanceCard extends StatelessWidget {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(12),
+                    color: accent.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: HugeIcon(
@@ -750,12 +680,12 @@ class _BalanceCard extends StatelessWidget {
                     color: homeBlack,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Text(
                   balance.availableFigure,
                   style: HomeType.headline(
                     fontWeight: FontWeight.w700,
-                    fontSize: 28,
+                    fontSize: 22,
                     height: 1,
                     color: homeBlack,
                   ),
@@ -871,8 +801,13 @@ class _FilterBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: active ? homePrimary : homeMutedFill,
-                borderRadius: BorderRadius.circular(99),
+                color: active ? homePrimarySoft : homeMutedFill,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: active
+                      ? homePrimary.withValues(alpha: 0.3)
+                      : Colors.transparent,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -880,9 +815,9 @@ class _FilterBar extends StatelessWidget {
                   Text(
                     label,
                     style: HomeType.body(
-                      fontWeight: FontWeight.w500,
+                      fontWeight: active ? FontWeight.w600 : FontWeight.w400,
                       fontSize: 12,
-                      color: active ? homeOnPrimary : homeGrey,
+                      color: active ? homePrimary : homeGrey,
                     ),
                   ),
                   const SizedBox(width: 5),
@@ -891,9 +826,7 @@ class _FilterBar extends StatelessWidget {
                     style: HomeType.body(
                       fontWeight: FontWeight.w600,
                       fontSize: 11,
-                      color: active
-                          ? homeOnPrimary.withValues(alpha: 0.9)
-                          : homeGrey,
+                      color: active ? homePrimary : homeGrey,
                     ),
                   ),
                 ],
@@ -1053,27 +986,26 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = item.status;
-
     final (fg, tint) = _statusTone(status);
 
+    // MoneyTrack TransactionItem-style row.
     return Material(
       color: homeSurfaceFill,
-      elevation: 1,
-      shadowColor: homeShadow.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
+        splashColor: homePrimary.withValues(alpha: 0.06),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: item.accent.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
+                  color: item.accent.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: HugeIcon(
@@ -1093,43 +1025,59 @@ class _RequestCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: HomeType.headline(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontSize: 14,
                         color: homeBlack,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Text(
-                      '${item.categoryLabel} · ${item.durationLabel} · $_dateLabel',
+                      '${item.categoryLabel} · ${item.durationLabel}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: HomeType.body(
                         fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w400,
                         color: homeGrey,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: tint,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  status.label,
-                  style: HomeType.body(
-                    color: fg,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 10,
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tint,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      status.label,
+                      style: HomeType.body(
+                        color: fg,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 10,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _dateLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: HomeType.body(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                      color: homeGrey,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

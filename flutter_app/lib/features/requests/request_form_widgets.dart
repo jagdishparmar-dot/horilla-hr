@@ -77,16 +77,16 @@ class RequestTimeField extends StatelessWidget {
         const SizedBox(height: 8),
         Material(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE5E7EB)),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: homeLine),
               ),
               child: Row(
                 children: [
@@ -151,7 +151,7 @@ class RequestFormFooter extends StatelessWidget {
                   side: const BorderSide(color: Color(0xFFD1D5DB)),
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 child: const Text(
@@ -166,12 +166,12 @@ class RequestFormFooter extends StatelessWidget {
                 onPressed: canSubmit ? onSubmit : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: homePrimary,
+                  foregroundColor: homeOnPrimary,
                   disabledBackgroundColor:
                       homePrimary.withValues(alpha: 0.35),
-                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(100),
                   ),
                 ),
                 child: const Text(
@@ -306,8 +306,9 @@ class _CalendarPickerDialogState extends State<_CalendarPickerDialog> {
                   onPressed: () => Navigator.of(context).pop(_selected),
                   style: FilledButton.styleFrom(
                     backgroundColor: homePrimary,
+                    foregroundColor: homeOnPrimary,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(100),
                     ),
                   ),
                   child: const Text(
@@ -414,9 +415,10 @@ class _SuccessDialog extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(),
                 style: FilledButton.styleFrom(
                   backgroundColor: homePrimary,
+                  foregroundColor: homeOnPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(100),
                   ),
                 ),
                 child: const Text(
@@ -559,7 +561,7 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
                   margin: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0F4FF),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
                 Row(
@@ -633,7 +635,7 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
                     side: const BorderSide(color: Color(0xFFD1D5DB)),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                   child: const Text(
@@ -648,10 +650,10 @@ class _TimePickerSheetState extends State<_TimePickerSheet> {
                   onPressed: () => Navigator.of(context).pop(_totalMinutes),
                   style: FilledButton.styleFrom(
                     backgroundColor: homePrimary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: homeOnPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(100),
                     ),
                   ),
                   child: const Text(

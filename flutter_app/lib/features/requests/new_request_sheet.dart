@@ -7,6 +7,7 @@ import 'permission_request_screen.dart';
 import 'remote_work_request_screen.dart';
 import 'shift_request_screen.dart';
 import '../home/home_extra_sections.dart';
+import '../home/home_typography.dart';
 
 enum NewRequestType {
   leave,
@@ -22,9 +23,12 @@ Future<bool?> showNewRequestSheet(BuildContext context) async {
     isScrollControlled: true,
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (context) => const _NewRequestSheet(),
+    builder: (context) => Theme(
+      data: HomeType.of(context),
+      child: const _NewRequestSheet(),
+    ),
   );
   if (type == null || !context.mounted) return null;
 
@@ -100,29 +104,28 @@ class _NewRequestSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFD1D5DB),
-                borderRadius: BorderRadius.circular(4),
+                color: homeMutedFill,
+                borderRadius: BorderRadius.circular(99),
               ),
             ),
             const SizedBox(height: 14),
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'New request',
-                style: TextStyle(
+                style: HomeType.headline(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: homeBlack,
-                  letterSpacing: -0.3,
                 ),
               ),
             ),
             const SizedBox(height: 2),
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'What would you like to request?',
-                style: TextStyle(
+                style: HomeType.body(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: homeGrey,
@@ -169,33 +172,26 @@ class _OptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: option.color.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(18),
+      color: homeCanvas,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color.lerp(option.color, Colors.white, 0.3)!,
-                      option.color,
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
+                  color: option.color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Center(
                   child: HugeIcon(
                     icon: option.icon,
-                    color: Colors.white,
+                    color: option.color,
                     size: 22,
                   ),
                 ),
@@ -207,7 +203,7 @@ class _OptionTile extends StatelessWidget {
                   children: [
                     Text(
                       option.title,
-                      style: const TextStyle(
+                      style: HomeType.headline(
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
                         color: homeBlack,
@@ -216,7 +212,7 @@ class _OptionTile extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       option.subtitle,
-                      style: const TextStyle(
+                      style: HomeType.body(
                         fontSize: 12,
                         color: homeGrey,
                         fontWeight: FontWeight.w500,

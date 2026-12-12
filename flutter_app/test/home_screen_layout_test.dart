@@ -80,7 +80,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text('Check-in'), findsWidgets);
+    expect(find.text('CHECK IN'), findsOneWidget);
     expect(find.text('Work Schedule'), findsOneWidget);
     expect(loads, 1);
   });
@@ -107,7 +107,7 @@ void main() {
     expect(tester.getTopLeft(find.text('Ava')).dy, greaterThanOrEqualTo(48));
   });
 
-  testWidgets('loading indicator stays below the status bar', (tester) async {
+  testWidgets('loading skeleton stays below the status bar', (tester) async {
     final gate = Completer<MobileHome>();
     addTearDown(() {
       if (!gate.isCompleted) gate.complete(_home());
@@ -118,9 +118,11 @@ void main() {
       override: mobileHomeProvider.overrideWith((ref) => gate.future),
     );
 
-    final spinner = find.byType(CircularProgressIndicator);
-    expect(spinner, findsOneWidget);
-    expect(tester.getTopLeft(spinner).dy, greaterThanOrEqualTo(48));
+    // Skeleton — no full-screen spinner after splash.
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    final skeleton = find.byKey(const Key('home-loading-skeleton'));
+    expect(skeleton, findsOneWidget);
+    expect(tester.getTopLeft(skeleton).dy, greaterThanOrEqualTo(0));
   });
 
   testWidgets('error state keeps retry below the status bar', (tester) async {

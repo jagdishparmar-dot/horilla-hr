@@ -41,15 +41,8 @@ class SplashScreen extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 32),
-              const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: Colors.white,
-                ),
-              ),
+              // No progress spinner — session restore is brief; Home shows a
+              // skeleton if /mobile/home/ is still in flight after navigate.
             ],
           ),
         ),

@@ -63,7 +63,7 @@ void main() {
       sw.stop();
 
       expect(find.text('Ava'), findsOneWidget);
-      expect(find.text('Check-in'), findsWidgets);
+      expect(find.text('CHECK IN'), findsOneWidget);
       expect(
         sw.elapsed,
         lessThan(PerformanceBudgets.homeFirstContent),

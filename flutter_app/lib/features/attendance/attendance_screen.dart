@@ -7,31 +7,27 @@ import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/config.dart';
-import '../home/home_extra_sections.dart';
 import '../home/home_provider.dart';
-import '../home/home_typography.dart';
 import '../home/models.dart';
 import 'attendance_mapper.dart';
 import 'attendance_palette.dart';
 import 'attendance_provider.dart';
 import 'models.dart';
 
-/// Material 3 card matching Home: tonal surface + soft elevation.
+/// MoneyTrack-style card for Attendance.
 BoxDecoration _m3Card({
-  double radius = 16,
+  double radius = AttendancePalette.cardRadius,
   Color? color,
   Color? borderColor,
   double borderWidth = 0,
   double lift = 1,
 }) {
-  return homeSurface(
+  return AttendancePalette.card(
     radius: radius,
-    color: color ?? homeSurfaceFill,
+    color: color,
+    borderColor: borderColor ?? AttendancePalette.primary,
+    borderWidth: borderWidth,
     lift: lift,
-  ).copyWith(
-    border: borderWidth > 0
-        ? Border.all(color: borderColor ?? homePrimary, width: borderWidth)
-        : null,
   );
 }
 
@@ -80,17 +76,17 @@ class AttendanceScreen extends ConsumerWidget {
     });
 
     return Theme(
-      data: HomeType.of(context).copyWith(
-        colorScheme: homeScheme,
-        scaffoldBackgroundColor: homeCanvas,
+      data: AttendanceType.of(context).copyWith(
+        colorScheme: AttendancePalette.colorScheme,
+        scaffoldBackgroundColor: AttendancePalette.page,
       ),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark.copyWith(
           statusBarColor: Colors.transparent,
-          systemNavigationBarColor: homeCanvas,
+          systemNavigationBarColor: AttendancePalette.page,
         ),
         child: Scaffold(
-          backgroundColor: homeCanvas,
+          backgroundColor: AttendancePalette.page,
           body: SafeArea(
             bottom: false,
             child: Column(
@@ -99,7 +95,7 @@ class AttendanceScreen extends ConsumerWidget {
                   child: homeAsync.when(
                     skipLoadingOnReload: true,
                     loading: () => const Center(
-                      child: CircularProgressIndicator(color: homePrimary),
+                      child: CircularProgressIndicator(color: AttendancePalette.primary),
                     ),
                     error: (e, _) => Center(
                       child: Padding(
@@ -143,41 +139,11 @@ class _AttendancePager extends ConsumerStatefulWidget {
 }
 
 class _AttendancePagerState extends ConsumerState<_AttendancePager> {
-  late final PageController _pages;
-
-  @override
-  void initState() {
-    super.initState();
-    final shift =
-        ref.read(attendanceSegmentProvider) == AttendanceSegment.shift;
-    _pages = PageController(initialPage: shift ? 1 : 0);
-  }
-
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
-  }
-
-  void _select(AttendanceSegment next, {required bool animate}) {
-    if (ref.read(attendanceSegmentProvider) != next) {
-      ref.read(attendanceSegmentProvider.notifier).state = next;
-    }
-    if (!animate || !_pages.hasClients) return;
-    final page = next == AttendanceSegment.shift ? 1 : 0;
-    final shown = _pages.page?.round() ?? _pages.initialPage;
-    if (shown == page) return;
-    _pages.animateToPage(
-      page,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final segment = ref.watch(attendanceSegmentProvider);
     final viewMode = ref.watch(attendanceViewModeProvider);
+    final index = segment == AttendanceSegment.shift ? 1 : 0;
 
     return Column(
       children: [
@@ -190,17 +156,20 @@ class _AttendancePagerState extends ConsumerState<_AttendancePager> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: _SummaryShiftToggle(
             segment: segment,
-            onChanged: (next) => _select(next, animate: true),
+            onChanged: (next) {
+              if (ref.read(attendanceSegmentProvider) != next) {
+                ref.read(attendanceSegmentProvider.notifier).state = next;
+              }
+            },
           ),
         ),
         const SizedBox(height: 12),
         Expanded(
-          child: PageView(
-            controller: _pages,
-            onPageChanged: (index) => _select(
-              index == 0 ? AttendanceSegment.summary : AttendanceSegment.shift,
-              animate: false,
-            ),
+          // IndexedStack (MoneyTrack-style): both panes stay mounted — no
+          // dispose/refetch flash when switching Summary ↔ Shift.
+          child: IndexedStack(
+            index: index,
+            sizing: StackFit.expand,
             children: [
               viewMode == AttendanceViewMode.list
                   ? const _ListPane(key: ValueKey('list'))
@@ -238,10 +207,10 @@ class _AttendanceHeader extends StatelessWidget {
             children: [
               Text(
                 'Attendance',
-                style: HomeType.headline(
+                style: AttendanceType.headline(
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
-                  color: homeBlack,
+                  color: AttendancePalette.textPrimary,
                   letterSpacing: -0.4,
                   height: 1.1,
                 ),
@@ -249,7 +218,7 @@ class _AttendanceHeader extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 dateLabel,
-                style: HomeType.body(
+                style: AttendanceType.body(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: AttendancePalette.textMuted,
@@ -277,7 +246,7 @@ class _AttendanceHeader extends StatelessWidget {
                 ],
               ),
               child: CircleAvatar(
-                backgroundColor: homePrimarySoft,
+                backgroundColor: AttendancePalette.primaryContainer,
                 backgroundImage: avatar != null
                     ? CachedNetworkImageProvider(avatar)
                     : null,
@@ -286,8 +255,8 @@ class _AttendanceHeader extends StatelessWidget {
                         home.firstName.isNotEmpty
                             ? home.firstName[0].toUpperCase()
                             : '?',
-                        style: HomeType.headline(
-                          color: homePrimary,
+                        style: AttendanceType.headline(
+                          color: AttendancePalette.primary,
                           fontWeight: FontWeight.w700,
                         ),
                       )
@@ -301,7 +270,7 @@ class _AttendanceHeader extends StatelessWidget {
                 width: 14,
                 height: 14,
                 decoration: BoxDecoration(
-                  color: homeGreen,
+                  color: AttendancePalette.success,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
@@ -314,6 +283,7 @@ class _AttendanceHeader extends StatelessWidget {
   }
 }
 
+/// MoneyTrack auth Login/Sign Up segmented tabs (not the capsule pill).
 class _SummaryShiftToggle extends StatelessWidget {
   const _SummaryShiftToggle({required this.segment, required this.onChanged});
 
@@ -323,16 +293,18 @@ class _SummaryShiftToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 50,
-      padding: const EdgeInsets.all(3),
+      // 52 / pad 4 → 44px chips (tap-target floor).
+      height: 52,
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: homeMutedFill,
+        color: AttendancePalette.surfaceVariant,
         borderRadius: BorderRadius.circular(12),
       ),
+      padding: const EdgeInsets.all(4),
       child: Row(
         children: [
           Expanded(
-            child: _SegmentChip(
+            child: _AuthStyleTab(
               key: const Key('attendance-summary-tab'),
               label: 'Summary',
               icon: HugeIcons.strokeRoundedAnalyticsUp,
@@ -341,7 +313,7 @@ class _SummaryShiftToggle extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: _SegmentChip(
+            child: _AuthStyleTab(
               key: const Key('attendance-shift-tab'),
               label: 'Shift',
               icon: HugeIcons.strokeRoundedClock01,
@@ -355,8 +327,8 @@ class _SummaryShiftToggle extends StatelessWidget {
   }
 }
 
-class _SegmentChip extends StatelessWidget {
-  const _SegmentChip({
+class _AuthStyleTab extends StatelessWidget {
+  const _AuthStyleTab({
     super.key,
     required this.label,
     required this.icon,
@@ -379,44 +351,44 @@ class _SegmentChip extends StatelessWidget {
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? homeSurfaceFill : Colors.transparent,
+            color: selected ? AttendancePalette.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             boxShadow: selected
                 ? [
                     BoxShadow(
-                      color: homeShadow.withValues(alpha: 0.08),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
+                      color: Colors.black.withAlpha(20),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
                     ),
                   ]
                 : null,
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
               HugeIcon(
                 icon: icon,
                 size: 18,
-                color: selected ? homePrimary : homeGrey,
+                color: selected
+                    ? AttendancePalette.primary
+                    : AttendancePalette.textMuted,
               ),
               const SizedBox(width: 6),
               Text(
                 label,
-                style: selected
-                    ? HomeType.headline(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                        color: homeBlack,
-                      )
-                    : HomeType.body(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 15,
-                        color: homeGrey,
-                      ),
+                style: TextStyle(
+                  fontFamily: AttendanceType.family,
+                  fontSize: 14,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected
+                      ? AttendancePalette.primary
+                      : AttendancePalette.textMuted,
+                ),
               ),
             ],
           ),
@@ -426,7 +398,7 @@ class _SegmentChip extends StatelessWidget {
   }
 }
 
-/// Period totals as compact iOS metric tiles. Same stats as before.
+/// Period totals — compact MoneyTrack strip + one metric row.
 class _SummaryHero extends StatelessWidget {
   const _SummaryHero({required this.label, required this.days});
 
@@ -442,7 +414,7 @@ class _SummaryHero extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           decoration: _m3Card(),
           child: Row(
             children: [
@@ -451,21 +423,20 @@ class _SummaryHero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      label.toUpperCase(),
-                      style: HomeType.body(
-                        fontSize: 10,
+                      label,
+                      style: AttendanceType.body(
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AttendancePalette.textMuted,
-                        letterSpacing: 0.6,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Total worked',
-                      style: HomeType.body(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: homeGrey,
+                      style: AttendanceType.headline(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AttendancePalette.textPrimary,
                       ),
                     ),
                   ],
@@ -473,10 +444,10 @@ class _SummaryHero extends StatelessWidget {
               ),
               Text(
                 total,
-                style: HomeType.headline(
-                  fontSize: 20,
+                style: AttendanceType.headline(
+                  fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: homeBlack,
+                  color: AttendancePalette.primary,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -490,43 +461,31 @@ class _SummaryHero extends StatelessWidget {
               child: _MetricTile(
                 label: 'Present',
                 value: '${stats.presentDays}',
-                icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                 accent: AttendancePalette.textGreen,
-                badge: AttendancePalette.pill(AttendanceStatus.present),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
               child: _MetricTile(
                 label: 'Late',
                 value: '${stats.lateDays}',
-                icon: HugeIcons.strokeRoundedTimer02,
                 accent: AttendancePalette.textAmber,
-                badge: AttendancePalette.pill(AttendanceStatus.late),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
+            const SizedBox(width: 6),
             Expanded(
               child: _MetricTile(
-                label: 'Overtime',
+                label: 'OT',
                 value: stats.overtimeLabel,
-                icon: HugeIcons.strokeRoundedAnalyticsUp,
                 accent: AttendancePalette.textGreen,
-                badge: AttendancePalette.pill(AttendanceStatus.overtime),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             Expanded(
               child: _MetricTile(
                 label: 'Absent',
                 value: '${stats.absentDays}',
-                icon: HugeIcons.strokeRoundedCancelCircle,
                 accent: AttendancePalette.textRed,
-                badge: AttendancePalette.pill(AttendanceStatus.absent),
               ),
             ),
           ],
@@ -540,62 +499,48 @@ class _MetricTile extends StatelessWidget {
   const _MetricTile({
     required this.label,
     required this.value,
-    required this.icon,
     required this.accent,
-    required this.badge,
   });
 
   final String label;
   final String value;
-  final List<List<dynamic>> icon;
   final Color accent;
-  final Color badge;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      decoration: _m3Card(),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+      decoration: _m3Card(radius: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label.toUpperCase(),
-                  style: HomeType.body(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: AttendancePalette.textMuted,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: HomeType.headline(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: homeBlack,
-                    letterSpacing: -0.4,
-                    height: 1,
-                  ),
-                ),
-              ],
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AttendanceType.headline(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AttendancePalette.textPrimary,
+              letterSpacing: -0.3,
+              height: 1,
             ),
           ),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: badge,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Center(
-              child: HugeIcon(icon: icon, color: accent, size: 18),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AttendanceType.body(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: AttendancePalette.textMuted,
             ),
           ),
         ],
@@ -666,50 +611,27 @@ class _DateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final today = day.isToday;
-    final dayNum = DateFormat('dd').format(day.date);
-    final weekday = DateFormat('EEE').format(day.date).toUpperCase();
+    final dayNum = DateFormat('d').format(day.date);
+    final accent = _accentOf(day.status);
 
     return Container(
       width: 44,
       height: 44,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: today ? AttendancePalette.textBlue : homeCanvas,
-        borderRadius: BorderRadius.circular(9),
-        border: today ? null : Border.all(color: homeLine),
-        boxShadow: today
-            ? [
-                BoxShadow(
-                  color: AttendancePalette.textBlue.withValues(alpha: 0.35),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
+        color: today
+            ? AttendancePalette.primary
+            : accent.withValues(alpha: 0.12),
+        shape: BoxShape.circle,
       ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            weekday,
-            style: HomeType.body(
-              fontWeight: FontWeight.w600,
-              fontSize: 9,
-              letterSpacing: 0.4,
-              color: today ? Colors.white : AttendancePalette.textMuted,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            dayNum,
-            style: HomeType.headline(
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-              color: today ? Colors.white : homeBlack,
-              height: 1.1,
-            ),
-          ),
-        ],
+      child: Text(
+        dayNum,
+        style: AttendanceType.headline(
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+          color: today ? Colors.white : accent,
+          height: 1,
+        ),
       ),
     );
   }
@@ -733,7 +655,7 @@ class _StatusPill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: HomeType.headline(
+        style: AttendanceType.headline(
           color: accent,
           fontWeight: FontWeight.w600,
           fontSize: 10,
@@ -761,7 +683,7 @@ class _ShiftDayCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: day.isToday
-              ? homePrimary.withValues(alpha: 0.55)
+              ? AttendancePalette.primary.withValues(alpha: 0.55)
               : AttendancePalette.shiftBorder(day.status),
           width: day.isToday ? 1.4 : 1,
         ),
@@ -788,7 +710,7 @@ class _ShiftDayCard extends StatelessWidget {
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
-                    color: homeBlack,
+                    color: AttendancePalette.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -1042,16 +964,16 @@ class _RoundIconButton extends StatelessWidget {
       button: true,
       label: label,
       child: Material(
-        color: homePrimary.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
+        color: AttendancePalette.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AttendancePalette.pillRadius),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AttendancePalette.pillRadius),
           onTap: onTap,
           child: SizedBox(
             width: 44,
             height: 44,
             child: Center(
-              child: HugeIcon(icon: icon, color: homePrimary, size: 20),
+              child: HugeIcon(icon: icon, color: AttendancePalette.primary, size: 20),
             ),
           ),
         ),
@@ -1079,9 +1001,9 @@ class _PeriodNav extends StatelessWidget {
       children: [
         Expanded(
           child: Container(
-            height: 52,
+            height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            decoration: _m3Card(radius: 14),
+            decoration: _m3Card(radius: 100),
             child: Row(
               children: [
                 IconButton(
@@ -1094,7 +1016,7 @@ class _PeriodNav extends StatelessWidget {
                   onPressed: onPrev,
                   icon: const Icon(
                     Icons.chevron_left_rounded,
-                    color: homePrimary,
+                    color: AttendancePalette.primary,
                     size: 28,
                   ),
                 ),
@@ -1104,10 +1026,10 @@ class _PeriodNav extends StatelessWidget {
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: HomeType.headline(
+                    style: AttendanceType.headline(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
-                      color: homeBlack,
+                      color: AttendancePalette.textPrimary,
                     ),
                   ),
                 ),
@@ -1121,7 +1043,7 @@ class _PeriodNav extends StatelessWidget {
                   onPressed: onNext,
                   icon: const Icon(
                     Icons.chevron_right_rounded,
-                    color: homePrimary,
+                    color: AttendancePalette.primary,
                     size: 28,
                   ),
                 ),
@@ -1155,183 +1077,104 @@ class _AttendanceDayCard extends StatelessWidget {
     _ => day.statusDetail ?? '',
   };
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      decoration: _m3Card(
-        borderColor: day.isToday ? homePrimary : homeLine,
-        borderWidth: day.isToday ? 2 : 1,
-      ).copyWith(
-        color: day.isToday ? homePrimarySoft : homeSurfaceFill,
-      ),
-      child: Row(
-        children: [
-          _DateTile(day: day),
-          const SizedBox(width: 10),
-          Expanded(child: day.hasPunch ? _punchBody() : _emptyBody()),
-          const SizedBox(width: 8),
-          _StatusPill(day: day),
-        ],
-      ),
-    );
-  }
+  String get _title => DateFormat('EEE, MMM d').format(day.date);
 
-  Widget _emptyBody() {
-    return Text(
-      _emptyLabel,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: HomeType.body(
-        fontWeight: FontWeight.w500,
-        fontSize: 13,
-        color: AttendancePalette.textMuted,
-      ),
-    );
-  }
-
-  Widget _punchBody() {
+  String get _subtitle {
+    if (!day.hasPunch) return _emptyLabel;
     final inLabel = formatPunchClock(day.clockIn, day.clockInDate, day.date);
     final outLabel = day.clockOut == null
-        ? '—'
+        ? 'now'
         : formatPunchClock(day.clockOut, day.clockOutDate, day.date);
-    final extraPunches = day.punches.length > 1
-        ? day.punches.skip(1).toList()
-        : const <HomePunch>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              inLabel,
-              style: HomeType.headline(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: AttendancePalette.textGreen,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                '→',
-                style: HomeType.body(
-                  fontSize: 11,
-                  color: AttendancePalette.textMuted,
-                ),
-              ),
-            ),
-            Text(
-              day.clockOut == null ? '—' : outLabel,
-              style: HomeType.headline(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: day.clockOut == null
-                    ? AttendancePalette.textMuted
-                    : AttendancePalette.textRed,
-              ),
-            ),
-          ],
-        ),
-        if (extraPunches.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          for (final punch in extraPunches)
-            Text(
-              '${formatPunchClock(punch.clockIn, punch.clockInDate, day.date)} → ${punch.open ? 'now' : formatPunchClock(punch.clockOut, punch.clockOutDate, day.date)}',
-              style: HomeType.body(
-                fontWeight: FontWeight.w500,
-                fontSize: 10,
-                color: AttendancePalette.textMuted,
-              ),
-            ),
-        ],
-        const SizedBox(height: 4),
-        Wrap(
-          spacing: 4,
-          runSpacing: 4,
-          children: [
-            if (day.clockOut == null && day.hasPunch)
-              const _MiniChip(
-                icon: HugeIcons.strokeRoundedClock01,
-                label: 'In progress',
-                color: AttendancePalette.textGreen,
-              ),
-            if (day.workedLabel != null)
-              _MiniChip(
-                icon: HugeIcons.strokeRoundedClock01,
-                label: day.workedLabel!,
-                color: AttendancePalette.textBlue,
-              ),
-            if (day.overtimeLabel != null)
-              _MiniChip(
-                icon: HugeIcons.strokeRoundedAnalyticsUp,
-                label: '+${day.overtimeLabel}',
-                color: AttendancePalette.textGreen,
-              ),
-            if (day.overtimePending)
-              const _MiniChip(
-                icon: HugeIcons.strokeRoundedAnalyticsUp,
-                label: 'OT pending',
-                color: AttendancePalette.textAmber,
-              ),
-            if (day.hoursPending != null)
-              _MiniChip(
-                icon: HugeIcons.strokeRoundedClock01,
-                label: 'Short ${day.hoursPending}',
-                color: AttendancePalette.textAmber,
-              ),
-            if (day.isEarlyOut)
-              const _MiniChip(
-                icon: HugeIcons.strokeRoundedLogout01,
-                label: 'Early out',
-                color: AttendancePalette.textAmber,
-              ),
-            if (day.isRequestPending)
-              const _MiniChip(
-                icon: HugeIcons.strokeRoundedCalendar03,
-                label: 'Pending',
-                color: AttendancePalette.textAmber,
-              ),
-          ],
-        ),
-      ],
-    );
+    final bits = <String>['$inLabel → $outLabel'];
+    if (day.overtimeLabel != null) bits.add('+${day.overtimeLabel}');
+    if (day.overtimePending) bits.add('OT pending');
+    if (day.hoursPending != null) bits.add('Short ${day.hoursPending}');
+    if (day.isEarlyOut) bits.add('Early out');
+    if (day.isRequestPending) bits.add('Pending');
+    return bits.join(' · ');
   }
-}
 
-class _MiniChip extends StatelessWidget {
-  const _MiniChip({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
-  final List<List<dynamic>> icon;
-  final String label;
-  final Color color;
+  String get _trailingPrimary {
+    if (day.workedLabel != null) return day.workedLabel!;
+    if (day.statusLine.isNotEmpty) return day.statusLine;
+    return '—';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final accent = _accentOf(day.status);
+
+    // MoneyTrack TransactionItem-style row.
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(99),
+      decoration: _m3Card(
+        borderColor: day.isToday
+            ? AttendancePalette.primary
+            : Colors.transparent,
+        borderWidth: day.isToday ? 1.5 : 0,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          HugeIcon(icon: icon, size: 11, color: color),
-          const SizedBox(width: 3),
-          Text(
-            label,
-            style: HomeType.body(
-              color: color,
-              fontSize: 10,
-              fontWeight: FontWeight.w500,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Row(
+          children: [
+            _DateTile(day: day),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AttendanceType.headline(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: AttendancePalette.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AttendanceType.body(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: AttendancePalette.textMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _trailingPrimary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AttendanceType.headline(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: accent,
+                  ),
+                ),
+                if (day.statusLine.isNotEmpty && day.workedLabel != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    day.statusLine,
+                    style: AttendanceType.body(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AttendancePalette.textMuted,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1362,8 +1205,8 @@ class _MonthCalendarGrid extends StatelessWidget {
     const headers = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
-      decoration: _m3Card(radius: 16),
+      padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+      decoration: _m3Card(radius: 20),
       child: Column(
         children: [
           Row(
@@ -1373,9 +1216,9 @@ class _MonthCalendarGrid extends StatelessWidget {
                   child: Text(
                     h,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: AttendanceType.body(
                       fontSize: 10,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: h == 'SUN' || h == 'SAT'
                           ? AttendancePalette.textAmber
                           : AttendancePalette.textMuted,
@@ -1384,7 +1227,7 @@ class _MonthCalendarGrid extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           for (var row = 0; row < rows; row++) ...[
             if (row > 0) const SizedBox(height: 6),
             Row(
@@ -1416,7 +1259,7 @@ class _MonthCalendarGrid extends StatelessWidget {
   }) {
     final dayNum = index - leading + 1;
     if (dayNum < 1 || dayNum > daysInMonth) {
-      return const SizedBox(height: 54);
+      return const SizedBox(height: 48);
     }
 
     final date = DateTime(month.year, month.month, dayNum);
@@ -1427,7 +1270,7 @@ class _MonthCalendarGrid extends StatelessWidget {
         selected.day == date.day;
     final accent = _accentOf(day.status);
 
-    final fg = isSelected ? homeOnPrimary : homeBlack;
+    final fg = isSelected ? Colors.white : AttendancePalette.textPrimary;
     final timeText = switch (day.status) {
       AttendanceStatus.weekend => 'off',
       AttendanceStatus.holiday => 'hol',
@@ -1441,16 +1284,18 @@ class _MonthCalendarGrid extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => onSelect(date),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOutCubic,
-            height: 54,
+            height: 48,
             decoration: BoxDecoration(
-              color: isSelected ? homePrimary : _tintOf(day.status),
-              borderRadius: BorderRadius.circular(14),
+              color: isSelected
+                  ? AttendancePalette.primary
+                  : _tintOf(day.status),
+              borderRadius: BorderRadius.circular(12),
               border: day.isToday && !isSelected
-                  ? Border.all(color: homePrimary, width: 1.4)
+                  ? Border.all(color: AttendancePalette.primary, width: 1.4)
                   : null,
             ),
             child: Column(
@@ -1458,21 +1303,21 @@ class _MonthCalendarGrid extends StatelessWidget {
               children: [
                 Text(
                   '$dayNum',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                  style: AttendanceType.headline(
+                    fontWeight: FontWeight.w700,
                     fontSize: 13,
                     color: fg,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
                   timeText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 9.5,
-                    color: isSelected ? homeOnPrimary : accent,
+                  style: AttendanceType.body(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 9,
+                    color: isSelected ? Colors.white : accent,
                   ),
                 ),
               ],
@@ -1491,8 +1336,8 @@ class _CalendarLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Wrap(
       alignment: WrapAlignment.center,
-      spacing: 14,
-      runSpacing: 6,
+      spacing: 12,
+      runSpacing: 8,
       children: [
         _LegendDot(color: AttendancePalette.textGreen, label: 'Present'),
         _LegendDot(color: AttendancePalette.textAmber, label: 'Late'),
@@ -1519,16 +1364,16 @@ class _LegendDot extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 9,
-          height: 9,
+          width: 8,
+          height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(
+          style: AttendanceType.body(
             fontSize: 11,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: AttendancePalette.textMuted,
           ),
         ),
@@ -1554,36 +1399,45 @@ class _SelectedDayCard extends StatelessWidget {
       child: Container(
         key: ValueKey(day.date),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: accent.withValues(alpha: 0.14),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
+        decoration: _m3Card(radius: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      DateFormat('d').format(day.date),
+                      style: AttendanceType.headline(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: accent,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
+                    style: AttendanceType.headline(
+                      fontWeight: FontWeight.w700,
                       fontSize: 16,
-                      color: homeBlack,
+                      color: AttendancePalette.textPrimary,
                     ),
                   ),
                 ),
                 _StatusPill(day: day),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
@@ -1623,7 +1477,7 @@ class _SelectedDayCard extends StatelessWidget {
                     icon: HugeIcons.strokeRoundedClock01,
                     label: 'Worked',
                     value: day.hasPunch ? (day.workedLabel ?? '—') : '—',
-                    color: homePrimary,
+                    color: AttendancePalette.primary,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1636,7 +1490,7 @@ class _SelectedDayCard extends StatelessWidget {
                         (day.overtimePending ? 'Pending' : 'None'),
                     color: day.overtimePending
                         ? AttendancePalette.textAmber
-                        : AttendancePalette.textPurple,
+                        : AttendancePalette.textGreen,
                   ),
                 ),
               ],
@@ -1648,10 +1502,10 @@ class _SelectedDayCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
                     '${formatPunchClock(punch.clockIn, punch.clockInDate, day.date)} → ${punch.open ? 'now' : formatPunchClock(punch.clockOut, punch.clockOutDate, day.date)}',
-                    style: const TextStyle(
+                    style: AttendanceType.body(
                       fontWeight: FontWeight.w600,
-                      fontSize: 12.5,
-                      color: homeGrey,
+                      fontSize: 12,
+                      color: AttendancePalette.textSecondary,
                     ),
                   ),
                 ),
@@ -1660,10 +1514,10 @@ class _SelectedDayCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 day.leaveName!,
-                style: const TextStyle(
+                style: AttendanceType.body(
                   fontWeight: FontWeight.w700,
-                  fontSize: 12.5,
-                  color: homePrimary,
+                  fontSize: 12,
+                  color: AttendancePalette.primary,
                 ),
               ),
             ],
@@ -1674,7 +1528,7 @@ class _SelectedDayCard extends StatelessWidget {
                   HugeIcon(
                     icon: HugeIcons.strokeRoundedCalendar03,
                     size: 14,
-                    color: homeGrey,
+                    color: AttendancePalette.textSecondary,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -1682,10 +1536,10 @@ class _SelectedDayCard extends StatelessWidget {
                       '${day.displayShiftName} · ${day.shiftTimingLabel}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12.5,
+                      style: AttendanceType.body(
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: homeGrey,
+                        color: AttendancePalette.textSecondary,
                       ),
                     ),
                   ),
@@ -1717,43 +1571,43 @@ class _FactTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(16),
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
           Container(
-            width: 30,
-            height: 30,
+            width: 28,
+            height: 28,
             decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(10),
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Center(
-              child: HugeIcon(icon: icon, color: Colors.white, size: 15),
+              child: HugeIcon(icon: icon, color: color, size: 14),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   label,
-                  style: TextStyle(
+                  style: AttendanceType.body(
                     color: color,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: homeBlack,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                  style: AttendanceType.headline(
+                    color: AttendancePalette.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],

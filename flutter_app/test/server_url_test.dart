@@ -38,9 +38,28 @@ void main() {
       );
     });
 
-    test('rejects http cleartext', () {
+    test('allows http on a private LAN host', () {
       expect(
-        () => ServerUrl.normalize('http://10.0.0.5:8000'),
+        ServerUrl.normalize('http://10.0.0.5:8000'),
+        'http://10.0.0.5:8000/api/v1',
+      );
+      expect(
+        ServerUrl.normalize('192.168.1.235:8000'),
+        'http://192.168.1.235:8000/api/v1',
+      );
+      expect(
+        ServerUrl.normalize('http://localhost:8000'),
+        'http://localhost:8000/api/v1',
+      );
+      expect(
+        ServerUrl.normalize('http://demo.localhost:8000'),
+        'http://demo.localhost:8000/api/v1',
+      );
+    });
+
+    test('rejects http on a public host', () {
+      expect(
+        () => ServerUrl.normalize('http://hr.example.com'),
         throwsA(
           isA<FormatException>().having(
             (e) => e.message,

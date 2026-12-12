@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/config.dart';
@@ -56,12 +55,9 @@ class HomeScreen extends ConsumerWidget {
           backgroundColor: homeCanvas,
           body: homeAsync.when(
             skipLoadingOnReload: true,
-            loading: () => const SafeArea(
-              bottom: false,
-              child: Center(
-                child: CircularProgressIndicator(color: homePrimary),
-              ),
-            ),
+            // Prefer last data on reload; first paint uses a shell skeleton
+            // instead of a second full-screen spinner after splash.
+            loading: () => const _HomeLoadingSkeleton(),
             error: (e, _) => _PinnedRefresh(
               onRefresh: refresh,
               header: const SizedBox(height: 4),
@@ -140,6 +136,91 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// First-paint placeholder while `/mobile/home/` is in flight. Matches the
+/// pinned header + card rhythm so the shell does not flash a bare spinner.
+class _HomeLoadingSkeleton extends StatelessWidget {
+  const _HomeLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return Column(
+      key: const Key('home-loading-skeleton'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: homeSurfaceFill,
+          elevation: 1,
+          shadowColor: homeShadow.withValues(alpha: 0.12),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, top + 10, 16, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Bone(width: 120, height: 14, radius: 6),
+                      const SizedBox(height: 10),
+                      _Bone(width: 180, height: 22, radius: 8),
+                    ],
+                  ),
+                ),
+                const _Bone(width: 44, height: 44, radius: 22),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            children: const [
+              _Bone(height: 168, radius: 20),
+              SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: _Bone(height: 52, radius: 100)),
+                  SizedBox(width: 10),
+                  Expanded(child: _Bone(height: 52, radius: 100)),
+                ],
+              ),
+              SizedBox(height: 24),
+              _Bone(width: 140, height: 16, radius: 6),
+              SizedBox(height: 12),
+              _Bone(height: 96, radius: 20),
+              SizedBox(height: 24),
+              _Bone(width: 160, height: 16, radius: 6),
+              SizedBox(height: 12),
+              _Bone(height: 120, radius: 20),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Bone extends StatelessWidget {
+  const _Bone({this.width, required this.height, this.radius = 12});
+
+  final double? width;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width ?? double.infinity,
+      height: height,
+      decoration: BoxDecoration(
+        color: homeMutedFill,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
 /// Keeps [header] fixed under the status bar while only [child] scrolls
 /// and accepts the pull-to-refresh gesture.
 class _PinnedRefresh extends StatelessWidget {
@@ -199,6 +280,7 @@ class _PinnedRefresh extends StatelessWidget {
   }
 }
 
+/// MoneyTrack FinanceAppBar-style home header.
 class _Header extends StatelessWidget {
   const _Header({required this.home});
 
@@ -217,195 +299,118 @@ class _Header extends StatelessWidget {
     return '${AppConfig.mediaOrigin}$url';
   }
 
+  void _openProfile(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const ProfileScreen(backLabel: null),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final avatar = _resolveAvatar(home.avatarUrl);
-    final role = home.roleLine;
-    final dateLabel = DateFormat('EEEE, MMM d').format(DateTime.now());
-    final hour = DateTime.now().hour;
-    final greetingIcon = hour < 17
-        ? HugeIcons.strokeRoundedSun03
-        : HugeIcons.strokeRoundedMoon02;
+    final initial = home.firstName.isNotEmpty
+        ? home.firstName[0].toUpperCase()
+        : '?';
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Semantics(
-          button: true,
-          label: 'Profile',
-          child: GestureDetector(
-            key: const Key('home-avatar'),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ProfileScreen(backLabel: null),
-                ),
-              );
-            },
-            child: SizedBox(
-              width: 52,
-              height: 52,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: homePrimary,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
+    return Container(
+      color: homeSurfaceFill,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: InkWell(
+              key: const Key('home-avatar'),
+              onTap: () => _openProfile(context),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: homePrimary.withValues(alpha: 0.3),
+                          width: 2,
+                        ),
+                      ),
                       child: CircleAvatar(
-                        radius: 24,
-                        backgroundColor: Colors.white,
+                        backgroundColor: homePrimary,
                         backgroundImage: avatar != null
                             ? CachedNetworkImageProvider(avatar)
                             : null,
                         child: avatar == null
                             ? Text(
-                                home.firstName.isNotEmpty
-                                    ? home.firstName[0].toUpperCase()
-                                    : '?',
+                                initial,
                                 style: HomeType.headline(
-                                  color: homePrimary,
+                                  color: homeOnPrimary,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                 ),
                               )
                             : null,
                       ),
                     ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        color: homeGreenDeep,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _greeting,
+                            style: HomeType.body(
+                              fontSize: 11,
+                              color: homeGrey,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 1),
+                          Text(
+                            home.firstName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: HomeType.headline(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: homeBlack,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  HugeIcon(icon: greetingIcon, color: homeAmber, size: 16),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$_greeting, ',
-                    style: const TextStyle(
-                      color: homeGrey,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
+          _NotifyButton(count: home.unreadNotifications),
+          const SizedBox(width: 8),
+          Material(
+            color: homeMutedFill,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _openProfile(context),
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Center(
+                  child: HugeIcon(
+                    icon: HugeIcons.strokeRoundedUser,
+                    color: homeBlack,
+                    size: 22,
                   ),
-                  Expanded(
-                    child: Text(
-                      home.firstName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: HomeType.headline(
-                        color: homeBlack,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 3),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (role.isNotEmpty)
-                    Text(
-                      role,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: homeGrey,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: homePrimarySoft,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: homePrimary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          home.placeLabel,
-                          style: const TextStyle(
-                            color: homePrimary,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  const HugeIcon(
-                    icon: HugeIcons.strokeRoundedCalendar03,
-                    color: homeGrey,
-                    size: 13,
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      dateLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: homeGrey,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        _NotifyButton(count: home.unreadNotifications),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -417,9 +422,8 @@ class _NotifyButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final label = count > 9 ? '9+' : '$count';
     return Material(
-      color: homePrimarySoft,
+      color: homeMutedFill,
       elevation: 0,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
@@ -430,35 +434,23 @@ class _NotifyButton extends ConsumerWidget {
           height: 40,
           child: Stack(
             alignment: Alignment.center,
-            clipBehavior: Clip.none,
             children: [
-              HugeIcon(
+              const HugeIcon(
                 icon: HugeIcons.strokeRoundedNotification03,
-                color: homeOnPrimaryContainer,
-                size: 21,
+                color: homeBlack,
+                size: 22,
               ),
               if (count > 0)
                 Positioned(
-                  right: -4,
-                  top: -4,
+                  top: 9,
+                  right: 9,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    constraints: const BoxConstraints(
-                      minWidth: 16,
-                      minHeight: 16,
-                    ),
+                    width: 8,
+                    height: 8,
                     decoration: BoxDecoration(
                       color: homeRed,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: homeOnError,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: homeMutedFill, width: 1.5),
                     ),
                   ),
                 ),
@@ -470,6 +462,7 @@ class _NotifyButton extends ConsumerWidget {
   }
 }
 
+/// MoneyTrack wallet-actions style quick links.
 class _QuickActions extends ConsumerWidget {
   const _QuickActions({required this.home});
 
@@ -479,143 +472,192 @@ class _QuickActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     void go(int i) => ref.read(shellIndexProvider.notifier).state = i;
     final unread = home.unreadNotifications;
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _QuickAction(
-            label: 'Attendance',
-            icon: HugeIcons.strokeRoundedCalendarCheckIn01,
-            wellColor: homePrimarySoft,
-            iconColor: homePrimary,
-            onTap: () => go(1),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _WalletAction(
+                label: 'ATTENDANCE',
+                icon: HugeIcons.strokeRoundedCalendarCheckIn01,
+                primary: true,
+                onTap: () => go(1),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _WalletAction(
+                label: 'REQUESTS',
+                icon: HugeIcons.strokeRoundedFileAdd,
+                primary: false,
+                onTap: () => go(2),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _QuickAction(
-            label: 'Requests',
-            icon: HugeIcons.strokeRoundedFileAdd,
-            wellColor: homeGreenSoft,
-            iconColor: homeGreenDeep,
-            onTap: () => go(2),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _QuickAction(
-            label: 'Alerts',
-            icon: HugeIcons.strokeRoundedNotification03,
-            wellColor: homeAmberSoft,
-            iconColor: homeAmber,
-            badge: unread > 0 ? (unread > 9 ? '9+' : '$unread') : null,
-            onTap: () => go(3),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _QuickAction(
-            label: 'Profile',
-            icon: HugeIcons.strokeRoundedUser,
-            wellColor: homePurpleSoft,
-            iconColor: homePurple,
-            onTap: () => go(4),
-          ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _WalletAction(
+                label: unread > 0 ? 'ALERTS (${unread > 9 ? '9+' : unread})' : 'ALERTS',
+                icon: HugeIcons.strokeRoundedNotification03,
+                primary: false,
+                onTap: () => go(3),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _WalletAction(
+                label: 'PROFILE',
+                icon: HugeIcons.strokeRoundedUser,
+                primary: false,
+                onTap: () => go(4),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
+class _WalletAction extends StatelessWidget {
+  const _WalletAction({
     required this.label,
     required this.icon,
-    required this.wellColor,
-    required this.iconColor,
+    required this.primary,
     required this.onTap,
-    this.badge,
   });
 
   final String label;
   final List<List<dynamic>> icon;
-  final Color wellColor;
-  final Color iconColor;
+  final bool primary;
   final VoidCallback onTap;
-  final String? badge;
 
   @override
   Widget build(BuildContext context) {
-    final semanticLabel = badge == null ? label : '$label, $badge unread';
     return Semantics(
       button: true,
-      label: semanticLabel,
-      child: Material(
-        color: homeSurfaceFill,
-        elevation: 1,
-        shadowColor: homeShadow.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: wellColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: HugeIcon(icon: icon, color: iconColor, size: 20),
-                      ),
-                    ),
-                    if (badge != null)
-                      Positioned(
-                        right: -6,
-                        top: -6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          constraints: const BoxConstraints(
-                            minWidth: 18,
-                            minHeight: 18,
-                          ),
-                          decoration: BoxDecoration(
-                            color: homeRed,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            badge!,
-                            style: const TextStyle(
-                              color: homeOnError,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(100),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          height: 48,
+          decoration: BoxDecoration(
+            color: primary ? homePrimary : Colors.transparent,
+            borderRadius: BorderRadius.circular(100),
+            border: primary
+                ? null
+                : Border.all(
+                    color: homePrimary.withValues(alpha: 0.4),
+                    width: 1.5,
+                  ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              HugeIcon(
+                icon: icon,
+                size: 18,
+                color: primary ? homeOnPrimary : homePrimary,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
+                    fontFamily: HomeType.bodyFamily,
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: homeBlack,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
+                    color: primary ? homeOnPrimary : homePrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// MoneyTrack wallet-style primary punch CTA.
+class _PunchCta extends StatelessWidget {
+  const _PunchCta({
+    required this.isClockedIn,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final bool isClockedIn;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = isClockedIn ? 'CHECK OUT' : 'CHECK IN';
+    final fill = isClockedIn ? homeRed : homePrimary;
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: busy ? '$label, please wait' : label,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(100),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: 52,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: onPressed == null ? fill.withValues(alpha: 0.55) : fill,
+            borderRadius: BorderRadius.circular(100),
+            boxShadow: [
+              BoxShadow(
+                color: fill.withValues(alpha: 0.28),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (busy)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: homeOnPrimary,
+                  ),
+                )
+              else ...[
+                HugeIcon(
+                  icon: isClockedIn
+                      ? HugeIcons.strokeRoundedLogout01
+                      : HugeIcons.strokeRoundedLogin01,
+                  color: homeOnPrimary,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: HomeType.headline(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: homeOnPrimary,
                   ),
                 ),
               ],
-            ),
+            ],
           ),
         ),
       ),
@@ -907,108 +949,76 @@ class _AttendanceCardState extends ConsumerState<_AttendanceCard> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-            decoration: BoxDecoration(
-              color: homePrimary,
-              borderRadius: BorderRadius.circular(16),
+          const SizedBox(height: 18),
+          // MoneyTrack BalanceHero-style worked timer.
+          Text(
+            'WORKED TODAY',
+            textAlign: TextAlign.center,
+            style: HomeType.body(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 2.0,
+              color: homeGrey,
             ),
-            child: Row(
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _fmt(_live),
+              textAlign: TextAlign.center,
+              style: HomeType.headline(
+                fontSize: 40,
+                fontWeight: FontWeight.w700,
+                color: homeBlack,
+                letterSpacing: -1.0,
+                height: 1.05,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          if (progress != null && goal != null) ...[
+            const SizedBox(height: 12),
+            Row(
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Worked Today',
-                        style: HomeType.body(
-                          color: homeOnPrimary.withValues(alpha: 0.85),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          _fmt(_live),
-                          style: HomeType.headline(
-                            fontSize: 36,
-                            fontWeight: FontWeight.w700,
-                            color: homeOnPrimary,
-                            letterSpacing: -0.5,
-                            height: 1.1,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                      if (progress != null && goal != null) ...[
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                'Shift Goal: ${_compactDuration(goal)}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: HomeType.body(
-                                  color: homeOnPrimary.withValues(alpha: 0.8),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${(progress * 100).round()}%',
-                              style: HomeType.body(
-                                color: homeOnPrimary,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(99),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 6,
-                            backgroundColor: homeOnPrimary.withValues(
-                              alpha: 0.28,
-                            ),
-                            valueColor: AlwaysStoppedAnimation(homeOnPrimary),
-                          ),
-                        ),
-                      ],
-                    ],
+                Flexible(
+                  child: Text(
+                    'Shift goal ${_compactDuration(goal)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: HomeType.body(
+                      color: homeGrey,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Column(
-                  children: [
-                    _CheckButton(
-                      isClockedIn: home.isClockedIn,
-                      busy: busy,
-                      onPressed: busy ? null : _onPunch,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      onSite ? 'Tap to clock out' : 'Tap to clock in',
-                      style: HomeType.body(
-                        color: homeOnPrimary.withValues(alpha: 0.85),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                Text(
+                  '${(progress * 100).round()}%',
+                  style: HomeType.body(
+                    color: homePrimary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 6,
+                backgroundColor: homeMutedFill,
+                valueColor: const AlwaysStoppedAnimation(homePrimary),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          _PunchCta(
+            isClockedIn: home.isClockedIn,
+            busy: busy,
+            onPressed: busy ? null : _onPunch,
           ),
           const SizedBox(height: 12),
           Row(
@@ -1172,290 +1182,6 @@ class _PunchLine extends StatelessWidget {
   }
 }
 
-class _CheckButton extends StatefulWidget {
-  const _CheckButton({
-    required this.isClockedIn,
-    required this.busy,
-    required this.onPressed,
-  });
-
-  final bool isClockedIn;
-  final bool busy;
-  final VoidCallback? onPressed;
-
-  @override
-  State<_CheckButton> createState() => _CheckButtonState();
-}
-
-class _CheckButtonState extends State<_CheckButton>
-    with TickerProviderStateMixin {
-  late final AnimationController _pressController;
-  late final AnimationController _breathController;
-  late final AnimationController _shimmerController;
-  late final AnimationController _burstController;
-  late final Animation<double> _pressScale;
-  late final Animation<double> _breath;
-
-  @override
-  void initState() {
-    super.initState();
-    _pressController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 120),
-    );
-    _pressScale = Tween<double>(
-      begin: 1,
-      end: 0.95,
-    ).animate(CurvedAnimation(parent: _pressController, curve: Curves.easeOut));
-    _breathController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    );
-    _breath = CurvedAnimation(
-      parent: _breathController,
-      curve: Curves.easeInOut,
-    );
-    _shimmerController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 4200),
-    );
-    _burstController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 750),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncLoops();
-  }
-
-  @override
-  void didUpdateWidget(covariant _CheckButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncLoops();
-    if (oldWidget.isClockedIn != widget.isClockedIn) {
-      final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-      if (!reduce) _burstController.forward(from: 0);
-    }
-  }
-
-  /// Breathing and shimmer run while the button is idle. They stop during a
-  /// punch and when the system asks for reduced motion.
-  void _syncLoops() {
-    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final shouldRun = !widget.busy && !reduce;
-    if (shouldRun) {
-      if (!_breathController.isAnimating) {
-        _breathController.repeat(reverse: true);
-      }
-      if (!_shimmerController.isAnimating) _shimmerController.repeat();
-    } else {
-      _breathController.stop();
-      _shimmerController.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _pressController.dispose();
-    _breathController.dispose();
-    _shimmerController.dispose();
-    _burstController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final target = widget.isClockedIn ? homeRed : homeOnPrimary;
-    final contentColor = widget.isClockedIn ? homeOnError : homePrimary;
-
-    final actionLabel = widget.isClockedIn ? 'Clock out' : 'Clock in';
-    return Semantics(
-      button: true,
-      enabled: widget.onPressed != null,
-      label: widget.busy ? '$actionLabel, please wait' : actionLabel,
-      child: TweenAnimationBuilder<Color?>(
-        tween: ColorTween(end: target),
-        duration: const Duration(milliseconds: 450),
-        builder: (context, animated, _) {
-          final color = animated ?? target;
-          return GestureDetector(
-            onTapDown: widget.onPressed == null
-                ? null
-                : (_) => _pressController.forward(),
-            onTapUp: widget.onPressed == null
-                ? null
-                : (_) {
-                    _pressController.reverse();
-                    widget.onPressed?.call();
-                  },
-          onTapCancel: () => _pressController.reverse(),
-          child: SizedBox(
-            width: 118,
-            height: 118,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _burstController,
-                    builder: (context, _) => CustomPaint(
-                      size: const Size(118, 118),
-                      painter: _BurstPainter(
-                        color: color,
-                        progress: _burstController.value,
-                        running: _burstController.isAnimating,
-                      ),
-                    ),
-                  ),
-                ),
-                AnimatedBuilder(
-                  animation: Listenable.merge([_breath, _pressScale]),
-                  builder: (context, child) {
-                    final b = _breath.value;
-                    return Transform.scale(
-                      scale: _pressScale.value * (1 + 0.035 * b),
-                      child: Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: color,
-                          border: Border.all(
-                            color: homeOnPrimary.withValues(alpha: 0.55),
-                            width: 3,
-                          ),
-                        ),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: ClipOval(
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        IgnorePointer(
-                          child: AnimatedBuilder(
-                            animation: _shimmerController,
-                            builder: (context, _) {
-                              // Sweep during the first part of each cycle,
-                              // then rest.
-                              final v = _shimmerController.value;
-                              final t = (v / 0.4).clamp(0.0, 1.0);
-                              if (v > 0.4) return const SizedBox.shrink();
-                              return Transform.translate(
-                                offset: Offset(-150 + 300 * t, 0),
-                                child: Transform.rotate(
-                                  angle: 0.45,
-                                  child: Container(
-                                    width: 38,
-                                    height: 240,
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          contentColor.withValues(alpha: 0),
-                                          contentColor.withValues(alpha: 0.22),
-                                          contentColor.withValues(alpha: 0),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 260),
-                          switchInCurve: Curves.easeOutBack,
-                          transitionBuilder: (child, animation) =>
-                              FadeTransition(
-                                opacity: animation,
-                                child: ScaleTransition(
-                                  scale: animation,
-                                  child: child,
-                                ),
-                              ),
-                          child: widget.busy
-                              ? SizedBox(
-                                  key: const ValueKey('busy'),
-                                  width: 26,
-                                  height: 26,
-                                  child: CircularProgressIndicator(
-                                    color: contentColor,
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                              : Column(
-                                  key: ValueKey(widget.isClockedIn),
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    HugeIcon(
-                                      icon: HugeIcons.strokeRoundedFingerPrint,
-                                      color: contentColor,
-                                      size: 28,
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      widget.isClockedIn
-                                          ? 'Check-out'
-                                          : 'Check-in',
-                                      style: HomeType.headline(
-                                        color: contentColor,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-      ),
-    );
-  }
-}
-
-/// One expanding ring that fades out after the state changes.
-class _BurstPainter extends CustomPainter {
-  _BurstPainter({
-    required this.color,
-    required this.progress,
-    required this.running,
-  });
-
-  final Color color;
-  final double progress;
-  final bool running;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (!running) return;
-    final center = size.center(Offset.zero);
-    final t = Curves.easeOutCubic.transform(progress);
-    canvas.drawCircle(
-      center,
-      50 + 22 * t,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5 * (1 - t) + 1
-        ..color = color.withValues(alpha: 0.45 * (1 - t)),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _BurstPainter old) =>
-      old.progress != progress || old.color != color || old.running != running;
-}
 
 class _MetricCell extends StatelessWidget {
   const _MetricCell({

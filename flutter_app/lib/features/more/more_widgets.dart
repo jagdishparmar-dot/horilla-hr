@@ -14,7 +14,7 @@ import 'more_models.dart';
 const heroGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [homePrimary, Color(0xFF6D5CFF), homePurple],
+  colors: [homePrimary, Color(0xFF1340B0), homePrimary],
 );
 
 /// More screen tokens alias the shared Material 3 home palette.
@@ -67,7 +67,7 @@ class MorePage extends StatelessWidget {
         child: Scaffold(
           backgroundColor: moreCanvas,
           appBar: AppBar(
-            backgroundColor: moreCanvas,
+            backgroundColor: homeSurfaceFill,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             scrolledUnderElevation: 0,
@@ -344,17 +344,30 @@ class SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = Material(
       color: homeSurfaceFill,
-      elevation: 1,
-      shadowColor: homeShadow.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(16),
+      elevation: 0,
+      shadowColor: homeShadow.withValues(alpha: 0.06),
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: title == null
-            ? padding
-            : const EdgeInsets.fromLTRB(14, 6, 14, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
+      child: Container(
+        decoration: BoxDecoration(
+          color: homeSurfaceFill,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: homeShadow.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: title == null
+              ? padding
+              : const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
         ),
       ),
     );
@@ -368,12 +381,11 @@ class SectionCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  title!.toUpperCase(),
-                  style: HomeType.headline(
+                  title!,
+                  style: HomeType.body(
                     fontWeight: FontWeight.w600,
-                    fontSize: 11,
+                    fontSize: 13,
                     color: moreMuted,
-                    letterSpacing: 0.6,
                   ),
                 ),
               ),
@@ -387,7 +399,7 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-BoxDecoration cardDecoration({double radius = 16}) {
+BoxDecoration cardDecoration({double radius = 20}) {
   return homeSurface(radius: radius);
 }
 
@@ -420,11 +432,11 @@ class InfoRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
+                  shape: BoxShape.circle,
                 ),
                 child: Center(
                   child: HugeIcon(icon: icon, color: color, size: 16),

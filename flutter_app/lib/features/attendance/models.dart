@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../home/models.dart';
-import '../home/home_extra_sections.dart';
+import 'attendance_palette.dart';
 
 enum AttendanceStatus {
   present,
@@ -153,52 +153,12 @@ class AttendanceDay {
     );
   }
 
-  Color get accentColor {
-    switch (status) {
-      case AttendanceStatus.present:
-        return homeGreenDeep;
-      case AttendanceStatus.late:
-        return homeAmber;
-      case AttendanceStatus.overtime:
-        return homePurple;
-      case AttendanceStatus.shortHours:
-        return const Color(0xFFD97706);
-      case AttendanceStatus.missingOut:
-      case AttendanceStatus.absent:
-        return homeRed;
-      case AttendanceStatus.leave:
-        return const Color(0xFF2563EB);
-      case AttendanceStatus.holiday:
-        return const Color(0xFF0F766E);
-      case AttendanceStatus.weekend:
-      case AttendanceStatus.none:
-        return homeGrey;
-    }
-  }
+  Color get accentColor => AttendancePalette.accent(status);
 
-  Color get softBackground {
-    switch (status) {
-      case AttendanceStatus.present:
-        return const Color(0xFFE8F7EE);
-      case AttendanceStatus.late:
-        return const Color(0xFFFFF0E8);
-      case AttendanceStatus.overtime:
-        return const Color(0xFFF3EEFF);
-      case AttendanceStatus.shortHours:
-        return const Color(0xFFFFF7ED);
-      case AttendanceStatus.missingOut:
-      case AttendanceStatus.absent:
-        return const Color(0xFFFFEBEE);
-      case AttendanceStatus.leave:
-        return const Color(0xFFEFF6FF);
-      case AttendanceStatus.holiday:
-        return const Color(0xFFCCFBF1);
-      case AttendanceStatus.weekend:
-        return const Color(0xFFF3F4F6);
-      case AttendanceStatus.none:
-        return Colors.white;
-    }
-  }
+  Color get softBackground =>
+      status == AttendanceStatus.none
+          ? AttendancePalette.surface
+          : AttendancePalette.pill(status);
 
   bool get hasShiftTiming => shiftStart != null && shiftEnd != null;
 
