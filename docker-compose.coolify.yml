@@ -88,9 +88,27 @@ services:
       # also enables a 1-year HSTS header with includeSubDomains + preload,
       # which browsers cannot be told to forget.
       - SECURE_SSL_REDIRECT=${SECURE_SSL_REDIRECT:-false}
+      # Force https links in the control plane ("Open app", signup). Set true
+      # once the Coolify domain + TLS are live. Leave empty to infer.
+      - HORILLA_PUBLIC_HTTPS=${HORILLA_PUBLIC_HTTPS:-}
       - HORILLA_REQUIRE_SCHEDULER=${HORILLA_REQUIRE_SCHEDULER:-false}
       - HORILLA_SCHEDULER_HISTORY_DAYS=${HORILLA_SCHEDULER_HISTORY_DAYS:-7}
       - HORILLA_ALLOW_PYTHON_TAX_FORMULAS=${HORILLA_ALLOW_PYTHON_TAX_FORMULAS:-false}
+      - HORILLA_FIRST_DAY_OF_WEEK=${HORILLA_FIRST_DAY_OF_WEEK:-1}
+      - WHITE_LABELLING=${WHITE_LABELLING:-false}
+      - DJANGO_LOG_LEVEL=${DJANGO_LOG_LEVEL:-INFO}
+      # Installation intelligence (usage reports / version notices). Off by
+      # default on this multi-tenant stack — leave unset/false unless you
+      # deliberately want upstream telemetry.
+      - HORILLA_TELEMETRY=${HORILLA_TELEMETRY:-false}
+      - HORILLA_VERSION_CHECK=${HORILLA_VERSION_CHECK:-false}
+      - HORILLA_TELEMETRY_FORCE=${HORILLA_TELEMETRY_FORCE:-false}
+      - HORILLA_TELEMETRY_LOCAL=${HORILLA_TELEMETRY_LOCAL:-false}
+      - HORILLA_TELEMETRY_NOTICE_URL=${HORILLA_TELEMETRY_NOTICE_URL:-}
+      - HORILLA_INSTALLATION_ID=${HORILLA_INSTALLATION_ID:-}
+      - HORILLA_EDITION=${HORILLA_EDITION:-community}
+      # Set to 0 to disable the in-process telemetry scheduler (use cron instead).
+      - HORILLA_TELEMETRY_SCHEDULER=${HORILLA_TELEMETRY_SCHEDULER:-}
       - SENTRY_DSN=${SENTRY_DSN:-}
       # Two workers (~300-400 MB each) for overlapping requests; threads cover
       # I/O wait. Drop to 1 only on very small hosts.
@@ -100,6 +118,17 @@ services:
       # Must stay above Traefik's 90s idle upstream timeout, otherwise Traefik
       # reuses a connection gunicorn just closed and the user sees a 502.
       - GUNICORN_KEEPALIVE=${GUNICORN_KEEPALIVE:-95}
+      # Optional media on S3 / compatible (required to scale web > 1).
+      # When AWS_ACCESS_KEY_ID is set, also set the storage backend + namespace.
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_STORAGE_BUCKET_NAME=${AWS_STORAGE_BUCKET_NAME:-}
+      - AWS_S3_REGION_NAME=${AWS_S3_REGION_NAME:-}
+      - AWS_S3_ADDRESSING_STYLE=${AWS_S3_ADDRESSING_STYLE:-}
+      - DEFAULT_FILE_STORAGE=${DEFAULT_FILE_STORAGE:-}
+      - MEDIA_URL=${MEDIA_URL:-}
+      - MEDIA_ROOT=${MEDIA_ROOT:-}
+      - NAMESPACE=${NAMESPACE:-}
       # Tenant dump store (S3-compatible). Web only HEADs objects for the
       # health page; dumps are written by the provisioner. Empty bucket =
       # local backups volume (same-host only — not disaster recovery).
