@@ -10,6 +10,10 @@ import '../../core/config.dart';
 import '../home/home_provider.dart';
 import '../home/models.dart';
 import '../requests/attendance_correction_screen.dart';
+import '../requests/models.dart';
+import '../requests/request_details_sheet.dart';
+import '../requests/requests_provider.dart';
+import 'attendance_correction.dart';
 import 'attendance_mapper.dart';
 import 'attendance_palette.dart';
 import 'attendance_provider.dart';
@@ -36,13 +40,53 @@ Color _accentOf(AttendanceStatus status) => AttendancePalette.accent(status);
 
 Color _tintOf(AttendanceStatus status) => AttendancePalette.pill(status);
 
-Future<void> _openCorrection(BuildContext context, AttendanceDay day) async {
-  if (day.isDayOff) return;
-  await Navigator.of(context).push<bool>(
+Future<void> _openCorrectionForm(BuildContext context, AttendanceDay day) async {
+  final changed = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       builder: (_) => AttendanceCorrectionScreen(initialDate: day.date),
     ),
   );
+  if (changed == true && context.mounted) {
+    // Providers are invalidated inside the form on success.
+  }
+}
+
+Future<void> _openDayCorrection(
+  BuildContext context,
+  WidgetRef ref,
+  AttendanceDay day,
+) async {
+  if (day.isDayOff) return;
+
+  switch (day.correctionStatus) {
+    case AttendanceCorrectionStatus.none:
+      await _openCorrectionForm(context, day);
+    case AttendanceCorrectionStatus.pending:
+    case AttendanceCorrectionStatus.approved:
+      final recordId = day.recordId;
+      if (recordId == null) {
+        await _openCorrectionForm(context, day);
+        return;
+      }
+      final item = attendanceCorrectionItemFrom(
+        day: day,
+        recordId: recordId,
+        reason: day.requestDescription,
+      );
+      await showRequestDetailsSheet(
+        context,
+        item: item,
+        onRequestAnother: day.correctionStatus ==
+                AttendanceCorrectionStatus.approved
+            ? () => _openCorrectionForm(context, day)
+            : null,
+        onChanged: () {
+          invalidateAttendance(ref);
+          invalidateRequests(ref);
+          ref.invalidate(mobileHomeProvider);
+        },
+      );
+  }
 }
 
 class AttendanceScreen extends ConsumerWidget {
@@ -530,6 +574,37 @@ class _ActivityDateColumn extends StatelessWidget {
   }
 }
 
+class _CorrectionStatusChip extends StatelessWidget {
+  const _CorrectionStatusChip({required this.status});
+
+  final AttendanceCorrectionStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final requestStatus = status.asRequestStatus;
+    if (requestStatus == null) return const SizedBox.shrink();
+    return Semantics(
+      label: status.semanticLabel,
+      child: Container(
+        key: Key('correction-status-${status.name}'),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: requestStatus.pillBackground,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(
+          status.label,
+          style: AttendanceType.headline(
+            color: requestStatus.color,
+            fontWeight: FontWeight.w700,
+            fontSize: 10,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ActivityRowShell extends StatelessWidget {
   const _ActivityRowShell({
     required this.day,
@@ -547,6 +622,7 @@ class _ActivityRowShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final showCorrection = day.correctionStatus != AttendanceCorrectionStatus.none;
     final row = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Row(
@@ -578,6 +654,10 @@ class _ActivityRowShell extends StatelessWidget {
                       color: AttendancePalette.textMuted,
                     ),
                   ),
+                ],
+                if (showCorrection) ...[
+                  const SizedBox(height: 4),
+                  _CorrectionStatusChip(status: day.correctionStatus),
                 ],
               ],
             ),
@@ -755,14 +835,15 @@ class _ListPane extends ConsumerWidget {
                             ),
                           _SummaryActivityRow(
                             day: days[i],
-                            onTap: () => _openCorrection(context, days[i]),
+                            onTap: () =>
+                                _openDayCorrection(context, ref, days[i]),
                           ),
                         ],
                       ],
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Tap a day to request a correction.',
+                      'Tap a day to request a correction, or open an existing request.',
                       style: AttendanceType.body(
                         fontSize: 11.5,
                         color: AttendancePalette.textSecondary,
@@ -1201,13 +1282,13 @@ class _LegendDot extends StatelessWidget {
 }
 
 /// Details for the day tapped on the calendar.
-class _SelectedDayCard extends StatelessWidget {
+class _SelectedDayCard extends ConsumerWidget {
   const _SelectedDayCard({required this.day});
 
   final AttendanceDay day;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final accent = _accentOf(day.status);
     final title = DateFormat('EEEE, MMM d').format(day.date);
     final off = day.isDayOff;
@@ -1364,11 +1445,27 @@ class _SelectedDayCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
+              if (day.correctionStatus != AttendanceCorrectionStatus.none) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _CorrectionStatusChip(status: day.correctionStatus),
+                ),
+                const SizedBox(height: 10),
+              ],
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () => _openCorrection(context, day),
-                  child: const Text('Request correction'),
+                  key: const Key('attendance-day-correction-cta'),
+                  onPressed: () => _openDayCorrection(context, ref, day),
+                  child: Text(
+                    switch (day.correctionStatus) {
+                      AttendanceCorrectionStatus.none => 'Request correction',
+                      AttendanceCorrectionStatus.pending =>
+                        'View correction request',
+                      AttendanceCorrectionStatus.approved =>
+                        'View correction request',
+                    },
+                  ),
                 ),
               ),
             ],

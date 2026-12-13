@@ -595,10 +595,18 @@ LeaveRequestItem mapAttendanceRequest(Map<String, dynamic> json) {
       : clockOut == null
       ? clockIn
       : '$clockIn to $clockOut';
+  final isValidateRequest = json['is_validate_request'] as bool? ?? true;
+  final isValidateRequestApproved =
+      json['is_validate_request_approved'] as bool? ?? false;
+  final status = isValidateRequest
+      ? RequestStatus.pending
+      : isValidateRequestApproved
+      ? RequestStatus.approved
+      : RequestStatus.pending;
   return LeaveRequestItem(
     id: json['id'] as int? ?? 0,
     title: 'Attendance correction',
-    status: RequestStatus.pending,
+    status: status,
     requestedDays: 1,
     startDate: day,
     endDate: day,

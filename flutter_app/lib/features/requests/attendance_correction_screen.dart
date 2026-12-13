@@ -5,9 +5,12 @@ import 'package:intl/intl.dart';
 
 import '../home/home_extra_sections.dart';
 import '../../core/api/dio_client.dart';
+import '../attendance/attendance_correction.dart';
 import '../attendance/attendance_provider.dart';
 import '../attendance/attendance_repository.dart';
+import '../attendance/models.dart';
 import '../home/home_provider.dart';
+import 'request_details_sheet.dart';
 import 'request_form_widgets.dart';
 import 'requests_provider.dart';
 
@@ -34,9 +37,14 @@ class _AttendanceCorrectionScreenState
   bool _submitting = false;
   bool _loadingDay = false;
   AttendanceRecord? _existing;
+  AttendanceCorrectionStatus _correctionStatus =
+      AttendanceCorrectionStatus.none;
   final _reasonController = TextEditingController();
 
   bool get _dateLocked => widget.initialDate != null;
+
+  bool get _blockedByPending =>
+      _correctionStatus == AttendanceCorrectionStatus.pending;
 
   @override
   void initState() {
@@ -60,6 +68,7 @@ class _AttendanceCorrectionScreenState
   bool get _canSubmit =>
       !_submitting &&
       !_loadingDay &&
+      !_blockedByPending &&
       _date != null &&
       _toMinutes != _fromMinutes;
 
@@ -102,6 +111,7 @@ class _AttendanceCorrectionScreenState
     setState(() {
       _date = DateTime(picked.year, picked.month, picked.day);
       _existing = null;
+      _correctionStatus = AttendanceCorrectionStatus.none;
     });
     await _loadExistingForDate(_date!);
   }
@@ -127,22 +137,13 @@ class _AttendanceCorrectionScreenState
   Future<void> _loadExistingForDate(DateTime date) async {
     setState(() => _loadingDay = true);
     try {
-      final rows = await ref.read(attendanceRepositoryProvider).fetchMyAttendance(
-            from: date,
-            to: date,
-          );
-      AttendanceRecord? match;
-      for (final row in rows.records) {
-        if (row.date.year == date.year &&
-            row.date.month == date.month &&
-            row.date.day == date.day) {
-          match = row;
-          break;
-        }
-      }
+      final match =
+          await ref.read(attendanceRepositoryProvider).fetchRecordForDate(date);
       if (!mounted) return;
       setState(() {
         _existing = match;
+        _correctionStatus =
+            match?.correctionStatus ?? AttendanceCorrectionStatus.none;
         if (match?.clockIn != null) {
           _fromMinutes = _parseTimeToMinutes(match!.clockIn) ?? _fromMinutes;
         }
@@ -152,14 +153,48 @@ class _AttendanceCorrectionScreenState
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _existing = null);
+      setState(() {
+        _existing = null;
+        _correctionStatus = AttendanceCorrectionStatus.none;
+      });
     } finally {
       if (mounted) setState(() => _loadingDay = false);
     }
   }
 
+  Future<void> _openPendingDetails() async {
+    final existing = _existing;
+    final date = _date;
+    if (existing == null || date == null) return;
+    final day = AttendanceDay(
+      date: date,
+      status: AttendanceStatus.present,
+      clockIn: existing.clockIn,
+      clockOut: existing.clockOut,
+      correctionStatus: existing.correctionStatus,
+      isRequestPending:
+          existing.correctionStatus == AttendanceCorrectionStatus.pending,
+      recordId: existing.id,
+      requestDescription: existing.requestDescription,
+    );
+    await showRequestDetailsSheet(
+      context,
+      item: attendanceCorrectionItemFrom(
+        day: day,
+        recordId: existing.id,
+        reason: existing.requestDescription,
+      ),
+      onChanged: () {
+        invalidateAttendance(ref);
+        invalidateRequests(ref);
+        ref.invalidate(mobileHomeProvider);
+        if (_date != null) _loadExistingForDate(_date!);
+      },
+    );
+  }
+
   Future<void> _submit() async {
-    if (!_canSubmit || _date == null) return;
+    if (!_canSubmit || _date == null || _submitting) return;
     final home = ref.read(mobileHomeProvider).asData?.value;
     final employeeId = home?.employeeId;
     if (employeeId == null) {
@@ -185,34 +220,53 @@ class _AttendanceCorrectionScreenState
     FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
 
-    final clockIn = _format24(_fromMinutes);
-    final clockOut = _format24(_toMinutes);
-    final outDate =
-        _isOvernight ? _date!.add(const Duration(days: 1)) : _date!;
-    final minimumHour = (_existing?.minimumHour?.trim().isNotEmpty == true)
-        ? _existing!.minimumHour!
-        : '08:00';
-    final description = _reasonController.text.trim().isEmpty
-        ? 'Attendance correction request'
-        : _reasonController.text.trim();
-
+    final repo = ref.read(attendanceRepositoryProvider);
     try {
-      await ref.read(attendanceRepositoryProvider).submitAttendanceCorrection(
-            employeeId: employeeId,
-            attendanceDate: _date!,
-            clockInDate: _date!,
-            clockIn: clockIn,
-            clockOutDate: outDate,
-            clockOut: clockOut,
-            workedHour: _workedHourLabel,
-            minimumHour: minimumHour.length >= 5
-                ? minimumHour.substring(0, 5)
-                : minimumHour,
-            description: description,
-            shiftId: shiftId,
-            workTypeId: workTypeId,
-            existingAttendanceId: _existing?.id,
-          );
+      final liveStatus = await repo.correctionStatusForDate(_date!);
+      if (!mounted) return;
+      if (liveStatus == AttendanceCorrectionStatus.pending) {
+        setState(() {
+          _correctionStatus = liveStatus;
+          _submitting = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'A correction request is already pending for this date.',
+            ),
+          ),
+        );
+        await _openPendingDetails();
+        return;
+      }
+
+      final clockIn = _format24(_fromMinutes);
+      final clockOut = _format24(_toMinutes);
+      final outDate =
+          _isOvernight ? _date!.add(const Duration(days: 1)) : _date!;
+      final minimumHour = (_existing?.minimumHour?.trim().isNotEmpty == true)
+          ? _existing!.minimumHour!
+          : '08:00';
+      final description = _reasonController.text.trim().isEmpty
+          ? 'Attendance correction request'
+          : _reasonController.text.trim();
+
+      await repo.submitAttendanceCorrection(
+        employeeId: employeeId,
+        attendanceDate: _date!,
+        clockInDate: _date!,
+        clockIn: clockIn,
+        clockOutDate: outDate,
+        clockOut: clockOut,
+        workedHour: _workedHourLabel,
+        minimumHour: minimumHour.length >= 5
+            ? minimumHour.substring(0, 5)
+            : minimumHour,
+        description: description,
+        shiftId: shiftId,
+        workTypeId: workTypeId,
+        existingAttendanceId: _existing?.id,
+      );
       invalidateAttendance(ref);
       invalidateRequests(ref);
       ref.invalidate(mobileHomeProvider);
@@ -325,111 +379,156 @@ class _AttendanceCorrectionScreenState
                     ),
                   ),
                 ],
-                if (_existing != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'Updating existing attendance (#${_existing!.id})',
-                    style: const TextStyle(
-                      color: homePrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
+                if (_blockedByPending) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF6DE),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFFFE8B0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'A correction request is already pending for this date.',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            color: Color(0xFFE8A317),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: _openPendingDetails,
+                          child: const Text('View request'),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: RequestTimeField(
-                        label: 'Check-in',
-                        minutes: _fromMinutes,
-                        use24Hour: true,
-                        onTap: () => _pickTime(isCheckIn: true),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: RequestTimeField(
-                        label: 'Check-out',
-                        minutes: _toMinutes,
-                        use24Hour: true,
-                        onTap: () => _pickTime(isCheckIn: false),
+                ] else ...[
+                  if (_existing != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Updating existing attendance (#${_existing!.id})',
+                      style: const TextStyle(
+                        color: homePrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _isOvernight
-                      ? 'Worked $_workedHourLabel hrs (overnight)'
-                      : 'Worked $_workedHourLabel hrs',
-                  style: const TextStyle(
-                    color: homeGreenDeep,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Reason',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: homeBlack,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE5E7EB)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  const SizedBox(height: 18),
+                  Row(
                     children: [
-                      TextField(
-                        controller: _reasonController,
-                        maxLength: _maxReason,
-                        maxLines: 4,
-                        minLines: 3,
-                        decoration: const InputDecoration(
-                          hintText:
-                              'e.g. Forgot to punch, Device error, Battery dead...',
-                          hintStyle: TextStyle(
-                            color: Color(0xFF9CA3AF),
-                            fontWeight: FontWeight.w500,
-                          ),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          filled: false,
-                          contentPadding: EdgeInsets.fromLTRB(14, 12, 14, 4),
-                          counterText: '',
+                      Expanded(
+                        child: RequestTimeField(
+                          label: 'Check-in',
+                          minutes: _fromMinutes,
+                          use24Hour: true,
+                          onTap: () => _pickTime(isCheckIn: true),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 12, bottom: 10),
-                        child: Text(
-                          '${_reasonController.text.length}/$_maxReason',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: homeGrey,
-                          ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: RequestTimeField(
+                          label: 'Check-out',
+                          minutes: _toMinutes,
+                          use24Hour: true,
+                          onTap: () => _pickTime(isCheckIn: false),
                         ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _isOvernight
+                        ? 'Worked $_workedHourLabel hrs (overnight)'
+                        : 'Worked $_workedHourLabel hrs',
+                    style: const TextStyle(
+                      color: homeGreenDeep,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Reason',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: homeBlack,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        TextField(
+                          controller: _reasonController,
+                          maxLength: _maxReason,
+                          maxLines: 4,
+                          minLines: 3,
+                          decoration: const InputDecoration(
+                            hintText:
+                                'e.g. Forgot to punch, Device error, Battery dead...',
+                            hintStyle: TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            filled: false,
+                            contentPadding: EdgeInsets.fromLTRB(14, 12, 14, 4),
+                            counterText: '',
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 12, bottom: 10),
+                          child: Text(
+                            '${_reasonController.text.length}/$_maxReason',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: homeGrey,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          RequestFormFooter(
-            canSubmit: _canSubmit,
-            onCancel: () => Navigator.of(context).pop(),
-            onSubmit: _submit,
-          ),
+          if (_blockedByPending)
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Close'),
+                  ),
+                ),
+              ),
+            )
+          else
+            RequestFormFooter(
+              canSubmit: _canSubmit,
+              onCancel: () => Navigator.of(context).pop(),
+              onSubmit: _submit,
+            ),
         ],
       ),
     );

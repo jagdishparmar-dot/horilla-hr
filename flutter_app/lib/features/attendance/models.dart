@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../home/models.dart';
+import 'attendance_correction.dart';
 import 'attendance_palette.dart';
+
+export 'attendance_correction.dart'
+    show AttendanceCorrectionStatus, attendanceCorrectionStatus;
 
 enum AttendanceStatus {
   present,
@@ -65,6 +69,9 @@ class AttendanceDay {
     this.overtimePending = false,
     this.isEarlyOut = false,
     this.isRequestPending = false,
+    this.correctionStatus = AttendanceCorrectionStatus.none,
+    this.recordId,
+    this.requestDescription,
     this.hoursPending,
     this.leaveName,
     this.hasSchedule = false,
@@ -90,6 +97,11 @@ class AttendanceDay {
   final bool overtimePending;
   final bool isEarlyOut;
   final bool isRequestPending;
+  final AttendanceCorrectionStatus correctionStatus;
+
+  /// Horilla attendance row id when a punch/request row exists.
+  final int? recordId;
+  final String? requestDescription;
   final String? hoursPending;
   final String? leaveName;
   final bool hasSchedule;
@@ -120,12 +132,16 @@ class AttendanceDay {
     bool? overtimePending,
     bool? isEarlyOut,
     bool? isRequestPending,
+    AttendanceCorrectionStatus? correctionStatus,
+    int? recordId,
+    String? requestDescription,
     String? hoursPending,
     String? leaveName,
     bool? hasSchedule,
     bool? markedToday,
     List<HomePunch>? punches,
   }) {
+    final nextStatus = correctionStatus ?? this.correctionStatus;
     return AttendanceDay(
       date: date ?? this.date,
       status: status ?? this.status,
@@ -144,7 +160,12 @@ class AttendanceDay {
       overtimeApproved: overtimeApproved ?? this.overtimeApproved,
       overtimePending: overtimePending ?? this.overtimePending,
       isEarlyOut: isEarlyOut ?? this.isEarlyOut,
-      isRequestPending: isRequestPending ?? this.isRequestPending,
+      isRequestPending:
+          isRequestPending ??
+          (nextStatus == AttendanceCorrectionStatus.pending),
+      correctionStatus: nextStatus,
+      recordId: recordId ?? this.recordId,
+      requestDescription: requestDescription ?? this.requestDescription,
       hoursPending: hoursPending ?? this.hoursPending,
       leaveName: leaveName ?? this.leaveName,
       hasSchedule: hasSchedule ?? this.hasSchedule,

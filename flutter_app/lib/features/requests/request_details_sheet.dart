@@ -15,19 +15,31 @@ import '../home/home_typography.dart';
 Future<void> showRequestDetailsSheet(
   BuildContext context, {
   required LeaveRequestItem item,
+  Future<void> Function()? onRequestAnother,
+  VoidCallback? onChanged,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => _RequestDetailsSheet(item: item),
+    builder: (context) => _RequestDetailsSheet(
+      item: item,
+      onRequestAnother: onRequestAnother,
+      onChanged: onChanged,
+    ),
   );
 }
 
 class _RequestDetailsSheet extends ConsumerStatefulWidget {
-  const _RequestDetailsSheet({required this.item});
+  const _RequestDetailsSheet({
+    required this.item,
+    this.onRequestAnother,
+    this.onChanged,
+  });
 
   final LeaveRequestItem item;
+  final Future<void> Function()? onRequestAnother;
+  final VoidCallback? onChanged;
 
   @override
   ConsumerState<_RequestDetailsSheet> createState() =>
@@ -125,6 +137,7 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
       await ref.read(requestsRepositoryProvider).cancelRequest(item);
       invalidateRequests(ref);
       ref.invalidate(mobileHomeProvider);
+      widget.onChanged?.call();
       if (!mounted) return;
       Navigator.of(context).pop();
       messenger.showSnackBar(
@@ -408,6 +421,31 @@ class _RequestDetailsSheetState extends ConsumerState<_RequestDetailsSheet> {
                           ),
                           child: const Text(
                             'Edit',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (widget.onRequestAnother != null) ...[
+                      const SizedBox(height: 22),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: () async {
+                            final action = widget.onRequestAnother!;
+                            Navigator.of(context).pop();
+                            await action();
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: homePrimary,
+                            foregroundColor: homeOnPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(100),
+                            ),
+                          ),
+                          child: const Text(
+                            'Request another correction',
                             style: TextStyle(fontWeight: FontWeight.w800),
                           ),
                         ),

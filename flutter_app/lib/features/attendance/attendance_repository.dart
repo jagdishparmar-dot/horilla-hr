@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/api/api_exception.dart';
 import '../../core/api/dio_client.dart';
 import '../../core/api/paginated_fetch.dart';
 import '../home/models.dart';
@@ -37,6 +36,8 @@ class AttendanceRecord {
     this.overtimeApproved = false,
     this.isValidated = false,
     this.isRequestPending = false,
+    this.correctionStatus = AttendanceCorrectionStatus.none,
+    this.requestDescription,
     this.punches = const [],
   });
 
@@ -63,10 +64,19 @@ class AttendanceRecord {
   final bool overtimeApproved;
   final bool isValidated;
   final bool isRequestPending;
+  final AttendanceCorrectionStatus correctionStatus;
+  final String? requestDescription;
   final List<HomePunch> punches;
 
   factory AttendanceRecord.fromJson(Map<String, dynamic> json) {
     final dateRaw = json['attendance_date'] as String? ?? '';
+    final isValidateRequest = json['is_validate_request'] as bool? ?? false;
+    final isValidateRequestApproved =
+        json['is_validate_request_approved'] as bool? ?? false;
+    final status = attendanceCorrectionStatus(
+      isValidateRequest: isValidateRequest,
+      isValidateRequestApproved: isValidateRequestApproved,
+    );
     return AttendanceRecord(
       id: json['id'] as int? ?? 0,
       date: DateTime.tryParse(dateRaw) ?? DateTime.now(),
@@ -90,9 +100,9 @@ class AttendanceRecord {
       isHoliday: json['is_holiday'] as bool? ?? false,
       overtimeApproved: json['attendance_overtime_approve'] as bool? ?? false,
       isValidated: json['attendance_validated'] as bool? ?? false,
-      isRequestPending:
-          (json['is_validate_request'] as bool? ?? false) &&
-          !(json['is_validate_request_approved'] as bool? ?? false),
+      isRequestPending: status == AttendanceCorrectionStatus.pending,
+      correctionStatus: status,
+      requestDescription: json['request_description'] as String?,
       punches: (json['activities'] as List<dynamic>? ?? [])
           .whereType<Map>()
           .map((e) => HomePunch.fromJson(Map<String, dynamic>.from(e)))
@@ -250,6 +260,36 @@ class AttendanceRepository {
       to: to,
       today: template.companyToday,
     );
+  }
+
+  /// Live correction status for one calendar day (preflight / form guards).
+  Future<AttendanceCorrectionStatus> correctionStatusForDate(
+    DateTime date,
+  ) async {
+    final day = DateTime(date.year, date.month, date.day);
+    final payload = await fetchMyAttendance(from: day, to: day);
+    for (final row in payload.records) {
+      if (row.date.year == day.year &&
+          row.date.month == day.month &&
+          row.date.day == day.day) {
+        return row.correctionStatus;
+      }
+    }
+    return AttendanceCorrectionStatus.none;
+  }
+
+  /// Attendance row for [date], or null when the day has no record yet.
+  Future<AttendanceRecord?> fetchRecordForDate(DateTime date) async {
+    final day = DateTime(date.year, date.month, date.day);
+    final payload = await fetchMyAttendance(from: day, to: day);
+    for (final row in payload.records) {
+      if (row.date.year == day.year &&
+          row.date.month == day.month &&
+          row.date.day == day.day) {
+        return row;
+      }
+    }
+    return null;
   }
 
   /// Create or update an attendance correction request.

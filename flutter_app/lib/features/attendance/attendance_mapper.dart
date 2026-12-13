@@ -193,7 +193,11 @@ AttendanceDay mapRecordToDay(
     overtimeApproved: approvedOt,
     overtimePending: pendingOt,
     isEarlyOut: record.isEarlyOut,
-    isRequestPending: record.isRequestPending,
+    isRequestPending:
+        record.correctionStatus == AttendanceCorrectionStatus.pending,
+    correctionStatus: record.correctionStatus,
+    recordId: record.id,
+    requestDescription: record.requestDescription,
     hoursPending: short ? record.hoursPending : null,
     leaveName: context?.leaveName,
     markedToday: date == now,
