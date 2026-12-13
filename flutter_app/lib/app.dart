@@ -6,6 +6,7 @@ import 'core/router/app_router.dart';
 import 'core/security/session_guard.dart';
 import 'core/server_url_provider.dart';
 import 'core/theme.dart';
+import 'features/app_update/app_update_gate.dart';
 import 'features/auth/app_lock.dart';
 import 'features/auth/auth_provider.dart';
 import 'features/home/home_provider.dart';
@@ -75,7 +76,8 @@ class _ClockMeAppState extends ConsumerState<ClockMeApp> {
       routerConfig: _router,
       builder: (context, child) {
         final body = child ?? const SizedBox.shrink();
-        return server.isReady ? SessionGuard(child: body) : body;
+        if (!server.isReady) return body;
+        return AppUpdateGate(child: SessionGuard(child: body));
       },
     );
   }

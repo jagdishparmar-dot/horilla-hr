@@ -38,6 +38,14 @@ CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")
 HORILLA_ENV = env("HORILLA_ENV", default="")
 REDIS_URL = env("REDIS_URL", default=None)
 
+# ClockMe Android update policy (empty min_version disables force-update).
+CLOCKME_ANDROID_MIN_VERSION = env("CLOCKME_ANDROID_MIN_VERSION", default="")
+CLOCKME_ANDROID_LATEST_VERSION = env("CLOCKME_ANDROID_LATEST_VERSION", default="")
+CLOCKME_ANDROID_STORE_URL = env(
+    "CLOCKME_ANDROID_STORE_URL",
+    default="https://play.google.com/store/apps/details?id=com.codefest.clockme",
+)
+
 # Default site ID for django.contrib.sites framework.
 SITE_ID = 1
 

@@ -17,8 +17,9 @@ cheap.
 from datetime import date, datetime, timedelta
 
 from django.apps import apps
+from django.conf import settings
 from django.db.models import F
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -729,3 +730,32 @@ class MobileWorkSiteAPIView(APIView):
                 }
             )
         return Response({"kind": None})
+
+
+class MobileAppConfigAPIView(APIView):
+    """
+    Lightweight Android update policy for ClockMe.
+
+    AllowAny so the client can check after the server URL is set, before login.
+    Empty min_version means no force-update. Failures on the client fail open.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        min_version = (getattr(settings, "CLOCKME_ANDROID_MIN_VERSION", "") or "").strip()
+        latest_version = (
+            getattr(settings, "CLOCKME_ANDROID_LATEST_VERSION", "") or ""
+        ).strip()
+        store_url = (
+            getattr(settings, "CLOCKME_ANDROID_STORE_URL", "") or ""
+        ).strip() or (
+            "https://play.google.com/store/apps/details?id=com.codefest.clockme"
+        )
+        android = {"store_url": store_url}
+        if min_version:
+            android["min_version"] = min_version
+        if latest_version:
+            android["latest_version"] = latest_version
+        return Response({"android": android})
