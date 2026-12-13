@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../../core/api/api_error_parser.dart';
 import 'home_provider.dart';
 import 'home_extra_sections.dart';
 
@@ -20,11 +21,7 @@ class FenceStatusLine extends ConsumerWidget {
         homeGrey,
       ),
       error: (error, _) {
-        final text = error.toString();
-        return _caption(
-          text.startsWith('Exception: ') ? text.substring(11) : text,
-          homeRed,
-        );
+        return _caption(userFacingError(error), homeRed);
       },
       data: (fix) {
         if (fix == null) return const SizedBox.shrink();

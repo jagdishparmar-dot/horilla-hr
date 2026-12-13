@@ -11,21 +11,28 @@ import 'features/auth/auth_provider.dart';
 import 'features/home/home_provider.dart';
 import 'features/shell/main_shell.dart';
 
-class HorillaApp extends ConsumerStatefulWidget {
-  const HorillaApp({super.key});
+class ClockMeApp extends ConsumerStatefulWidget {
+  const ClockMeApp({super.key});
 
   @override
-  ConsumerState<HorillaApp> createState() => _HorillaAppState();
+  ConsumerState<ClockMeApp> createState() => _ClockMeAppState();
 }
 
-class _HorillaAppState extends ConsumerState<HorillaApp> {
+class _ClockMeAppState extends ConsumerState<ClockMeApp> {
   late final ValueNotifier<int> _refresh = ValueNotifier(0);
   late final GoRouter _router = buildAppRouter(
     isServerLoaded: () => ref.read(serverUrlProvider).loaded,
     isServerReady: () => ref.read(serverUrlProvider).isReady,
-    isAuthenticated: () =>
-        ref.read(authProvider).status == AuthStatus.authenticated,
-    isAuthUnknown: () => ref.read(authProvider).status == AuthStatus.unknown,
+    // Auth/Dio must not be touched until a server URL is ready — otherwise
+    // startup flashes StateError: Server URL is not configured.
+    isAuthenticated: () {
+      if (!ref.read(serverUrlProvider).isReady) return false;
+      return ref.read(authProvider).status == AuthStatus.authenticated;
+    },
+    isAuthUnknown: () {
+      if (!ref.read(serverUrlProvider).isReady) return true;
+      return ref.read(authProvider).status == AuthStatus.unknown;
+    },
     refreshOn: _refresh,
   );
 
@@ -37,24 +44,28 @@ class _HorillaAppState extends ConsumerState<HorillaApp> {
 
   @override
   Widget build(BuildContext context) {
+    final server = ref.watch(serverUrlProvider);
     ref.listen(serverUrlProvider, (_, _) => _refresh.value++);
-    ref.listen(authProvider, (previous, next) {
-      _refresh.value++;
-      if (next.status != AuthStatus.unauthenticated) return;
-      if (previous?.status == AuthStatus.unauthenticated) return;
-      if (ref.exists(shellIndexProvider)) {
-        ref.read(shellIndexProvider.notifier).state = 0;
-      }
-      if (ref.exists(shellVisitedTabsProvider)) {
-        ref.read(shellVisitedTabsProvider.notifier).state = {0};
-      }
-    });
 
-    // Warm home once signed in (same as before MaterialApp.router).
-    final auth = ref.watch(authProvider);
-    ref.watch(appLockEnabledProvider);
-    if (auth.status == AuthStatus.authenticated) {
-      ref.watch(mobileHomeProvider);
+    // Defer auth (and thus Dio) until the stored server URL has loaded.
+    if (server.isReady) {
+      ref.listen(authProvider, (previous, next) {
+        _refresh.value++;
+        if (next.status != AuthStatus.unauthenticated) return;
+        if (previous?.status == AuthStatus.unauthenticated) return;
+        if (ref.exists(shellIndexProvider)) {
+          ref.read(shellIndexProvider.notifier).state = 0;
+        }
+        if (ref.exists(shellVisitedTabsProvider)) {
+          ref.read(shellVisitedTabsProvider.notifier).state = {0};
+        }
+      });
+
+      final auth = ref.watch(authProvider);
+      ref.watch(appLockEnabledProvider);
+      if (auth.status == AuthStatus.authenticated) {
+        ref.watch(mobileHomeProvider);
+      }
     }
 
     return MaterialApp.router(
@@ -63,9 +74,8 @@ class _HorillaAppState extends ConsumerState<HorillaApp> {
       theme: buildAppTheme(),
       routerConfig: _router,
       builder: (context, child) {
-        final ready = ref.read(serverUrlProvider).isReady;
         final body = child ?? const SizedBox.shrink();
-        return ready ? SessionGuard(child: body) : body;
+        return server.isReady ? SessionGuard(child: body) : body;
       },
     );
   }

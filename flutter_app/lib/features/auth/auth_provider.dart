@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/dio_client.dart';
 import '../../core/auth/session_revocation.dart';
+import '../../core/server_url_provider.dart';
 import 'auth_repository.dart';
 import 'models.dart';
 
@@ -30,9 +31,11 @@ class AuthState {
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier(this._repo)
+  AuthNotifier(this._repo, {required bool bootstrap})
     : super(const AuthState(status: AuthStatus.unknown)) {
-    _bootstrap();
+    if (bootstrap) {
+      _bootstrap();
+    }
   }
 
   final AuthRepository _repo;
@@ -178,7 +181,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
 }
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  final notifier = AuthNotifier(ref.watch(authRepositoryProvider));
+  final serverReady = ref.watch(serverUrlProvider.select((s) => s.isReady));
+  final notifier = AuthNotifier(
+    ref.watch(authRepositoryProvider),
+    bootstrap: serverReady,
+  );
   final sub = ref.watch(sessionRevocationProvider).stream.listen((_) {
     notifier.onSessionRevoked();
   });

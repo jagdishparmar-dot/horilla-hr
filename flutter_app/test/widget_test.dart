@@ -11,8 +11,8 @@ void main() {
   });
 
   testWidgets('App boots to login or loading', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: HorillaApp()));
+    await tester.pumpWidget(const ProviderScope(child: ClockMeApp()));
     await tester.pump();
-    expect(find.byType(HorillaApp), findsOneWidget);
+    expect(find.byType(ClockMeApp), findsOneWidget);
   });
 }

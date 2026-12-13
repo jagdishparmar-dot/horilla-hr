@@ -355,12 +355,45 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [serverUrlProvider.overrideWith((ref) => notifier)],
-          child: const HorillaApp(),
+          child: const ClockMeApp(),
         ),
       );
       await tester.pump();
       expect(find.byType(SplashScreen), findsOneWidget);
       expect(find.byType(ServerUrlScreen), findsNothing);
+      expect(find.textContaining('Server URL is not configured'), findsNothing);
+      expect(find.textContaining('Bad state'), findsNothing);
+    });
+
+    testWidgets('does not flash URL error while a stored URL loads', (
+      tester,
+    ) async {
+      FlutterSecureStorage.setMockInitialValues({
+        TokenStorage.serverUrlKey: 'https://hr.example.com/api/v1',
+      });
+      final errors = <Object>[];
+      final old = FlutterError.onError;
+      FlutterError.onError = (details) {
+        errors.add(details.exception);
+        old?.call(details);
+      };
+      addTearDown(() => FlutterError.onError = old);
+
+      await tester.pumpWidget(_app());
+      await tester.pump();
+      expect(find.textContaining('Server URL is not configured'), findsNothing);
+      expect(find.textContaining('Bad state'), findsNothing);
+
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(ServerUrlScreen), findsNothing);
+      expect(find.textContaining('Server URL is not configured'), findsNothing);
+      expect(
+        errors.where(
+          (e) => e.toString().contains('Server URL is not configured'),
+        ),
+        isEmpty,
+      );
     });
 
     testWidgets('skips setup when a valid URL is stored', (tester) async {
@@ -464,7 +497,7 @@ Future<void> _okProbe(String _) async {}
 Widget _app({Future<void> Function(String apiBaseUrl)? probe}) {
   return ProviderScope(
     overrides: [serverUrlProbeProvider.overrideWithValue(probe ?? _okProbe)],
-    child: const HorillaApp(),
+    child: const ClockMeApp(),
   );
 }
 

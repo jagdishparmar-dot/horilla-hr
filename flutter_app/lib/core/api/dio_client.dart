@@ -7,9 +7,10 @@ import '../config.dart';
 import '../performance_budgets.dart';
 import '../server_url_provider.dart';
 import '../storage/token_storage.dart';
-import 'api_exception.dart';
-
 export '../storage/token_storage.dart' show TokenStorage, tokenStorageProvider;
+export 'api_error_parser.dart'
+    show messageFromDio, userFacingError, throwApi, parseApiErrorBody;
+export 'api_exception.dart' show ApiException;
 
 final _connectTimeout = PerformanceBudgets.apiConnectTimeout;
 final _receiveTimeout = PerformanceBudgets.apiReceiveTimeout;
@@ -239,99 +240,3 @@ class _RefreshCoordinator {
   }
 }
 
-String? _plainServerMessage(Object? data) {
-  if (data is! Map) return null;
-  final error = data['error'] ?? data['detail'] ?? data['message'];
-  if (error is String && error.trim().isNotEmpty) return error.trim();
-  if (error is List && error.isNotEmpty) {
-    final first = error.first;
-    if (first is String && first.trim().isNotEmpty) return first.trim();
-  }
-
-  // Django form / DRF field errors: { "field": ["msg"] }
-  final parts = <String>[];
-  data.forEach((key, value) {
-    if (key == 'error' || key == 'detail' || key == 'message') return;
-    if (value is List && value.isNotEmpty) {
-      final texts = value.whereType<String>().where((item) => item.isNotEmpty);
-      if (texts.isNotEmpty) parts.add('$key: ${texts.join(', ')}');
-    } else if (value is String && value.isNotEmpty) {
-      parts.add('$key: $value');
-    }
-  });
-  if (parts.isNotEmpty) return parts.join('\n');
-  return null;
-}
-
-String messageFromDio(DioException e) {
-  final server = _plainServerMessage(e.response?.data);
-  if (server != null) {
-    if (_looksSensitive(server)) {
-      return 'Something went wrong. Please try again.';
-    }
-    return server;
-  }
-
-  final code = e.response?.statusCode;
-  final offline =
-      e.type == DioExceptionType.connectionError ||
-      e.type == DioExceptionType.connectionTimeout ||
-      e.type == DioExceptionType.sendTimeout ||
-      e.type == DioExceptionType.receiveTimeout ||
-      (e.type == DioExceptionType.unknown && e.response == null);
-  if (offline) {
-    return 'Cannot reach the server. Check your connection and try again.';
-  }
-  if (code == 401) {
-    if (e.requestOptions.path.contains('/auth/login')) {
-      return 'Those credentials were not accepted.';
-    }
-    return 'Your session expired. Please sign in again.';
-  }
-  if (code == 403) return "You don't have permission to do that.";
-  if (code == 429) return 'Too many attempts. Wait a moment and try again.';
-  return 'Something went wrong. Please try again.';
-}
-
-/// Short copy for snackbars and error panels. Never returns a Dio dump.
-String userFacingError(Object error) {
-  if (error is DioException) return messageFromDio(error);
-  if (error is ApiException) return error.message;
-  var text = error.toString().trim();
-  const prefix = 'Exception: ';
-  if (text.startsWith(prefix)) text = text.substring(prefix.length).trim();
-  if (text.startsWith('DioException') ||
-      text.contains('API_BASE_URL') ||
-      text.contains('runserver')) {
-    return 'Cannot reach the server. Check your connection and try again.';
-  }
-  if (text.isEmpty ||
-      text.contains('StackTrace') ||
-      text.contains('#0 ') ||
-      _looksSensitive(text)) {
-    return 'Something went wrong. Please try again.';
-  }
-  return text;
-}
-
-/// Tokens, Authorization headers, or JWT-shaped blobs must never reach the UI.
-bool _looksSensitive(String text) {
-  final lower = text.toLowerCase();
-  if (lower.contains('bearer ') ||
-      lower.contains('authorization:') ||
-      lower.contains('refresh_token') ||
-      lower.contains('access_token') ||
-      lower.contains('password=') ||
-      lower.contains('secret_key') ||
-      lower.contains('traceback') ||
-      lower.contains('exception value')) {
-    return true;
-  }
-  // Compact JWT: header.payload.signature (base64url).
-  return RegExp(r'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+')
-      .hasMatch(text);
-}
-
-Never throwApi(DioException e) {
-  throw ApiException(messageFromDio(e), statusCode: e.response?.statusCode);
-}

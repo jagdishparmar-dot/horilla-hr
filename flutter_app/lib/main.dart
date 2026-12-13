@@ -10,5 +10,5 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
-  runApp(const ProviderScope(child: HorillaApp()));
+  runApp(const ProviderScope(child: ClockMeApp()));
 }
