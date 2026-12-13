@@ -216,6 +216,23 @@ class MigrateTenantsTests(TestCase):
             "tenant_gama",
         )
 
+    def test_migrates_trialing_and_past_due(self):
+        self._tenant("trialco", Tenant.Status.TRIALING)
+        self._tenant("dueco", Tenant.Status.PAST_DUE)
+        self._tenant("deadco", Tenant.Status.FAILED)
+        with mock.patch(
+            "control.management.commands.migrate_tenants.ensure_tenant_connection",
+            side_effect=lambda tenant: f"tenant_{tenant.slug}",
+        ) as ensure, mock.patch(
+            "control.management.commands.migrate_tenants.call_command",
+        ), mock.patch(
+            "control.management.commands.migrate_tenants.seed_reference_data",
+        ):
+            call_command("migrate_tenants")
+        ensured = {call.args[0].slug for call in ensure.call_args_list}
+        self.assertEqual(ensured, {"trialco", "dueco"})
+        self.assertNotIn("deadco", ensured)
+
 
 class AliasContextTests(SimpleTestCase):
     def test_activate_and_clear(self):

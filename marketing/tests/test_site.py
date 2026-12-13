@@ -106,15 +106,19 @@ class MarketingSiteTests(TestCase):
         self.assertContains(self.public.get("/pricing/"), "exclusive of GST")
         self.assertNotContains(self.public.get("/pricing/"), "Unassigned")
 
-    def test_mobile_app_section_is_coming_soon_with_no_store_links(self):
+    def test_mobile_app_section_android_available_ios_coming_soon(self):
         page = self.public.get("/")
         self.assertContains(page, 'id="mobile-app"')
         self.assertContains(page, "Google Play")
         self.assertContains(page, "App Store")
-        self.assertContains(page, "Coming soon", count=2)
+        self.assertContains(page, "Available")
+        self.assertContains(page, "Coming soon", count=1)
         self.assertContains(page, "marketing/app-feature.png")
+        self.assertContains(
+            page,
+            "https://play.google.com/store/apps/details?id=com.codefest.clockme",
+        )
         body = page.content.decode().lower()
-        self.assertNotIn("play.google.com", body)
         self.assertNotIn("apps.apple.com", body)
 
     def test_public_pages_never_link_to_the_operator_dashboard(self):

@@ -358,8 +358,8 @@ STEPS = (
 PLATFORM = (
     {
         "icon": "phone",
-        "title": "Mobile app, coming soon",
-        "body": "Android and iOS apps to check in, apply for leave, and approve requests from a phone.",
+        "title": "Mobile app on Android",
+        "body": "Android app on Google Play for check-in, leave, and approvals. iOS coming soon.",
     },
     {
         "icon": "chart",

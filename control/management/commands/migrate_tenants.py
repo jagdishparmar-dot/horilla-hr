@@ -1,4 +1,4 @@
-"""Migrate every active tenant database. One failure does not stop the rest."""
+"""Migrate every live tenant database. One failure does not stop the rest."""
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
@@ -12,7 +12,7 @@ from control.provisioning import seed_reference_data
 
 class Command(BaseCommand):
     help = (
-        "Run migrate on each active tenant database. "
+        "Run migrate on each live tenant database (active, trialing, past_due). "
         "Suspended tenants are skipped unless --include-suspended is set."
     )
 
@@ -24,7 +24,8 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        statuses = [Tenant.Status.ACTIVE]
+        # Same set that still serves tenant hosts — keep their schema current.
+        statuses = list(Tenant.ROUTABLE_STATUSES)
         if options["include_suspended"]:
             statuses.append(Tenant.Status.SUSPENDED)
         tenants = list(Tenant.objects.filter(status__in=statuses).order_by("slug"))

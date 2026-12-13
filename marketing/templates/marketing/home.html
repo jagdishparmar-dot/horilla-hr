@@ -259,15 +259,22 @@
     <div class="mobile__copy">
       <span class="eyebrow eyebrow--light">Mobile app</span>
       <h2 class="section-title" id="mobile-title">ClockMe in your pocket.</h2>
-      <p class="mobile__lede">The Android and iOS apps are on their way. Check in, request leave and approve from wherever your team works.</p>
+      <p class="mobile__lede">The Android app is on Google Play. iOS is on the way. Check in, request leave and approve from wherever your team works.</p>
       <ul class="check-list check-list--light">
         {% for point in mobile_points %}<li>{% icon "check" %}<span>{{ point }}</span></li>{% endfor %}
       </ul>
       <ul class="store-badges" aria-label="Store availability">
-        <li class="store-badge">
-          {% icon "phone" 26 %}
-          <span class="store-badge__text"><small>Android</small><b>Google Play</b></span>
-          <span class="store-badge__soon">Coming soon</span>
+        <li>
+          <a
+            class="store-badge store-badge--available"
+            href="https://play.google.com/store/apps/details?id=com.codefest.clockme"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {% icon "phone" 26 %}
+            <span class="store-badge__text"><small>Android</small><b>Google Play</b></span>
+            <span class="store-badge__available">Available</span>
+          </a>
         </li>
         <li class="store-badge">
           {% icon "phone" 26 %}
@@ -278,7 +285,7 @@
     </div>
     <figure class="mobile__media">
       <img src="{% static 'marketing/app-feature.png' %}" width="1024" height="500" loading="lazy" alt="ClockMe, employee attendance, mobile app">
-      <figcaption>The ClockMe app. Store links will appear here at launch.</figcaption>
+      <figcaption>ClockMe on Android now. iOS coming soon.</figcaption>
     </figure>
   </div>
 </section>
