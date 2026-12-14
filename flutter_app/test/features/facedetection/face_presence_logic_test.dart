@@ -77,4 +77,56 @@ void main() {
       expect(counter.record(faceDetected: true), isTrue);
     });
   });
+
+  group('BlinkLiveness', () {
+    test('completes open -> closed -> open', () {
+      final blink = BlinkLiveness();
+
+      expect(blink.phase, BlinkPhase.needFaceOpen);
+      expect(blink.record(leftEyeOpen: 0.9, rightEyeOpen: 0.9), isFalse);
+      expect(blink.phase, BlinkPhase.needBlinkClosed);
+
+      expect(blink.record(leftEyeOpen: 0.1, rightEyeOpen: 0.1), isFalse);
+      expect(blink.phase, BlinkPhase.needBlinkOpen);
+
+      expect(blink.record(leftEyeOpen: 0.9, rightEyeOpen: 0.9), isTrue);
+      expect(blink.phase, BlinkPhase.complete);
+    });
+
+    test('null eye scores do not advance', () {
+      final blink = BlinkLiveness();
+
+      expect(blink.record(leftEyeOpen: null, rightEyeOpen: null), isFalse);
+      expect(blink.phase, BlinkPhase.needFaceOpen);
+
+      expect(blink.record(leftEyeOpen: 0.9, rightEyeOpen: 0.9), isFalse);
+      expect(blink.record(leftEyeOpen: null, rightEyeOpen: 0.1), isFalse);
+      expect(blink.phase, BlinkPhase.needBlinkClosed);
+    });
+
+    test('losing the face mid-blink resets to needFaceOpen', () {
+      final blink = BlinkLiveness();
+
+      blink.record(leftEyeOpen: 0.9, rightEyeOpen: 0.9);
+      blink.record(leftEyeOpen: 0.1, rightEyeOpen: 0.1);
+      expect(blink.phase, BlinkPhase.needBlinkOpen);
+
+      expect(blink.record(leftEyeOpen: null, rightEyeOpen: null), isFalse);
+      expect(blink.phase, BlinkPhase.needFaceOpen);
+    });
+
+    test('prompt text follows the phase', () {
+      final blink = BlinkLiveness();
+      expect(blink.prompt, contains('face'));
+
+      blink.record(leftEyeOpen: 0.9, rightEyeOpen: 0.9);
+      expect(blink.prompt.toLowerCase(), contains('blink'));
+
+      blink.record(leftEyeOpen: 0.1, rightEyeOpen: 0.1);
+      expect(blink.prompt.toLowerCase(), contains('open'));
+
+      blink.record(leftEyeOpen: 0.9, rightEyeOpen: 0.9);
+      expect(blink.prompt.toLowerCase(), contains('confirm'));
+    });
+  });
 }

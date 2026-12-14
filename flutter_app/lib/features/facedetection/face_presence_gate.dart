@@ -1,7 +1,7 @@
-/// Presence check between the punch button and the actual punch.
+/// Presence + blink check between the punch button and the actual punch.
 ///
-/// Confirms a face is in frame — not identity. Pops `true` when confirmed
-/// (or skip), `false` when the user cancels.
+/// Confirms a face is in frame, then a blink (open → closed → open) — not
+/// identity. Pops `true` when confirmed (or skip), `false` when cancelled.
 library;
 
 import 'dart:io';
@@ -30,6 +30,9 @@ class _FacePresenceGateState extends State<FacePresenceGate> {
   FaceDetector? _detector;
   _Status _status = _Status.initializing;
   final _presence = PresenceCounter();
+  final _blink = BlinkLiveness();
+  bool _presenceDone = false;
+  String _prompt = 'Hold the front camera up so your face is in frame.';
   bool _processing = false;
   bool _confirmed = false;
 
@@ -62,7 +65,10 @@ class _FacePresenceGateState extends State<FacePresenceGate> {
       await controller.initialize();
 
       _detector = FaceDetector(
-        options: FaceDetectorOptions(performanceMode: FaceDetectorMode.fast),
+        options: FaceDetectorOptions(
+          performanceMode: FaceDetectorMode.fast,
+          enableClassification: true,
+        ),
       );
 
       await controller.startImageStream(_onFrame);
@@ -93,9 +99,23 @@ class _FacePresenceGateState extends State<FacePresenceGate> {
       if (input == null) return;
 
       final faces = await detector.processImage(input);
-      final confirmed = _presence.record(faceDetected: faces.isNotEmpty);
+      if (!_presenceDone) {
+        final present = _presence.record(faceDetected: faces.isNotEmpty);
+        if (!present) return;
+        _presenceDone = true;
+        if (mounted) setState(() => _prompt = _blink.prompt);
+      }
 
-      if (confirmed && !_confirmed) {
+      final face = faces.isEmpty ? null : faces.first;
+      final done = _blink.record(
+        leftEyeOpen: face?.leftEyeOpenProbability,
+        rightEyeOpen: face?.rightEyeOpenProbability,
+      );
+      if (mounted && _prompt != _blink.prompt) {
+        setState(() => _prompt = _blink.prompt);
+      }
+
+      if (done && !_confirmed) {
         _confirmed = true;
         await controller.stopImageStream();
         if (mounted) Navigator.of(context).pop(true);
@@ -174,7 +194,7 @@ class _FacePresenceGateState extends State<FacePresenceGate> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
               child: Text(
-                'Hold the front camera up so your face is in frame.',
+                _prompt,
                 textAlign: TextAlign.center,
                 style: HomeType.body(
                   fontSize: 14,

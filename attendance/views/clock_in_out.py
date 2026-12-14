@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from attendance.methods.punch_location import punch_coordinates, punch_geolocation
+from attendance.methods.reverse_geocode import reverse_geocode_address
 from attendance.methods.utils import (
     activity_datetime,
     clock_in_day,
@@ -174,6 +175,7 @@ def clock_in_attendance_and_activity(
             work_site=work_site,
             clock_in_latitude=latitude,
             clock_in_longitude=longitude,
+            clock_in_address=reverse_geocode_address(latitude, longitude),
         )
         # create attendance if not exist
         attendance = Attendance.objects.filter(
@@ -388,6 +390,10 @@ def clock_out_attendance_and_activity(
             attendance_activity.clock_out_latitude = latitude
         if longitude is not None:
             attendance_activity.clock_out_longitude = longitude
+        if latitude is not None and longitude is not None:
+            attendance_activity.clock_out_address = reverse_geocode_address(
+                latitude, longitude
+            )
         attendance_activity.save()
 
         attendance_activities = AttendanceActivity.objects.filter(

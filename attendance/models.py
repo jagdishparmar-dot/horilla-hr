@@ -89,11 +89,17 @@ class AttendanceActivity(HorillaModel):
     clock_in_longitude = models.FloatField(
         null=True, blank=True, verbose_name=_("Check-in longitude")
     )
+    clock_in_address = models.TextField(
+        null=True, blank=True, verbose_name=_("Check-in address")
+    )
     clock_out_latitude = models.FloatField(
         null=True, blank=True, verbose_name=_("Check-out latitude")
     )
     clock_out_longitude = models.FloatField(
         null=True, blank=True, verbose_name=_("Check-out longitude")
+    )
+    clock_out_address = models.TextField(
+        null=True, blank=True, verbose_name=_("Check-out address")
     )
     objects = HorillaCompanyManager(
         related_company_field="employee_id__employee_work_info__company_id"
@@ -207,9 +213,13 @@ class AttendanceActivity(HorillaModel):
         return "—"
 
     def clock_in_coordinates(self):
+        if self.clock_in_address:
+            return self.clock_in_address
         return _format_coordinates(self.clock_in_latitude, self.clock_in_longitude)
 
     def clock_out_coordinates(self):
+        if self.clock_out_address:
+            return self.clock_out_address
         return _format_coordinates(self.clock_out_latitude, self.clock_out_longitude)
 
     def __str__(self):
