@@ -18,6 +18,7 @@ from horilla.observability import (
     RequestIDMiddleware,
     build_logging_config,
     get_request_id,
+    normalize_log_level,
     set_request_id,
 )
 
@@ -137,6 +138,24 @@ class LoggingConfigTests(SimpleTestCase):
         # Third-party packages call getLogger() at import time, before this
         # config is applied; disabling them would silence them entirely.
         self.assertFalse(build_logging_config(debug=False)["disable_existing_loggers"])
+
+    def test_empty_level_from_env_defaults_to_info(self):
+        # Coolify may set DJANGO_LOG_LEVEL= (empty); dictConfig then crashes
+        # with ValueError: Unknown level: ''.
+        self.assertEqual(normalize_log_level(""), "INFO")
+        self.assertEqual(normalize_log_level("   "), "INFO")
+        self.assertEqual(normalize_log_level(None), "INFO")
+        self.assertEqual(build_logging_config(debug=False, level="")["root"]["level"], "INFO")
+
+    def test_valid_levels_are_preserved(self):
+        self.assertEqual(normalize_log_level("warning"), "WARNING")
+        self.assertEqual(normalize_log_level("DEBUG"), "DEBUG")
+        self.assertEqual(
+            build_logging_config(debug=True, level="debug")["root"]["level"], "DEBUG"
+        )
+
+    def test_invalid_level_defaults_to_info(self):
+        self.assertEqual(normalize_log_level("not-a-level"), "INFO")
 
 
 class RequestIDEndToEndTests(TestCase):

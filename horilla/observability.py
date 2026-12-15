@@ -120,6 +120,29 @@ class JSONFormatter(logging.Formatter):
         return json.dumps(payload, default=str)
 
 
+def normalize_log_level(level: str | None, *, default: str = "INFO") -> str:
+    """
+    Coerce env-provided log levels to a value ``logging`` accepts.
+
+    Coolify/Compose often define ``DJANGO_LOG_LEVEL=`` with an empty value.
+    django-environ then returns ``""`` instead of the default, and
+    ``logging.dictConfig`` raises ``ValueError: Unknown level: ''``.
+    """
+    if level is None:
+        return default
+    cleaned = str(level).strip()
+    if not cleaned:
+        return default
+    try:
+        logging._checkLevel(cleaned.upper() if cleaned.isalpha() else cleaned)
+    except (ValueError, TypeError):
+        return default
+    # Prefer canonical names for string levels (info -> INFO).
+    if cleaned.isalpha():
+        return cleaned.upper()
+    return cleaned
+
+
 def build_logging_config(*, debug: bool, level: str = "INFO") -> dict:
     """
     Return a ``LOGGING`` dict: readable in DEBUG, JSON otherwise.
@@ -127,6 +150,7 @@ def build_logging_config(*, debug: bool, level: str = "INFO") -> dict:
     Kept as a function so settings stays declarative and this is unit-testable
     without importing Django settings.
     """
+    level = normalize_log_level(level)
     return {
         "version": 1,
         # Third-party packages call getLogger() at import time, before this

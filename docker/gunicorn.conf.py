@@ -39,7 +39,9 @@ worker_tmp_dir = "/dev/shm"
 # Logging
 accesslog = "-"
 errorlog = "-"
-loglevel = os.environ.get("GUNICORN_LOG_LEVEL", "info")
+# `or`, not a get() default: an empty GUNICORN_LOG_LEVEL= from Coolify would
+# otherwise pass "" into gunicorn and fail startup the same way Django does.
+loglevel = (os.environ.get("GUNICORN_LOG_LEVEL") or "info").strip() or "info"
 access_log_format = '%(h)s %(l)s %(u)s %(t)s "%(r)s" %(s)s %(b)s "%(f)s" "%(a)s" %(D)s'
 
 # Process naming
