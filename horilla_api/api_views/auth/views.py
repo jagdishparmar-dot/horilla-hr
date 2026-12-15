@@ -126,12 +126,12 @@ class LoginAPIView(APIView):
                     from geofencing.models import GeoFencing
 
                     fence = GeoFencing.for_company(company)
-                    # also true for an employee that one of the company's locations restricts, not only the
-                    # default fence, so a client that reads this flag still sends the position
-                    geo_fencing = bool(fence and fence.start) or bool(
+                    # Capture GPS when any reaching site is record/enforce (not only
+                    # when the company default fence used to set start=True).
+                    geo_fencing = bool(
                         location_sites(employee, company)
                         and location_required_on_mobile(employee, company)
-                    )
+                    ) or bool(fence and fence.is_capturing)
                 try:
                     face_detection_image = employee.face_detection.image.url
                 except (ObjectDoesNotExist, AttributeError, ValueError):

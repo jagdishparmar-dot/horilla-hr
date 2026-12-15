@@ -370,18 +370,19 @@ def _geofence_block(employee, client_ip=None):
     from attendance.methods.punch_restrictions import (
         in_ip_restriction,
         ip_on_networks,
+        location_enforced_on_mobile,
         location_required_on_mobile,
         location_sites,
         network_entries,
     )
-    from geofencing.models import GeoFencing
+    from geofencing.models import GeoFencing, GeoMode
 
     company = employee.get_company()
     sites = location_sites(employee, company) if company else []
     block = {"enabled": False}
     # the company's own fence, else the global one
     fence = GeoFencing.for_company(company) if company else None
-    if fence is not None and fence.start:
+    if fence is not None and fence.mode != GeoMode.OFF:
         default = next(
             (
                 s
@@ -405,12 +406,14 @@ def _geofence_block(employee, client_ip=None):
             "longitude": lon,
             "radius_in_meters": radius,
             "unrestricted_out": unrestricted_out,
+            "mode": mode,
         }
-        for name, lat, lon, radius, unrestricted_out in sites
+        for name, lat, lon, radius, unrestricted_out, mode in sites
     ]
     block["location_required"] = bool(sites) and location_required_on_mobile(
         employee, company
     )
+    block["location_enforced"] = location_enforced_on_mobile(employee, company)
     # the address the server sees, only for someone an IP restriction applies to: for the rest it means nothing
     if client_ip and company and in_ip_restriction(employee, company, company):
         block["client_ip"] = client_ip
@@ -725,7 +728,9 @@ class MobileWorkSiteAPIView(APIView):
                     "latitude": fence.latitude,
                     "longitude": fence.longitude,
                     "radius_in_meters": fence.radius_in_meters,
-                    "geofence_enabled": bool(fence.start),
+                    "geofence_enabled": fence.is_capturing,
+                    "geofence_enforced": fence.is_enforcing,
+                    "mode": fence.mode,
                     "location": location,
                 }
             )

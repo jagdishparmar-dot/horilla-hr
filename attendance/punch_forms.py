@@ -222,9 +222,14 @@ class GeoLocationForm(_RuleForm):
             "latitude",
             "longitude",
             "radius_in_meters",
+            "mode",
             "unrestricted_out",
             "is_active",
         ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["mode"].widget.attrs.update({"class": "oh-select w-100"})
 
 
 class AllowedNetworkForm(_RuleForm):
@@ -258,12 +263,16 @@ class PunchTreatmentForm(_RuleForm):
 
 
 class DefaultFenceFieldsForm(forms.ModelForm):
-    """The company's own default fence as it always was: the place, the radius and whether it is on."""
+    """The company's own default fence: place, radius, and Off / Record only / Enforce."""
 
     class Meta:
         model = GeoFencing
-        fields = ["latitude", "longitude", "radius_in_meters", "start"]
-        labels = {"start": _("Active")}
+        fields = ["latitude", "longitude", "radius_in_meters", "mode"]
+        labels = {"mode": _("Mode")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["mode"].widget.attrs.update({"class": "oh-select w-100"})
 
 
 class DefaultFenceForm(_RuleForm):

@@ -25,10 +25,22 @@ final punchBusyProvider = StateProvider.autoDispose<bool>((ref) => false);
 
 /// Live distance from the fence returned by `GET /mobile/home/`.
 /// Null when this employee is not geofenced.
+///
+/// Record-only mode skips GPS here — punch still captures lat/lng later.
 final punchFenceProvider = FutureProvider.autoDispose<FenceFix?>((ref) async {
   final home = await ref.watch(mobileHomeProvider.future);
-  if (!home.geofenceEnabled ||
-      home.geofenceLatitude == null ||
+  if (!home.geofenceEnabled) {
+    return null;
+  }
+
+  // Record only: no home inside/outside check (avoids TimeoutException noise).
+  if (!home.geofenceEnforced) {
+    return FenceFix.recordOnly(
+      siteName: (home.geofenceName ?? 'work site').trim(),
+    );
+  }
+
+  if (home.geofenceLatitude == null ||
       home.geofenceLongitude == null ||
       home.geofenceRadiusMeters == null) {
     return null;
@@ -75,11 +87,23 @@ class FenceFix {
     required this.inside,
     required this.distanceMeters,
     required this.label,
+    this.recordOnly = false,
   });
+
+  factory FenceFix.recordOnly({required String siteName}) {
+    final name = siteName.isEmpty ? 'work site' : siteName;
+    return FenceFix(
+      inside: true,
+      distanceMeters: 0,
+      recordOnly: true,
+      label: 'Location will be recorded on punch · $name',
+    );
+  }
 
   final bool inside;
   final double distanceMeters;
   final String label;
+  final bool recordOnly;
 }
 
 String formatMeters(double meters) {

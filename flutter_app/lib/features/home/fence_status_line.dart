@@ -25,6 +25,9 @@ class FenceStatusLine extends ConsumerWidget {
       },
       data: (fix) {
         if (fix == null) return const SizedBox.shrink();
+        if (fix.recordOnly) {
+          return _caption(fix.label, homeGrey);
+        }
         return _caption(
           fix.label,
           fix.inside ? homeGreenDeep : homeRed,

@@ -69,4 +69,43 @@ void main() {
     );
     expect(home.geofenceEnabled, isFalse);
   });
+
+  test('record-only sets geofenceEnforced false when location_enforced is false', () {
+    final home = MobileHome.fromJson(
+      homeJson(
+        geofence: {
+          'enabled': true,
+          'location_required': true,
+          'location_enforced': false,
+          'geofences': [
+            {
+              'name': 'HQ',
+              'latitude': 23.0,
+              'longitude': 72.0,
+              'radius_in_meters': 100,
+              'mode': 'record',
+            },
+          ],
+        },
+      ),
+    );
+    expect(home.geofenceEnabled, isTrue);
+    expect(home.geofenceEnforced, isFalse);
+  });
+
+  test('enforce mode sets geofenceEnforced true', () {
+    final home = MobileHome.fromJson(
+      homeJson(
+        geofence: {
+          'location_required': true,
+          'location_enforced': true,
+          'enabled': true,
+          'latitude': 1.0,
+          'longitude': 2.0,
+          'radius_in_meters': 50,
+        },
+      ),
+    );
+    expect(home.geofenceEnforced, isTrue);
+  });
 }

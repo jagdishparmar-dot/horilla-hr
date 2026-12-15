@@ -81,6 +81,7 @@ class PunchRow:
             else reverse("punch-rule-form", args=[kind, entry["pk"]])
         )
         self.active = str(_("Yes") if entry["active"] else _("No"))
+        self.mode_label = str(entry.get("mode_label") or "—")
 
     def action_col(self):
         """Edit and remove, for the row."""
@@ -110,6 +111,7 @@ class PunchRuleList(_PunchAccess, HorillaListView):
         (_("Company"), "company"),
         (_("Details"), "detail"),
         (_("Applies To"), "applies_to"),
+        (_("Mode"), "mode_label"),
         (_("Active"), "active"),
     ]
     action_method = "action_col"

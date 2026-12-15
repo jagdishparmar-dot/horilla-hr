@@ -9,6 +9,14 @@ from base.horilla_company_manager import HorillaCompanyManager
 from base.models import ClockOutPolicy, PunchScopedModel
 
 
+class GeoMode(models.TextChoices):
+    """How a fence or named location treats punch GPS."""
+
+    OFF = "off", _("Off")
+    RECORD = "record", _("Record only")
+    ENFORCE = "enforce", _("Enforce")
+
+
 class GeoFencing(models.Model):
     latitude = models.FloatField()
     longitude = models.FloatField()
@@ -20,14 +28,21 @@ class GeoFencing(models.Model):
         blank=True,
         null=True,
     )
+    # Kept in sync with ``mode`` for older readers that still check ``start``.
     start = models.BooleanField(default=False)
+    mode = models.CharField(
+        max_length=16,
+        choices=GeoMode.choices,
+        default=GeoMode.OFF,
+        verbose_name=_("Mode"),
+    )
 
     @classmethod
     def for_company(cls, company):
         """
         The fence that applies to ``company``: its own, else the global one (the row with no
         company), else None. A company-specific fence overrides the global one - including a
-        company fence that is switched off (``start=False``), which turns the fence off for
+        company fence that is switched off (``mode=off``), which turns the fence off for
         that company even while the global one is on.
         """
         fence = None
@@ -42,6 +57,14 @@ class GeoFencing(models.Model):
                 .first()
             )
         return fence
+
+    @property
+    def is_capturing(self) -> bool:
+        return self.mode in (GeoMode.RECORD, GeoMode.ENFORCE)
+
+    @property
+    def is_enforcing(self) -> bool:
+        return self.mode == GeoMode.ENFORCE
 
     def clean(self):
         if self.company_id is None:
@@ -68,6 +91,8 @@ class GeoFencing(models.Model):
         return super().clean()
 
     def save(self, *args, **kwargs):
+        # ``mode`` is authoritative; keep ``start`` aligned for legacy readers.
+        self.start = self.mode != GeoMode.OFF
         self.full_clean()  # Run clean before save
         super().save(*args, **kwargs)
 
@@ -121,12 +146,26 @@ class GeoLocation(ClockOutPolicy, PunchScopedModel):
     radius_in_meters = models.PositiveIntegerField(
         validators=[MinValueValidator(1)], verbose_name=_("Radius In Meters")
     )
+    mode = models.CharField(
+        max_length=16,
+        choices=GeoMode.choices,
+        default=GeoMode.RECORD,
+        verbose_name=_("Mode"),
+    )
     objects = HorillaCompanyManager(related_company_field="company_id")
 
     class Meta:
         ordering = ["name", "id"]
         verbose_name = _("Geo Location")
         verbose_name_plural = _("Geo Locations")
+
+    @property
+    def is_capturing(self) -> bool:
+        return self.mode in (GeoMode.RECORD, GeoMode.ENFORCE)
+
+    @property
+    def is_enforcing(self) -> bool:
+        return self.mode == GeoMode.ENFORCE
 
     def __str__(self):
         return f"{self.name} ({self.latitude}, {self.longitude})"

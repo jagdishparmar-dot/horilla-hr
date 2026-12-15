@@ -171,6 +171,11 @@ def _rule_entries(kind, company, within=None):
                 "applies_to": rule.applies_to_summary(),
                 "reach": rule.reach_count(),
                 "active": rule.is_active,
+                "mode_label": (
+                    rule.get_mode_display()
+                    if hasattr(rule, "get_mode_display")
+                    else "—"
+                ),
             }
         )
     return entries
@@ -221,7 +226,9 @@ def _default_entries(kind, company, within=None):
                         if scope
                         else _company_head_count(fence.company_id)
                     ),
-                    "active": fence.start,
+                    "active": fence.is_capturing,
+                    "mode": fence.mode,
+                    "mode_label": fence.get_mode_display(),
                 }
             )
     elif kind == "network":
@@ -571,7 +578,13 @@ def set_active_for(kind, tokens, active, company):
         fences = GeoFencing.objects.filter(pk__in=defaults)
         if company is not None:
             fences = fences.filter(company_id=company)
-        count += fences.update(start=active)
+        # Bulk Active maps to Record only; Inactive to Off (never silent Enforce).
+        from geofencing.models import GeoMode
+
+        count += fences.update(
+            start=active,
+            mode=GeoMode.RECORD if active else GeoMode.OFF,
+        )
     elif kind == "network":
         lists = AttendanceAllowedIP.objects.filter(pk__in=defaults)
         if company is not None:

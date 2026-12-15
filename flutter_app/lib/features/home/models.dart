@@ -11,6 +11,7 @@ class MobileHome {
     required this.breakTime,
     required this.overtime,
     required this.geofenceEnabled,
+    this.geofenceEnforced = false,
     this.geofenceName,
     this.geofenceLatitude,
     this.geofenceLongitude,
@@ -52,6 +53,8 @@ class MobileHome {
   final String breakTime;
   final String overtime;
   final bool geofenceEnabled;
+  /// When false, GPS is still captured but outside-radius does not block punch.
+  final bool geofenceEnforced;
   final String? geofenceName;
   final double? geofenceLatitude;
   final double? geofenceLongitude;
@@ -88,6 +91,9 @@ class MobileHome {
     final locationRequired = geofence.containsKey('location_required')
         ? geofence['location_required'] as bool? ?? false
         : geofence['enabled'] as bool? ?? false;
+    final locationEnforced = geofence.containsKey('location_enforced')
+        ? geofence['location_enforced'] as bool? ?? false
+        : locationRequired;
 
     return MobileHome(
       employeeId: employee['id'] as int?,
@@ -108,6 +114,7 @@ class MobileHome {
       breakTime: today['break'] as String? ?? '00:00:00',
       overtime: today['overtime'] as String? ?? '00:00:00',
       geofenceEnabled: locationRequired,
+      geofenceEnforced: locationEnforced,
       geofenceName: (geofence['name'] as String?) ??
           (primarySite?['name'] as String?),
       geofenceLatitude: _asDouble(geofence['latitude']) ??

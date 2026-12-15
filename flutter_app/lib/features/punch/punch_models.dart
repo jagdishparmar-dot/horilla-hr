@@ -89,12 +89,14 @@ class PunchPreparation {
   bool get canSubmit {
     if (locationFailure != null) return false;
     if (fence == null) return true;
+    // Record-only: capture GPS but do not block outside the radius.
+    if (!home.geofenceEnforced) return true;
     return fence!.isInside;
   }
 
   String? get blockedReason {
     if (locationFailure != null) return locationFailure;
-    if (fence != null && !fence!.isInside) {
+    if (home.geofenceEnforced && fence != null && !fence!.isInside) {
       final action = isClockingIn ? 'in' : 'out';
       return 'You are ${formatDistance(fence!.metresOutside)} outside your '
           'workplace. Move closer to clock $action.';

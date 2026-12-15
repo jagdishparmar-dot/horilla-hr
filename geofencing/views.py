@@ -113,7 +113,7 @@ class GeoFencingEmployeeLocationCheckAPIView(APIView):
     def post(self, request):
         serializer = EmployeeLocationSerializer(data=request.data)
         company_location = self.get_company_location(request)
-        if company_location.start:
+        if company_location.is_capturing:
             if serializer.is_valid():
                 geofence_center = (
                     company_location.latitude,

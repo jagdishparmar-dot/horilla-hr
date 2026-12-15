@@ -124,18 +124,23 @@ def _fence_reaches(fence, employee):
 
 def location_sites(employee, company, clock_out=False):
     """
-    The places the employee may punch from, as ``(name, latitude, longitude, radius, unrestricted_out)``: the
-    company's default fence (while it is on and reaches them) and the locations that reach them. Empty when no
+    The places the employee may punch from, as
+    ``(name, latitude, longitude, radius, unrestricted_out, mode)``: the company's default fence
+    (while it is capturing and reaches them) and the locations that reach them. Empty when no
     site does. For a check out (``clock_out``) the places that do not restrict checking out are left out.
     """
-    from geofencing.models import GeoFencing, GeoLocation
+    from geofencing.models import GeoFencing, GeoLocation, GeoMode
 
     if company is None or (employee is not None and not has_company(employee)):
         # no company to take sites from, or an employee with none: nothing to enforce
         return []
     sites = []
     fence = GeoFencing.for_company(company)
-    if fence is not None and fence.start and _fence_reaches(fence, employee):
+    if (
+        fence is not None
+        and fence.mode != GeoMode.OFF
+        and _fence_reaches(fence, employee)
+    ):
         scope = getattr(fence, "scope", None)
         sites.append(
             (
@@ -144,10 +149,11 @@ def location_sites(employee, company, clock_out=False):
                 fence.longitude,
                 fence.radius_in_meters,
                 bool(scope and scope.unrestricted_out),
+                fence.mode,
             )
         )
     for site in _rules(GeoLocation, company):
-        if _covers(site, employee):
+        if site.mode != GeoMode.OFF and _covers(site, employee):
             sites.append(
                 (
                     site.name,
@@ -155,6 +161,7 @@ def location_sites(employee, company, clock_out=False):
                     site.longitude,
                     site.radius_in_meters,
                     site.unrestricted_out,
+                    site.mode,
                 )
             )
     if clock_out:
@@ -171,15 +178,29 @@ def location_required_on_mobile(employee, company):
     )
 
 
-def _location_state(employee, company, latitude, longitude, clock_out=False):
-    """``None`` when no site restricts the employee, else ``(passed, reason)``."""
-    from geopy.distance import geodesic
+def location_enforced_on_mobile(employee, company):
+    """True when at least one reaching site is in Enforce mode (radius may block punch)."""
+    from geofencing.models import GeoMode
 
+    if not location_required_on_mobile(employee, company):
+        return False
+    return any(
+        mode == GeoMode.ENFORCE for *_rest, mode in location_sites(employee, company)
+    )
+
+
+def _location_state(employee, company, latitude, longitude, clock_out=False):
+    """``None`` when no site enforces radius for the employee, else ``(passed, reason)``."""
+    from geopy.distance import geodesic
+    from geofencing.models import GeoMode
+
+    # Record-only sites capture GPS but do not block punches outside the radius.
     sites = [
         (lat, lon, radius)
-        for _name, lat, lon, radius, _out in location_sites(
+        for _name, lat, lon, radius, _out, mode in location_sites(
             employee, company, clock_out
         )
+        if mode == GeoMode.ENFORCE
     ]
     if not sites:
         return None
