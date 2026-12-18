@@ -1111,11 +1111,17 @@ def payslip_fields(payslip_data, employee, **extra):
     return data
 
 
-@transaction.atomic
 def save_payslip(**kwargs):
     """
     This method is used to save the generated payslip
     """
+    from payroll.methods.batch_run import db_alias
+
+    with transaction.atomic(using=db_alias(kwargs["employee"])):
+        return _save_payslip(**kwargs)
+
+
+def _save_payslip(**kwargs):
     filtered_instance = Payslip.objects.filter(
         employee_id=kwargs["employee"],
         start_date=kwargs["start_date"],

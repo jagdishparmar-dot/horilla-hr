@@ -121,7 +121,7 @@
                                 >
                                     {% csrf_token %}
                                     <input
-                                        type="text" data-ui-date autocomplete="off"
+                                        type="date"
                                         name="deadline"
                                         class="oh-input"
                                         value="{{ ticket.deadline|date:'Y-m-d' }}"

@@ -2,7 +2,6 @@
 {% load static i18n %}
 
 {% block content %}
-{% include "components/ui_date_picker_assets.html" %}
 <script src="{% static "cdn/apexcharts/apexcharts.min.js" %}"></script>
 {% include "components/legend_prefs.html" %}
 <style>
@@ -117,6 +116,17 @@
 
     /* Period Picker */
     .hd-period-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+    .hd-period-picker input[type="date"] {
+        box-sizing: border-box;
+        height: 28px;
+        padding: 2px 8px;
+        border: 1px solid rgba(128, 128, 128, 0.2);
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 12px;
+    }
     .hd-period-picker__sep { opacity: 0.4; font-size: 11px; }
     .hd-period-preset { padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(128,128,128,0.15); font-size: 11px; cursor: pointer; background: none; color: inherit; transition: all 0.15s; }
     .hd-period-preset:hover { border-color: var(--hd-indigo); color: var(--hd-indigo); }
@@ -181,9 +191,9 @@
                 <button class="hd-period-preset" data-preset="this_month">{% trans "This Month" %}</button>
                 <button class="hd-period-preset" data-preset="last_month">{% trans "Last Month" %}</button>
                 <button class="hd-period-preset" data-preset="this_year">{% trans "This Year" %}</button>
-                <input type="text" id="hd-from-date" data-ui-date autocomplete="off" title="{% trans 'From' %}" placeholder="{% trans 'From' %}">
+                <input type="date" id="hd-from-date" title="{% trans 'From' %}" placeholder="{% trans 'From' %}">
                 <span class="hd-period-picker__sep">&rarr;</span>
-                <input type="text" id="hd-to-date" data-ui-date autocomplete="off" title="{% trans 'To' %}" placeholder="{% trans 'To' %}">
+                <input type="date" id="hd-to-date" title="{% trans 'To' %}" placeholder="{% trans 'To' %}">
             </div>
             <button class="oh-btn oh-btn--secondary" id="hd-open-customize" style="display: flex; align-items: center; gap: 5px; font-size: 13px" title="{% trans 'Customize' %}">⚙ {% trans "Customize" %}</button>
         </div>
@@ -294,21 +304,6 @@
     const PERIOD_KEY = 'hd_period_v2';
     const fromInput = document.getElementById('hd-from-date');
     const toInput = document.getElementById('hd-to-date');
-    if (window.UiDatePicker) {
-        const weekStart = {{ first_day_of_week|default:1 }};
-        UiDatePicker.enhance(fromInput, {
-            firstDay: weekStart,
-            placeholder: '{% trans "From"|escapejs %}',
-            todayLabel: '{% trans "Today"|escapejs %}',
-            clearLabel: '{% trans "Clear"|escapejs %}',
-        });
-        UiDatePicker.enhance(toInput, {
-            firstDay: weekStart,
-            placeholder: '{% trans "To"|escapejs %}',
-            todayLabel: '{% trans "Today"|escapejs %}',
-            clearLabel: '{% trans "Clear"|escapejs %}',
-        });
-    }
     // Local-time YYYY-MM-DD (toISOString() shifts the day outside UTC).
     function ymdLocal(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     function presetRange(p) {

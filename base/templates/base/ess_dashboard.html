@@ -2,8 +2,7 @@
 
 {% load static i18n horillafilters %}
 {% block content %}
-    {% include "components/ui_date_picker_assets.html" %}
-    <script src="{% static "cdn/apexcharts/apexcharts.min.js" %}"></script>
+        <script src="{% static "cdn/apexcharts/apexcharts.min.js" %}"></script>
     <style>
         :root {
             --ess-indigo: var(--primary-600, #e54f38);
@@ -60,6 +59,17 @@
             flex-wrap: wrap;
             align-items: center;
             gap: 6px;
+            font-size: 12px;
+        }
+        .ess-period-picker input[type="date"] {
+            box-sizing: border-box;
+            height: 28px;
+            padding: 2px 8px;
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 6px;
+            background: transparent;
+            color: inherit;
+            font: inherit;
             font-size: 12px;
         }
         .ess-period-picker__sep {
@@ -918,9 +928,9 @@
                     <button class="ess-period-preset" data-preset="this_year">
                         {% trans "This Year" %}
                     </button>
-                    <input type="text" id="essFromDate" data-ui-date autocomplete="off" title="{% trans 'From' %}" placeholder="{% trans 'From' %}">
+                    <input type="date" id="essFromDate" title="{% trans 'From' %}" placeholder="{% trans 'From' %}">
                     <span class="ess-period-picker__sep">&rarr;</span>
-                    <input type="text" id="essToDate" data-ui-date autocomplete="off" title="{% trans 'To' %}" placeholder="{% trans 'To' %}">
+                    <input type="date" id="essToDate" title="{% trans 'To' %}" placeholder="{% trans 'To' %}">
                 </div>
             </div>
         </div>
@@ -1052,21 +1062,6 @@
             var PERIOD_KEY = 'ess_period_v1';
             var fromInput  = document.getElementById('essFromDate');
             var toInput    = document.getElementById('essToDate');
-            if (window.UiDatePicker) {
-                var weekStart = {{ first_day_of_week|default:1 }};
-                UiDatePicker.enhance(fromInput, {
-                    firstDay: weekStart,
-                    placeholder: '{% trans "From"|escapejs %}',
-                    todayLabel: '{% trans "Today"|escapejs %}',
-                    clearLabel: '{% trans "Clear"|escapejs %}',
-                });
-                UiDatePicker.enhance(toInput, {
-                    firstDay: weekStart,
-                    placeholder: '{% trans "To"|escapejs %}',
-                    todayLabel: '{% trans "Today"|escapejs %}',
-                    clearLabel: '{% trans "Clear"|escapejs %}',
-                });
-            }
 
             function pad2(n) { return String(n).padStart(2, '0'); }
             function ymd(d)  { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }

@@ -54,7 +54,9 @@
 			reader.readAsDataURL(file);
 		});
 
-		// Active tab script
+		// Show the saved tab. Do not .click() the tab link: its href is "#",
+		// and a click on "#" fires popstate. The sidebar reloads the page on
+		// every popstate, so that click reloaded Edit Profile forever.
 		function activeEmpTab() {
 			var activeTab = localStorage.getItem("activeEmpTab")
 
@@ -62,23 +64,17 @@
 				activeTab = "#personal";
 			}
 
-			if (activeTab != null) {
-				$(".oh-general__tab-link--active").removeClass("oh-general__tab-link--active");
-				$(`[data-target='${activeTab}']`).addClass("oh-general__tab-link--active");
-				$(".oh-general__tab-target").addClass("d-none");
-				$(activeTab).removeClass("d-none");
-				if ($(`[data-target="${activeTab}"]`).length > 0) {
-					$(`[data-target="${activeTab}"]`)[0].click();
-				}
-			}
+			$(".oh-general__tab-link--active").removeClass("oh-general__tab-link--active");
+			$(`[data-target='${activeTab}']`).addClass("oh-general__tab-link--active");
+			$(".oh-general__tab-target").addClass("d-none");
+			$(activeTab).removeClass("d-none");
 		}
-		activeEmpTab()
 		$("[data-action=general-tab]").on("click", function (e) {
 			e.preventDefault();
-			const targetId = $(this).attr('data-target');
-			localStorage.setItem("activeEmpTab", targetId)
+			localStorage.setItem("activeEmpTab", $(this).attr("data-target"))
 			activeEmpTab()
 		});
+		activeEmpTab()
 
 	});
 </script>

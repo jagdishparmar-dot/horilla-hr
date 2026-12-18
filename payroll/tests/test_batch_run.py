@@ -251,6 +251,25 @@ class GenerationTests(Fixture):
         ):
             return batch_run.generate_slice(batch, size=size)
 
+    def test_slice_locks_on_the_batch_database(self):
+        """The row lock has to share a transaction with the tenant connection."""
+        from django.db import transaction
+
+        batch = self.make_batch()
+        batch.progress_state = PayrollBatch.RUNNING
+        batch.save(update_fields=["progress_state"])
+        batch._state.db = "tenant_acme"
+        seen = {}
+
+        def atomic(*args, **kwargs):
+            seen["using"] = kwargs.get("using")
+            raise transaction.TransactionManagementError("stop")
+
+        with patch("payroll.methods.batch_run.transaction.atomic", side_effect=atomic):
+            with self.assertRaises(transaction.TransactionManagementError):
+                batch_run.generate_slice(batch)
+        self.assertEqual(seen["using"], "tenant_acme")
+
     def test_a_slice_generates_only_its_share(self):
         batch = self.make_batch()
         self.assertEqual(self.generate(batch, size=2), 2)

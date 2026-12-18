@@ -225,7 +225,7 @@ def batch_delete(request, batch_id):
 
     name = batch.batch_name
     removed = batch.payslips.count()
-    with transaction.atomic():
+    with transaction.atomic(using=batch_run.db_alias(batch)):
         batch.payslips.all().delete()
         batch.delete()
 
@@ -305,7 +305,7 @@ def batch_reopen(request, batch_id):
         "period_end": batch.period_end.isoformat(),
         "employee_ids": list(batch.lines.values_list("employee_id_id", flat=True)),
     }
-    with transaction.atomic():
+    with transaction.atomic(using=batch_run.db_alias(batch)):
         batch.payslips.all().delete()
         batch.delete()
 

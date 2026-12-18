@@ -33,7 +33,7 @@ import logging
 import time
 from contextvars import ContextVar
 
-from django.db import transaction
+from django.db import router, transaction
 from django.utils.translation import gettext_lazy as _
 
 from payroll.methods.component_catalog import use_catalog
@@ -298,7 +298,20 @@ def review(employees, start_date, end_date):
     }
 
 
-@transaction.atomic
+def db_alias(obj):
+    """Database this payroll row is stored on.
+
+    ``transaction.atomic()`` with no alias covers only ``default``. With tenant
+    routing on, the batch lives on ``tenant_<slug>``, and a row lock there is
+    refused while that connection is still in autocommit.
+    """
+    db = getattr(getattr(obj, "_state", None), "db", None)
+    if db:
+        return db
+    model = obj if isinstance(obj, type) else type(obj)
+    return router.db_for_write(model) or "default"
+
+
 def create_batch(*, name, start_date, end_date, employees, user=None, settings=None):
     """
     Record the run and queue everyone in it. Generates nothing.
@@ -310,24 +323,25 @@ def create_batch(*, name, start_date, end_date, employees, user=None, settings=N
     from payroll.models.models import PayPeriodSettings, PayrollBatch, PayrollBatchLine
 
     settings = settings or PayPeriodSettings()
-    batch = PayrollBatch(
-        batch_name=name,
-        period_start=start_date,
-        period_end=end_date,
-        pay_date=settings.pay_date_for(end_date),
-        created_by_user=user if (user and user.is_authenticated) else None,
-        employee_count=len(employees),
-        progress_state=PayrollBatch.PENDING,
-    )
-    batch.save()
+    with transaction.atomic(using=db_alias(PayrollBatch)):
+        batch = PayrollBatch(
+            batch_name=name,
+            period_start=start_date,
+            period_end=end_date,
+            pay_date=settings.pay_date_for(end_date),
+            created_by_user=user if (user and user.is_authenticated) else None,
+            employee_count=len(employees),
+            progress_state=PayrollBatch.PENDING,
+        )
+        batch.save()
 
-    PayrollBatchLine.objects.bulk_create(
-        [
-            PayrollBatchLine(payroll_batch=batch, employee_id=employee)
-            for employee in employees
-        ]
-    )
-    return batch
+        PayrollBatchLine.objects.bulk_create(
+            [
+                PayrollBatchLine(payroll_batch=batch, employee_id=employee)
+                for employee in employees
+            ]
+        )
+        return batch
 
 
 # Set while a slice is being written: the batch row is then not touched per payslip, because that
@@ -367,7 +381,8 @@ def generate_slice(batch, size=SLICE_SIZE):
 
     token = defer_batch_totals.set(True)
     try:
-        with transaction.atomic(), use_catalog():
+        db = db_alias(batch)
+        with transaction.atomic(using=db), use_catalog():
             queued = list(
                 batch.lines.select_related("employee_id")
                 .select_for_update(skip_locked=True, of=("self",))
@@ -384,7 +399,7 @@ def generate_slice(batch, size=SLICE_SIZE):
                     employee = line.employee_id
                     try:
                         # A savepoint per person: a failure undoes that person's half-written rows only.
-                        with transaction.atomic():
+                        with transaction.atomic(using=db):
                             _generate_one(
                                 batch,
                                 line,
